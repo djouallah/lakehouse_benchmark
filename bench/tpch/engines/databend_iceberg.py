@@ -47,15 +47,9 @@ class DatabendIceberg:
         """Outside the timer: a new bearer and SAS once either nears its expiry."""
         if self._conn is None or not databend.needs_refresh(self._expires):
             return
-        try:
-            self._conn.close()
-        except Exception:  # noqa: BLE001 - the connection is being replaced anyway
-            pass
-        databend.restart()
-        self._conn = databend.connect()
         self._attach(fresh=True)
         scrub.safe_print(
-            "  bearer or SAS within 15 min of expiry: engine restarted, catalog attached on fresh ones"
+            "  bearer or SAS within 15 min of expiry: catalog re-attached on fresh ones"
         )
 
     def execute(self, sql: str) -> int:

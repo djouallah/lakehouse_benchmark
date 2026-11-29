@@ -220,16 +220,6 @@ def start(timeout_s: int = 300, mounts: dict[Path, str] | None = None) -> None:
         conn.close()
 
 
-def restart() -> None:
-    """A fresh container, up and answering. Re-attaching a catalog is not enough to renew the SAS:
-    Databend keeps the storage operator of the tables it has loaded, and it goes on using the first
-    SAS until that expires (TPC-DS SF=100, run 46210339080: re-attached at 02:01, Unauthorized
-    at 02:15, the first SAS's expiry). The SAS is capped at one hour by OneLake, so a run
-    that lasts longer restarts the engine."""
-    subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True, check=False)
-    start()
-
-
 def connect():
     import pymysql
 
