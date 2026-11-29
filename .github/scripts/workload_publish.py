@@ -207,7 +207,8 @@ def main(argv: list[str]) -> int:
     asked = asked_engines()
     text = summary(legs)
     print(text)
-    if os.environ.get("GITHUB_STEP_SUMMARY"):
+    # grade calls this three times (summary, commit retry loop, --check): the page gets one table.
+    if os.environ.get("GITHUB_STEP_SUMMARY") and "--check" not in argv:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(text)
 
