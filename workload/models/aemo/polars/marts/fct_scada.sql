@@ -9,10 +9,16 @@
      the DuckDB pre-hooks run, NEWEST FIRST, capped at process_limit. See
      macros/polars_read_csv.sql. --#}
 {%- set spec = aemo_spec('scada') -%}
+{#-- On Delta, statistics on every column: the keys (file, SETTLEMENTDATE) sit past column 32,
+     Delta's default delta.dataSkippingNumIndexedCols, so without this delta-rs' merge could not
+     skip a target file by key range and joined each batch against the whole table (OOM at 100
+     files, 2026-11-29; datamindedbe/dbt-polars#72). Set at table creation: takes a reset. --#}
 {{ config(
     materialized='incremental',
     incremental_strategy='merge',
-    unique_key=spec['unique_key']
+    unique_key=spec['unique_key'],
+    write_options=({'delta_write_options': {'configuration': {'delta.dataSkippingNumIndexedCols': '-1'}}}
+                   if target.name == 'polars_delta' else {})
 ) }}
 
 -- depends_on: {{ source('landing', 'csv_raw_archive_log') }}
