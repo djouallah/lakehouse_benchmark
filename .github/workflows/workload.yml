@@ -22,8 +22,9 @@ on:
     - cron: "23 3 * * *"
     # polars_delta alone, every 2 hours (2026-11-29): its Delta merge is not keeping up, so it is
     # taken out of the daily run and shown at its real pace.
-    # SUSPENDED 2026-11-29: it keeps failing; re-enable by restoring the line below.
-    # - cron: "41 */2 * * *"
+    # Re-enabled 2026-11-29 at 150 files a run on the dbt-polars fork (append of all-new keys,
+    # datamindedbe/dbt-polars#72): 100- and 150-file merges pass at 10.5 GB peak.
+    - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:
       engines:
@@ -168,7 +169,7 @@ jobs:
     env:
       BENCH_ENGINE: ${{ matrix.engine }}
       BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      process_limit: ${{ inputs.process_limit || (github.event.schedule == '41 */2 * * *' && '60') || '360' }}
+      process_limit: ${{ inputs.process_limit || (github.event.schedule == '41 */2 * * *' && '150') || '360' }}
       # THE SAME BATCH FOR EVERY ENGINE since 2026-10-24: 360 files a run, once a day (~288 land
       # a day). Before, each engine had its own proven batch: Spark and DuckDB 360, Trino, Polars and
       # Sail 100 (Trino's 9 GB per-query cap failed 360, run 39403578519; Sail spilled 57.3 GB of
