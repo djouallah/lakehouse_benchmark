@@ -1,20 +1,20 @@
 {
  "engine": "databend",
- "version": "8.0.90-v1.2.965-a7a0a58bf1(rust-1.101.0-nightly-2026-11-16T09:29:39.956446688Z) (datafuselabs/databend:v1.2.965-nightly)",
+ "version": "8.0.90-v1.2.970-28ed768166(rust-1.101.0-nightly-2026-11-24T17:29:14.090558905Z) (datafuselabs/databend:v1.2.970-nightly)",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "Databend starts and attaches the REST catalog",
    "outcome": "supported",
-   "detail": "Databend 8.0.90-v1.2.965-a7a0a58bf1(rust-1.101.0-nightly-2026-11-16T09:29:39.956446688Z) (datafuselabs/databend:v1.2.965-nightly); _bench_capability listed, seen by Databend; race catalog attached"
+   "detail": "Databend 8.0.90-v1.2.970-28ed768166(rust-1.101.0-nightly-2026-11-24T17:29:14.090558905Z) (datafuselabs/databend:v1.2.970-nightly); _bench_capability listed, seen by Databend; race catalog attached"
   },
   {
    "key": "create_table",
    "group": "create",
    "question": "CREATE TABLE ENGINE = ICEBERG (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/db_45920209093_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/db_46219098721_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -70,7 +70,7 @@
    "group": "create",
    "question": "types: decimal, date, timestamp, timestamptz, uuid, binary",
    "outcome": "no",
-   "detail": "works: ['decimal', 'date', 'timestamp', 'timestamptz', 'binary']; refused: uuid: OperationalError: (1105, 'SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:85\\n |\\n1 | CREATE TABLE onelake.\"_bench_capability\".\"db_44680562433_1_type_uuid\" (id BIGINT, x UUID) ENGINE = ICEBERG \\n | ------ - ^^^^ unexpected `UUID`, expecting `UINT8`, `UINT16`, `UINT32`, `UINT64`, `SIGNED`, `UNSIGNED`, `INT`, `INT8`, `DATE`, `INT16`, `INT32`, `INT64`, `TUPLE`, `BIGINT`, `BITMAP`, `BINARY`, `STRING`, `TINYINT`, `INTEGER`, `NUMERIC`, `VARIANT`, `SMALLINT`, `INTERVAL`, `TINYBLOB`, `NULLABLE`, `TIMESTAMP`, `VARBINARY`, `MEDIUMBLOB`, `TIMESTAMP_TZ`, `DOUBLE`, `DECIMAL`, `DATETIME`, `BOOLEAN`, `BOOL`, `FLOAT32`, `FLOAT`, `REAL`, `FLOAT64`, `ARRAY`, `MAP`, `LONGBLOB`, `BLOB`, `VARCHAR`, `CHA\u2026"
+   "detail": "works: ['decimal', 'date', 'timestamp', 'timestamptz', 'binary']; refused: uuid: OperationalError: (1105, 'SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:85\\n |\\n1 | CREATE TABLE onelake.\"_bench_capability\".\"db_46219098721_1_type_uuid\" (id BIGINT, x UUID) ENGINE = ICEBERG \\n | ------ - ^^^^ unexpected `UUID`, expecting `UINT8`, `UINT16`, `UINT32`, `UINT64`, `SIGNED`, `UNSIGNED`, `INT`, `INT8`, `DATE`, `INT16`, `INT32`, `INT64`, `TUPLE`, `BIGINT`, `BITMAP`, `BINARY`, `STRING`, `TINYINT`, `INTEGER`, `NUMERIC`, `VARIANT`, `SMALLINT`, `INTERVAL`, `TINYBLOB`, `NULLABLE`, `TIMESTAMP`, `VARBINARY`, `MEDIUMBLOB`, `TIMESTAMP_TZ`, `DOUBLE`, `DECIMAL`, `DATETIME`, `BOOLEAN`, `BOOL`, `FLOAT32`, `FLOAT`, `REAL`, `FLOAT64`, `ARRAY`, `MAP`, `LONGBLOB`, `BLOB`, `VARCHAR`, `CHA\u2026"
   },
   {
    "key": "types_nested",
@@ -98,56 +98,56 @@
    "group": "write",
    "question": "DELETE FROM",
    "outcome": "no",
-   "detail": "OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_44680562433_1_delete, engine type iceberg, does not support DELETE.')"
+   "detail": "OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_46219098721_1_delete, engine type iceberg, does not support DELETE.')"
   },
   {
    "key": "update",
    "group": "write",
    "question": "UPDATE",
    "outcome": "no",
-   "detail": "OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_44680562433_1_update, engine type iceberg, does not support UPDATE.')"
+   "detail": "OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_46219098721_1_update, engine type iceberg, does not support UPDATE.')"
   },
   {
    "key": "merge_upsert",
    "group": "write",
    "question": "MERGE, two actions: MATCHED UPDATE + NOT MATCHED INSERT",
    "outcome": "no",
-   "detail": "OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_44680562433_1_merge does not support MERGE.')"
+   "detail": "OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46219098721_1_merge does not support MERGE.')"
   },
   {
    "key": "truncate",
    "group": "write",
    "question": "TRUNCATE TABLE",
    "outcome": "no",
-   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = TRUNCATE TABLE is not supported for the table '_bench_capability.db_44680562433_1_truncate' which uses the 'iceberg' engine.\")"
+   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = TRUNCATE TABLE is not supported for the table '_bench_capability.db_46219098721_1_truncate' which uses the 'iceberg' engine.\")"
   },
   {
    "key": "insert_overwrite",
    "group": "write",
    "question": "INSERT OVERWRITE (whole-table overwrite)",
    "outcome": "no",
-   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = INSERT OVERWRITE is not supported for the table '_bench_capability.db_44741451292_1_overwrite' which uses the 'iceberg' engine.\")"
+   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = INSERT OVERWRITE is not supported for the table '_bench_capability.db_46219098721_1_overwrite' which uses the 'iceberg' engine.\")"
   },
   {
    "key": "add_column",
    "group": "schema",
    "question": "ALTER TABLE ADD COLUMN",
    "outcome": "no",
-   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = _bench_capability.db_44680562433_1_addcol engine is iceberg that doesn't support alter.\")"
+   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = _bench_capability.db_46219098721_1_addcol engine is iceberg that doesn't support alter.\")"
   },
   {
    "key": "drop_column",
    "group": "schema",
    "question": "ALTER TABLE DROP COLUMN",
    "outcome": "no",
-   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = _bench_capability.db_44680562433_1_dropcol engine is iceberg that doesn't support alter.\")"
+   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = _bench_capability.db_46219098721_1_dropcol engine is iceberg that doesn't support alter.\")"
   },
   {
    "key": "rename_column",
    "group": "schema",
    "question": "ALTER TABLE RENAME COLUMN",
    "outcome": "no",
-   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = _bench_capability.db_44680562433_1_renamecol engine is iceberg that doesn't support rename column name.\")"
+   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = _bench_capability.db_46219098721_1_renamecol engine is iceberg that doesn't support rename column name.\")"
   },
   {
    "key": "type_promotion",
@@ -210,14 +210,14 @@
    "group": "read",
    "question": "max(id) with every data file deleted (min/max from metadata)",
    "outcome": "no",
-   "detail": "SELECT max(id) fails with 4 of 4 data files deleted, so it opens them: OperationalError: (1105, 'StorageNotFound. Code: 3001, Text = NotFound (permanent) at read, context: { uri: https://onelake.dfs.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/db_44680562433_1_max/data/00000-0-85aa996b-fd85-4d5e-a804-c9da6c53b28a.parquet?st=2026-11-20T06%3A13%3A09Z&se=2026-11-20T07%3A13%3A09Z&sp=rcwdl&sv=2026-10-06&sr=d&sdd=1&skoid=Pic8o5QyF027o%2BgPdrMQGw-fyKMEE2TiE2WpOJZIfrkOA&sktid=4a86d5bb-4173-45ee-bfd5-a3b56ee2d3d5&skt=2026-11-20T06%3A13%3A09Z&ske=2026-11-20T07%3A13%3A09Z&sks=b&skv=2022-11-02, response: Parts { status: 404, version: HTTP/1.1, headers: {\"content-length\": \"163\", \"content-type\": \"app\u2026"
+   "detail": "SELECT max(id) fails with 4 of 4 data files deleted, so it opens them: OperationalError: (1105, 'StorageNotFound. Code: 3001, Text = NotFound (permanent) at read, context: { uri: https://onelake.dfs.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/db_46219098721_1_max/data/00000-0-8ea61d9a-02f2-4ed4-ad8e-093fe22be7fb.parquet?st=2026-11-29T03%3A06%3A19Z&se=2026-11-29T04%3A06%3A19Z&sp=rcwdl&sv=2026-10-06&sr=d&sdd=1&skoid=kXZSiPb9QkSNwNdUC6SRUw-fyKMEE2TiE2WpOJZIfrkOA&sktid=4a86d5bb-4173-45ee-bfd5-a3b56ee2d3d5&skt=2026-11-29T03%3A06%3A19Z&ske=2026-11-29T04%3A06%3A19Z&sks=b&skv=2022-11-02, response: Parts { status: 404, version: HTTP/1.1, headers: {\"content-length\": \"163\", \"content-type\": \"appli\u2026"
   },
   {
    "key": "create_branch",
    "group": "refs",
    "question": "ALTER TABLE CREATE BRANCH",
    "outcome": "no",
-   "detail": "OperationalError: (1105, 'SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:74\\n |\\n1 | ALTER TABLE onelake.\"_bench_capability\".\"db_44680562433_1_branch\" CREATE BRANCH probe_branch\\n | ----- ^^^^^^ unexpected `BRANCH`, expecting `TAG`\\n | | \\n | while parsing `ALTER TABLE [<database>.]<table> <action>`\\n\\n.')"
+   "detail": "OperationalError: (1105, 'SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:74\\n |\\n1 | ALTER TABLE onelake.\"_bench_capability\".\"db_46219098721_1_branch\" CREATE BRANCH probe_branch\\n | ----- ^^^^^^ unexpected `BRANCH`, expecting `TAG`\\n | | \\n | while parsing `ALTER TABLE [<database>.]<table> <action>`\\n\\n.')"
   },
   {
    "key": "create_tag",
@@ -238,28 +238,35 @@
    "group": "maintenance",
    "question": "OPTIMIZE TABLE COMPACT (compaction)",
    "outcome": "no",
-   "detail": "OperationalError: (1105, \"Unimplemented. Code: 1002, Text = The 'compact_blocks' operation is not supported for the table 'db_44680562433_1_compact'. Table engine: 'iceberg'..\")"
+   "detail": "OperationalError: (1105, \"Unimplemented. Code: 1002, Text = The 'compact_blocks' operation is not supported for the table 'db_46219098721_1_compact'. Table engine: 'iceberg'..\")"
   },
   {
    "key": "rewrite_manifests",
    "group": "maintenance",
    "question": "OPTIMIZE TABLE COMPACT SEGMENT (rewrite manifests)",
    "outcome": "no",
-   "detail": "OperationalError: (1105, \"Unimplemented. Code: 1002, Text = The operation 'compact_segments' is not supported for the table 'db_44680562433_1_manifests', which is using the 'iceberg' engine..\")"
+   "detail": "OperationalError: (1105, \"Unimplemented. Code: 1002, Text = The operation 'compact_segments' is not supported for the table 'db_46219098721_1_manifests', which is using the 'iceberg' engine..\")"
   },
   {
    "key": "add_files",
    "group": "maintenance",
    "question": "add files (Spark's CALL; no statement)",
    "outcome": "no",
-   "detail": "OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:12\\n |\\n1 | CALL system.add_files(table => '_bench_capability.db_44680562433_1_addfiles', source_table => 'parquet.`abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/db_44680562433_1_addfiles/staged-b8f9a776`')\\n | ---- ^ unexpected `.`, expecting `(`\\n | | \\n | while parsing `CALL <procedure_name>(<parameter>, ...)`\\n\\n.\")"
+   "detail": "OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:12\\n |\\n1 | CALL system.add_files(table => '_bench_capability.db_46219098721_1_addfiles', source_table => 'parquet.`abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/db_46219098721_1_addfiles/staged-13bb4bd1`')\\n | ---- ^ unexpected `.`, expecting `(`\\n | | \\n | while parsing `CALL <procedure_name>(<parameter>, ...)`\\n\\n.\")"
+  },
+  {
+   "key": "remove_orphan_files",
+   "group": "maintenance",
+   "question": "VACUUM TABLE (remove orphan files)",
+   "outcome": "no",
+   "detail": "OperationalError: (1105, 'StorageOther. Code: 4000, Text = Invalid table engine, only fuse table is supported.')"
   },
   {
    "key": "namespace_create",
    "group": "catalog",
    "question": "CREATE DATABASE (namespace)",
    "outcome": "supported",
-   "detail": "`db_44680562433_1_ns` created; pyiceberg lists it"
+   "detail": "`db_46219098721_1_ns` created; pyiceberg lists it"
   },
   {
    "key": "namespace_drop",
@@ -294,24 +301,17 @@
    "group": "concurrency",
    "question": "DELETE id 1; B appends",
    "outcome": "no",
-   "detail": "error: final [(1, 10), (2, 20), (3, 30)]; commits [none]; raised Refused: Refused: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_44680562433_1_race_delete, engine type iceberg, does not support DELETE.')"
+   "detail": "error: final [(1, 10), (2, 20), (3, 30)]; commits [none]; raised Refused: Refused: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_46219098721_1_race_delete, engine type iceberg, does not support DELETE.')"
   },
   {
    "key": "race_update",
    "group": "concurrency",
    "question": "UPDATE v = v + 1 on id 2; B appends",
    "outcome": "no",
-   "detail": "error: final [(1, 10), (2, 20), (3, 30)]; commits [none]; raised Refused: Refused: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_44680562433_1_race_update, engine type iceberg, does not support UPDATE.')"
-  },
-  {
-   "key": "remove_orphan_files",
-   "group": "maintenance",
-   "question": "VACUUM TABLE (remove orphan files)",
-   "outcome": "no",
-   "detail": "OperationalError: (1105, 'StorageOther. Code: 4000, Text = Invalid table engine, only fuse table is supported.')"
+   "detail": "error: final [(1, 10), (2, 20), (3, 30)]; commits [none]; raised Refused: Refused: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_46219098721_1_race_update, engine type iceberg, does not support UPDATE.')"
   }
  ],
- "run": "45920209093",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/45920209093",
- "date": "2026-11-27"
+ "run": "46219098721",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46219098721",
+ "date": "2026-11-29"
 }
