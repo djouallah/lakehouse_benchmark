@@ -15,7 +15,7 @@
      files, 2026-11-29; datamindedbe/dbt-polars#72). Set at table creation: takes a reset.
      max_spill_size gives delta-rs' merge a memory pool that spills (to TMPDIR, /mnt/delta_spill)
      instead of growing without limit -- what duckrun 0.5 set; max_temp_directory_size lifts
-     DataFusion's 100 GB disk cap. Needs dbt-polars to pass write_options to the merge. --#}
+     DataFusion's 100 GB disk cap. Reaches the merge from dbt-polars #74 on. --#}
 {{ config(
     materialized='incremental',
     incremental_strategy='merge',
