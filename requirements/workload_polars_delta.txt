@@ -8,7 +8,10 @@
 # 46052329819 and later), and a fork build that appends a batch it proves all new caught the leg up
 # (2026-11-27..28, djouallah/dbt-polars 055974c; PR datamindedbe/dbt-polars#70, closed). Caught up,
 # the daily batch is about one file, which the release merges. A backlog or a reset needs #31191.
-dbt-polars[fabric,azure]==0.6.0
+# FORK TEST (2026-11-29): djouallah/dbt-polars delta-merge-pinned-append -- a merge whose keys are
+# all new appends, pinned to the version it checked with no commit retry (else delta-rs' merge,
+# streamed_exec=False). Back to the release once it lands upstream.
+dbt-polars[fabric,azure] @ git+https://github.com/djouallah/dbt-polars@delta-merge-pinned-append
 dbt-polars-catalog-fabric==0.6.0
 dbt-polars-catalog-azure==0.6.0
 polars==2.2.0
