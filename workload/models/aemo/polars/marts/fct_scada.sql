@@ -12,12 +12,17 @@
 {#-- On Delta, statistics on every column: the keys (file, SETTLEMENTDATE) sit past column 32,
      Delta's default delta.dataSkippingNumIndexedCols, so without this delta-rs' merge could not
      skip a target file by key range and joined each batch against the whole table (OOM at 100
-     files, 2026-11-29; datamindedbe/dbt-polars#72). Set at table creation: takes a reset. --#}
+     files, 2026-11-29; datamindedbe/dbt-polars#72). Set at table creation: takes a reset.
+     max_spill_size gives delta-rs' merge a memory pool that spills (to TMPDIR, /mnt/delta_spill)
+     instead of growing without limit -- what duckrun 0.5 set; max_temp_directory_size lifts
+     DataFusion's 100 GB disk cap. Needs dbt-polars to pass write_options to the merge. --#}
 {{ config(
     materialized='incremental',
     incremental_strategy='merge',
     unique_key=spec['unique_key'],
-    write_options=({'delta_write_options': {'configuration': {'delta.dataSkippingNumIndexedCols': '-1'}}}
+    write_options=({'delta_write_options': {'configuration': {'delta.dataSkippingNumIndexedCols': '-1'}},
+                    'max_spill_size': 3 * 1024 ** 3,
+                    'max_temp_directory_size': 80 * 1024 ** 3}
                    if target.name == 'polars_delta' else {})
 ) }}
 
