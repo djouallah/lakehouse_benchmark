@@ -1,0 +1,30 @@
+name: temporary delta stats probe
+
+# TEMPORARY: prints fct_scada's (polars_delta leg) table configuration and per-column stats
+# coverage from its _delta_log (datamindedbe/dbt-polars#72). Read-only. Deleted after.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+  FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+  FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
+  AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/catalog.txt
+      - run: python .github/scripts/tmp/delta_stats_probe.py
