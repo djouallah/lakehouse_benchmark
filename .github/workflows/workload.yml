@@ -167,7 +167,7 @@ jobs:
     env:
       BENCH_ENGINE: ${{ matrix.engine }}
       BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      process_limit: ${{ inputs.process_limit || '360' }}
+      process_limit: ${{ inputs.process_limit || (github.event.schedule == '41 */2 * * *' && '60') || '360' }}
       # THE SAME BATCH FOR EVERY ENGINE since 2026-10-24: 360 files a run, once a day (~288 land
       # a day). Before, each engine had its own proven batch: Spark and DuckDB 360, Trino, Polars and
       # Sail 100 (Trino's 9 GB per-query cap failed 360, run 39403578519; Sail spilled 57.3 GB of
