@@ -22,11 +22,37 @@ from bench.workload.config import WorkloadConfig
 
 LAYERS = ("landing", "mart")
 
+DELTA_LEG = "polars_delta"
+
+
+def drop_delta_leg(cfg: WorkloadConfig) -> None:
+    """Delete the polars_delta leg's schema folders under Tables/ (outside the catalog)."""
+    from bench import onelake
+
+    fs = onelake.file_system(cfg)
+    for layer in LAYERS:
+        path = f"{cfg.lakehouse_id}/Tables/dbt_{DELTA_LEG}_{layer}"
+        try:
+            fs.get_directory_client(path).delete_directory()
+        except Exception as exc:  # noqa: BLE001 - absent folder is fine
+            scrub.safe_print(f"  {path}: {scrub.scrub_exc(exc, 160)}")
+        else:
+            scrub.safe_print(f"  deleted {path}")
+
+
 if __name__ == "__main__":
     cfg = WorkloadConfig.from_env()
+    wanted = {t.strip().lower() for t in os.environ.get("RESET_TABLES", "").split(",") if t.strip()}
+    # "polars_delta.*" (any polars_delta.<x>) drops the whole Delta leg; handled apart from the
+    # Iceberg tables, and when it is the only entry nothing in the catalog is touched.
+    delta = {t for t in wanted if t.split(".")[0] == DELTA_LEG}
+    if delta:
+        drop_delta_leg(cfg)
+        if wanted == delta:
+            raise SystemExit(0)
     catalog = auth.catalog(cfg)
     existing = {ns[0] for ns in catalog.list_namespaces()}
-    only = {t.strip().lower() for t in os.environ.get("RESET_TABLES", "").split(",") if t.strip()}
+    only = wanted - delta
     unknown = {t for t in only if t.split(".")[0] not in ENGINES or "." not in t}
     if unknown:
         raise SystemExit(f"RESET_TABLES: not engine.table: {sorted(unknown)}")
