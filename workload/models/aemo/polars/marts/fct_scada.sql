@@ -18,8 +18,8 @@
      DataFusion's 100 GB disk cap. Reaches the merge from dbt-polars #74 on. The pool does not
      make the merge spill: DataFusion's hash join build cannot spill (apache/datafusion#24768).
      It holds only what the merge reads of the table, which delta-rs bounds by the batch's key
-     min/max: hence polars_delta's batches go oldest first (polars_pending_files). Newest first,
-     a batch spanned the whole table and the 6 GiB pool filled at 25 files as at 50
+     min/max: hence a polars_delta batch never mixes files newer and older than the table
+     (polars_pending_files). Mixed, a batch spanned the whole table and the 6 GiB pool filled at 25 files as at 50
      (46383280229, 46434787941). --#}
 {{ config(
     materialized='incremental',
