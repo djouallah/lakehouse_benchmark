@@ -25,7 +25,9 @@ on:
     # 50 files a run (2026-11-30): at 150, a batch's hash-join input outgrew its share of delta-rs'
     # 3 GiB merge pool (fct_scada max_spill_size): "Resources exhausted" (46296733869, 46307972655);
     # 100 failed the same way (46370095182), 6 GiB failed alike (46378593127), 12 GiB killed the runner (46380272367): 50 files a run, pool 6 GiB.
-    - cron: "41 */2 * * *"
+    # SUSPENDED 2026-11-30: fct_scada's merge runs out of memory at any batch that keeps up
+    # (46383280229 at 50 files); re-enable by restoring the line below.
+    # - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:
       engines:
