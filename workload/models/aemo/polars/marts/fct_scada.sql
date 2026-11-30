@@ -15,13 +15,16 @@
      files, 2026-11-29; datamindedbe/dbt-polars#72). Set at table creation: takes a reset.
      max_spill_size gives delta-rs' merge a memory pool that spills (to TMPDIR, /mnt/delta_spill)
      instead of growing without limit -- what duckrun 0.5 set; max_temp_directory_size lifts
-     DataFusion's 100 GB disk cap. Reaches the merge from dbt-polars #74 on. --#}
+     DataFusion's 100 GB disk cap. Reaches the merge from dbt-polars #74 on. 6 GiB since
+     2026-11-30: the hash join's build side does not spill, and at 3 GiB it ran out of its pool
+     share at 100 files ("Resources exhausted ... fair(pool_size: 3.0 GB)", 46370095182) with the
+     runner's RSS at 10.5 GB of 16. --#}
 {{ config(
     materialized='incremental',
     incremental_strategy='merge',
     unique_key=spec['unique_key'],
     write_options=({'delta_write_options': {'configuration': {'delta.dataSkippingNumIndexedCols': '-1'}},
-                    'max_spill_size': 3 * 1024 ** 3,
+                    'max_spill_size': 6 * 1024 ** 3,
                     'max_temp_directory_size': 80 * 1024 ** 3}
                    if target.name == 'polars_delta' else {})
 ) }}

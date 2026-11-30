@@ -23,7 +23,8 @@ on:
     # polars_delta alone, every 2 hours (2026-11-29): its Delta merge is not keeping up, so it is
     # taken out of the daily run and shown at its real pace.
     # 100 files a run (2026-11-30): at 150, a batch's hash-join input outgrew its share of delta-rs'
-    # 3 GiB merge pool (fct_scada max_spill_size): "Resources exhausted" (46296733869, 46307972655).
+    # 3 GiB merge pool (fct_scada max_spill_size): "Resources exhausted" (46296733869, 46307972655);
+    # 100 failed the same way (46370095182), so the pool is 6 GiB since 2026-11-30.
     - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:
