@@ -25,11 +25,11 @@ on:
     # 50 files a run (2026-11-30): at 150, a batch's hash-join input outgrew its share of delta-rs'
     # 3 GiB merge pool (fct_scada max_spill_size): "Resources exhausted" (46296733869, 46307972655);
     # 100 failed the same way (46370095182), 6 GiB failed alike (46378593127), 12 GiB killed the runner (46380272367).
-    # SUSPENDED 2026-11-30: fct_scada's merge fills delta-rs' 6 GiB pool at 50 files (46383280229)
-    # AND at 25 (46434787941), the same 1.5 GB in each of the hash join's 4 partitions: the hashed
-    # side does not shrink with the batch, so a smaller batch cannot fix it. Re-enable by restoring
-    # the line below.
-    # - cron: "41 */2 * * *"
+    # Failing 2026-11-29..12-01 at any batch (46383280229 at 50, 46434787941 at 25): a batch mixing a
+    # newly landed file with backlog files spanned the table's whole key range, so delta-rs' merge
+    # skipped no file and hashed the whole table. A batch never mixes them now (polars_pending_files);
+    # passing since 46445615412.
+    - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:
       engines:
