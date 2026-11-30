@@ -16,13 +16,11 @@
      max_spill_size gives delta-rs' merge a memory pool that spills (to TMPDIR, /mnt/delta_spill)
      instead of growing without limit -- what duckrun 0.5 set; max_temp_directory_size lifts
      DataFusion's 100 GB disk cap. Reaches the merge from dbt-polars #74 on. The pool does not
-     make the merge spill: delta-rs plans `source FULL JOIN target` with the SOURCE (the whole
-     batch) as the hash join's build side, and DataFusion's hash join build cannot spill
-     (apache/datafusion#24768). Its 4 partitions together fill the pool: "Resources exhausted ...
-     HashJoinInput[0] with 1535.6 MB ... fair(pool_size: 6.0 GB)" at 50 files (46383280229), about
-     120 MB of build memory per file; 3 GiB failed at 100 files (46370095182), 12 GiB took the
-     runner to 15 GB, killed (46380272367): the adapter keeps the collected batch alive while the
-     join copies it. The batch is what has to fit: workload.yml, 25 files every 2 hours. --#}
+     make the merge spill: DataFusion's hash join build cannot spill (apache/datafusion#24768), and
+     its 4 partitions together fill the pool: "Resources exhausted ... HashJoinInput[0] with
+     1535.6 MB ... fair(pool_size: 6.0 GB)", the same at 50 files (46383280229) and at 25
+     (46434787941), so the hashed side does not shrink with the batch. 12 GiB took the runner to
+     15 GB, killed (46380272367). Schedule suspended (workload.yml). --#}
 {{ config(
     materialized='incremental',
     incremental_strategy='merge',

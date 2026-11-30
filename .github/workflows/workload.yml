@@ -25,10 +25,11 @@ on:
     # 50 files a run (2026-11-30): at 150, a batch's hash-join input outgrew its share of delta-rs'
     # 3 GiB merge pool (fct_scada max_spill_size): "Resources exhausted" (46296733869, 46307972655);
     # 100 failed the same way (46370095182), 6 GiB failed alike (46378593127), 12 GiB killed the runner (46380272367).
-    # 25 files a run since 2026-12-01: 50 failed too (46383280229). delta-rs' merge hashes the WHOLE
-    # batch as the join's build side, and DataFusion's hash join cannot spill (apache/datafusion#24768),
-    # so the batch must fit the pool: ~120 MB of build memory per file, 50 files filled 6 GiB.
-    - cron: "41 */2 * * *"
+    # SUSPENDED 2026-11-30: fct_scada's merge fills delta-rs' 6 GiB pool at 50 files (46383280229)
+    # AND at 25 (46434787941), the same 1.5 GB in each of the hash join's 4 partitions: the hashed
+    # side does not shrink with the batch, so a smaller batch cannot fix it. Re-enable by restoring
+    # the line below.
+    # - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:
       engines:
@@ -173,7 +174,7 @@ jobs:
     env:
       BENCH_ENGINE: ${{ matrix.engine }}
       BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      process_limit: ${{ inputs.process_limit || (github.event.schedule == '41 */2 * * *' && '25') || '360' }}
+      process_limit: ${{ inputs.process_limit || (github.event.schedule == '41 */2 * * *' && '50') || '360' }}
       # THE SAME BATCH FOR EVERY ENGINE since 2026-10-24: 360 files a run, once a day (~288 land
       # a day). Before, each engine had its own proven batch: Spark and DuckDB 360, Trino, Polars and
       # Sail 100 (Trino's 9 GB per-query cap failed 360, run 39403578519; Sail spilled 57.3 GB of
