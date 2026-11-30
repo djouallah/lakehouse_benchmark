@@ -46,13 +46,20 @@
 {#-- The unprocessed files of one source_type, as base names, NEWEST FIRST and capped at
      process_limit: the DuckDB pre-hooks' query, run at parse time. `none` outside
      run/build/retry, which the caller treats as "there is work" (no filter), the same safe
-     default as every engine's guard. --#}
+     default as every engine's guard.
+
+     polars_delta takes them OLDEST FIRST. delta-rs' merge skips target files only by the
+     batch's key min/max. Newest first, once a daily file lands during a backlog, every batch
+     is that file (newer than the table) plus backlog files (older than it): the range spans
+     the whole table, no file is skipped, and the whole table goes into the merge's hash join,
+     which cannot spill (46296733869 on). Oldest first keeps each batch one block outside
+     the table's range. --#}
 {% macro polars_pending_files(source_type) %}
   {%- set q -%}
     SELECT DISTINCT archive_path FROM {{ source('landing', 'csv_raw_archive_log') }}
     WHERE source_type = '{{ source_type }}'
     {%- if is_incremental() %} AND csv_filename NOT IN (SELECT DISTINCT file FROM {{ this }}){% endif %}
-    ORDER BY archive_path DESC LIMIT {{ env_var('process_limit', '1000') }}
+    ORDER BY archive_path {{ 'ASC' if target.name == 'polars_delta' else 'DESC' }} LIMIT {{ env_var('process_limit', '1000') }}
   {%- endset -%}
   {%- if execute and flags.WHICH in ('run', 'build', 'retry') -%}
     {%- set files = [] -%}
