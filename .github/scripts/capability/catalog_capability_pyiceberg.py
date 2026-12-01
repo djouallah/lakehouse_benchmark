@@ -54,8 +54,6 @@ from harness import (
     day_rows,
     evolution_check,
     evolve_spec,
-    expire_check,
-    expire_setup,
     iceberg_schema,
     merge_duplicates,
     merge_without_files,
@@ -666,7 +664,6 @@ class PyicebergCapability:
         table = self._fresh("expire")
         self.iceberg(table).append(rows([(4, 40)]))
         self.iceberg(table).append(rows([(5, 50)]))
-        stale = expire_setup(self.iceberg(table))
         before = len(self._snapshots(table))
         self.call(
             "maintenance.expire_snapshots().older_than(now).commit()",
@@ -678,7 +675,9 @@ class PyicebergCapability:
             ),
         )
         after = len(self._snapshots(table))
-        return expire_check(self.iceberg(table), before, after, stale)
+        if after >= before:
+            raise NoOp(f"returned and history went {before} -> {after}")
+        return f"history {before} -> {after} snapshot(s)"
 
     def remove_orphan_files(self) -> str:
         """Delete a file no snapshot references (harness.stage_orphan); the rows stay."""

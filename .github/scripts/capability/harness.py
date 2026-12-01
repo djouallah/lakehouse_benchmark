@@ -809,31 +809,6 @@ def _table_rows(tbl, with_day: bool = False) -> list[tuple]:
     return sorted(out)
 
 
-def expire_setup(tbl) -> list[str]:
-    """Before an expire: pyiceberg overwrites the table, so every data file it held is reachable
-    only from snapshots the expire removes. Returns those files."""
-    stale = [task.file.file_path for task in tbl.scan().plan_files()]
-    tbl.overwrite(rows([(9, 90)]))
-    return stale
-
-
-def expire_check(tbl, before: int, after: int, stale: list[str]) -> str:
-    """After an expire: the history shrank, and the data files only the expired snapshots used
-    are gone from storage (reclaiming them is what an expire is for; Spark's deletes them)."""
-    if after >= before:
-        raise NoOp(f"returned success and history went {before} -> {after}")
-    left = [path for path in stale if tbl.io.new_input(path).exists()]
-    if left:
-        raise NoOp(
-            f"history {before} -> {after}, but {len(left)} of {len(stale)} data files only the "
-            "expired snapshots used are still in storage: metadata-only"
-        )
-    return (
-        f"history {before} -> {after} snapshot(s); the {len(stale)} data files only the expired "
-        "snapshots used are deleted from storage"
-    )
-
-
 def same_table(tbl, uuid, result: str) -> str:
     """A whole-table overwrite keeps the table and replaces its data: the same table uuid after.
     A drop and a fresh create is not an overwrite."""

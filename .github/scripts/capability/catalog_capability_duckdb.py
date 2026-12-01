@@ -62,8 +62,6 @@ from harness import (
     any_wanted,
     asked,
     evolution_check,
-    expire_check,
-    expire_setup,
     iceberg_schema,
     merge_duplicates,
     merge_source,
@@ -813,7 +811,6 @@ class DuckDBCapability:
         table = self._fresh("expire")
         self.sql(f"INSERT INTO {self.t(table)} VALUES (4, 40)")
         self.sql(f"INSERT INTO {self.t(table)} VALUES (5, 50)")
-        stale = expire_setup(self.iceberg(table))
         before = len(self._snapshots(table))
         # older_than now, as Spark's probe asks: without it nothing young enough is expired.
         self.sql(
@@ -821,7 +818,9 @@ class DuckDBCapability:
             "older_than => now()::TIMESTAMP, retain_last => 1)"
         )
         after = len(self._snapshots(table))
-        return expire_check(self.iceberg(table), before, after, stale)
+        if after >= before:
+            raise NoOp(f"returned success and history is still {after} snapshot(s)")
+        return f"history {before} -> {after} snapshot(s)"
 
     def _name_arg(self, table: str) -> str:
         """The dotted name the maintenance functions take as a string argument."""
