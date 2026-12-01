@@ -181,6 +181,13 @@ ROWS = [
     # min/max alone reads every file in between and fails.
     ("MERGE pruning: keys in one data file", {e: ["merge_pruning"] for e in ENGINES}),
     ("MERGE pruning: keys with a gap", {e: ["merge_pruning_gap"] for e in ENGINES}),
+    # The same files as one day each of a table partitioned by DATE d, merged ON id AND d: a
+    # batch of one day, and late data (an old day with today's).
+    ("MERGE pruning: partitioned table, one day", {e: ["merge_partition"] for e in ENGINES}),
+    (
+        "MERGE pruning: partitioned table, late data",
+        {e: ["merge_partition_late"] for e in ENGINES},
+    ),
     ("Compaction", {e: ["rewrite_data_files"] for e in FULL_SQL}),
     ("Rewrite manifests", {e: ["rewrite_manifests"] for e in SQL}),
     ("Add existing Parquet files", {e: ["add_files"] for e in SQL}),
@@ -326,6 +333,8 @@ GROUPS = {
         "MAX from the metadata, no data file read",
         "MERGE pruning: keys in one data file",
         "MERGE pruning: keys with a gap",
+        "MERGE pruning: partitioned table, one day",
+        "MERGE pruning: partitioned table, late data",
         "Time travel",
         "Metadata tables",
         "Create branch",

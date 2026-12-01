@@ -25,8 +25,10 @@ from harness import (
     EVOLVE_FIRST,
     EVOLVE_THEN,
     MAX_EXPECTED,
+    MERGE_DAY,
     MERGE_GAP,
     MERGE_GAP_KEEP,
+    MERGE_LATE,
     MERGE_ONE,
     MERGE_ONE_KEEP,
     NAMESPACE,
@@ -46,6 +48,7 @@ from harness import (
     Skip,
     any_wanted,
     asked,
+    day_rows,
     evolution_check,
     evolve_spec,
     iceberg_schema,
@@ -60,6 +63,7 @@ from harness import (
     rows,
     stage_orphan,
     stage_parquet,
+    stats_layout,
     tables_listed,
     transform_arrow,
     transform_case,
@@ -472,9 +476,9 @@ class PyicebergCapability:
             raise NoOp(f"reads {found}, wrote {SEED}")
         return f"load_table by its catalog name reads the {len(SEED)} rows"
 
-    def _stats_table(self, what: str) -> str:
-        table = self._create(what)
-        write_stats_files(self.iceberg(table))
+    def _stats_table(self, what: str, partitioned: bool = False) -> str:
+        table = self._create(what, **stats_layout(partitioned))
+        write_stats_files(self.iceberg(table), partitioned)
         return table
 
     def _read(self, table: str, query):
@@ -505,23 +509,25 @@ class PyicebergCapability:
             gone,
         )
 
-    def _merge_pruned(self, what: str, keep, pairs) -> str:
+    def _merge_pruned(self, what: str, keep, pairs, partitioned: bool = False) -> str:
         """harness.merge_without_files: upsert(join_cols=['id']) into the four-file stats table."""
 
         def upsert(table: str) -> None:
+            data = day_rows(pairs) if partitioned else rows(pairs)
+            keys = ["id", "d"] if partitioned else ["id"]
             self.call(
-                f"upsert({pairs}, join_cols=['id'])",
-                lambda: self.iceberg(table).upsert(rows(pairs), join_cols=["id"]),
+                f"upsert({pairs}, join_cols={keys})",
+                lambda: self.iceberg(table).upsert(data, join_cols=keys),
             )
 
-        table = self._stats_table(what)
+        table = self._stats_table(what, partitioned)
         return merge_without_files(
             self.iceberg(table),
             keep,
             pairs,
             lambda: upsert(table),
             lambda: self.iceberg(table).scan().to_arrow(),
-            lambda: upsert(self._stats_table(f"{what}ok")),
+            lambda: upsert(self._stats_table(f"{what}ok", partitioned)),
         )
 
     def merge_pruning(self) -> str:
@@ -529,6 +535,12 @@ class PyicebergCapability:
 
     def merge_pruning_gap(self) -> str:
         return self._merge_pruned("mprunegap", MERGE_GAP_KEEP, MERGE_GAP)
+
+    def merge_partition(self) -> str:
+        return self._merge_pruned("mpart", MERGE_ONE_KEEP, MERGE_DAY, partitioned=True)
+
+    def merge_partition_late(self) -> str:
+        return self._merge_pruned("mpartlate", MERGE_GAP_KEEP, MERGE_LATE, partitioned=True)
 
     def max_from_metadata(self) -> str:
         """pyiceberg has no aggregate: max(id) is a scan of the column."""
@@ -799,6 +811,8 @@ PROBES = [
     ("read", "max(id) with every data file deleted", "max_from_metadata"),
     ("read", "MERGE, keys in one data file, others deleted", "merge_pruning"),
     ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
+    ("read", "MERGE into a date-partitioned table, one day", "merge_partition"),
+    ("read", "MERGE into a date-partitioned table, today and an old day", "merge_partition_late"),
     ("refs", "manage_snapshots().create_branch", "create_branch"),
     ("refs", "manage_snapshots().create_tag", "create_tag"),
     ("maintenance", "compaction", "rewrite_data_files"),

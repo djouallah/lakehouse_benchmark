@@ -407,6 +407,12 @@ class IcebergGoCapability(PyicebergCapability):
     def merge_pruning_gap(self) -> str:
         raise no_call("upsert or merge")
 
+    def merge_partition(self) -> str:
+        raise no_call("upsert or merge")
+
+    def merge_partition_late(self) -> str:
+        raise no_call("upsert or merge")
+
     def max_from_metadata(self) -> str:
         """iceberg-go has no aggregate: max(id) is a scan of the column."""
         table = self._stats_table("max")
@@ -615,6 +621,8 @@ PROBES = [
     ("read", "max(id) with every data file deleted", "max_from_metadata"),
     ("read", "upsert, keys in one data file (merge pruning)", "merge_pruning"),
     ("read", "upsert, keys in the first and last data files", "merge_pruning_gap"),
+    ("read", "upsert into a date-partitioned table, one day", "merge_partition"),
+    ("read", "upsert into a date-partitioned table, today and an old day", "merge_partition_late"),
     ("refs", "set-snapshot-ref commit, branch", "create_branch"),
     ("refs", "set-snapshot-ref commit, tag", "create_tag"),
     ("maintenance", "compaction.Analyze + RewriteDataFiles", "rewrite_data_files"),

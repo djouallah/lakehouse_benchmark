@@ -32,8 +32,10 @@ from harness import (
     EVOLVE_FIRST,
     EVOLVE_THEN,
     MAX_EXPECTED,
+    MERGE_DAY,
     MERGE_GAP,
     MERGE_GAP_KEEP,
+    MERGE_LATE,
     MERGE_ONE,
     MERGE_ONE_KEEP,
     NAMESPACE,
@@ -58,6 +60,7 @@ from harness import (
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    merge_source,
     merge_without_files,
     namespaces_listed,
     orphan_check,
@@ -68,6 +71,7 @@ from harness import (
     restage_aged,
     rows,
     stage_parquet,
+    stats_layout,
     tables_listed,
     transform_case,
     truncate_kind,
@@ -543,12 +547,12 @@ class StarRocksCapability:
         found = self.sql(f"SELECT count(*) FROM `{CATALOG}`.`{self.ns}`.`{table}$snapshots`")
         return f"table$snapshots reads {found[0][0]} snapshot(s)"
 
-    def _stats_table(self, what: str) -> str:
+    def _stats_table(self, what: str, partitioned: bool = False) -> str:
         """harness.STATS_FILES, written by pyiceberg: four files with known min/max bounds."""
         table = self.name(what)
-        self.pyiceberg().create_table((self.ns, table), iceberg_schema())
+        self.pyiceberg().create_table((self.ns, table), **stats_layout(partitioned))
         self.created.append(table)
-        write_stats_files(self.iceberg(table))
+        write_stats_files(self.iceberg(table), partitioned)
         return table
 
     def select_table(self) -> str:
@@ -575,11 +579,17 @@ class StarRocksCapability:
             gone,
         )
 
-    def _merge_pruned(self, what: str, keep, pairs) -> str:
+    def _merge_pruned(self, what: str, keep, pairs, partitioned: bool = False) -> str:
         """harness.merge_without_files: an upsert of `pairs` into the four-file stats table."""
-        table = self._stats_table(what)
+        table = self._stats_table(what, partitioned)
 
         def statement(table: str) -> str:
+            if partitioned:
+                return (
+                    f"MERGE INTO {self.t(table)} AS t USING ({merge_source(pairs)}) AS s "
+                    "ON t.id = s.id AND t.d = s.d WHEN MATCHED THEN UPDATE SET v = s.v "
+                    "WHEN NOT MATCHED THEN INSERT (id, v, d) VALUES (s.id, s.v, s.d)"
+                )
             return (
                 f"MERGE INTO {self.t(table)} AS t USING ({_select(pairs)}) AS s "
                 f"ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v "
@@ -592,7 +602,7 @@ class StarRocksCapability:
             pairs,
             lambda: self.sql(statement(table)),
             lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
-            lambda: self.sql(statement(self._stats_table(f"{what}ok"))),
+            lambda: self.sql(statement(self._stats_table(f"{what}ok", partitioned))),
         )
 
     def merge_pruning(self) -> str:
@@ -600,6 +610,12 @@ class StarRocksCapability:
 
     def merge_pruning_gap(self) -> str:
         return self._merge_pruned("mprunegap", MERGE_GAP_KEEP, MERGE_GAP)
+
+    def merge_partition(self) -> str:
+        return self._merge_pruned("mpart", MERGE_ONE_KEEP, MERGE_DAY, partitioned=True)
+
+    def merge_partition_late(self) -> str:
+        return self._merge_pruned("mpartlate", MERGE_GAP_KEEP, MERGE_LATE, partitioned=True)
 
     def max_from_metadata(self) -> str:
         table = self._stats_table("max")
@@ -834,6 +850,8 @@ PROBES = [
     ("read", "max(id) with every data file deleted (min/max from metadata)", "max_from_metadata"),
     ("read", "MERGE, keys in one data file, others deleted", "merge_pruning"),
     ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
+    ("read", "MERGE into a date-partitioned table, one day", "merge_partition"),
+    ("read", "MERGE into a date-partitioned table, today and an old day", "merge_partition_late"),
     ("refs", "ALTER TABLE CREATE BRANCH", "create_branch"),
     ("refs", "ALTER TABLE CREATE TAG", "create_tag"),
     ("maintenance", "EXECUTE expire_snapshots", "expire_snapshots"),

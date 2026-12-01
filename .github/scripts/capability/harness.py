@@ -700,10 +700,56 @@ PRUNE_EXPECTED = [(220,)]
 MAX_EXPECTED = [(33,)]
 
 
-def write_stats_files(tbl) -> None:
-    """STATS_FILES into an empty (id, v) table, one append and one data file each."""
-    for pairs in STATS_FILES:
-        tbl.append(rows(pairs))
+# The partitioned stats table: the same four files, each one day of an identity-partitioned DATE
+# column `d` -- the usual layout of an event table, merged on its key and its day.
+STATS_DAYS = ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]
+
+
+def stats_layout(partitioned: bool = False) -> dict:
+    """create_table's schema (and partition_spec) for the stats table."""
+    if not partitioned:
+        return {"schema": iceberg_schema()}
+    from pyiceberg.partitioning import PartitionField, PartitionSpec
+    from pyiceberg.schema import Schema
+    from pyiceberg.transforms import IdentityTransform
+    from pyiceberg.types import DateType, NestedField
+
+    schema = Schema(*iceberg_schema().fields, NestedField(3, "d", DateType(), required=False))
+    spec = PartitionSpec(PartitionField(3, 1000, IdentityTransform(), "d"))
+    return {"schema": schema, "partition_spec": spec}
+
+
+def day_rows(triples):
+    """(id, v, day) triples as an Arrow table for the partitioned stats table."""
+    from datetime import date
+
+    import pyarrow as pa
+
+    return pa.table(
+        {
+            "id": pa.array([t[0] for t in triples], pa.int64()),
+            "v": pa.array([t[1] for t in triples], pa.int64()),
+            "d": pa.array([date.fromisoformat(t[2]) for t in triples], pa.date32()),
+        }
+    )
+
+
+def write_stats_files(tbl, partitioned: bool = False) -> None:
+    """STATS_FILES into an empty table, one append and one data file each; partitioned, file n
+    is all of day STATS_DAYS[n]."""
+    for day, pairs in zip(STATS_DAYS, STATS_FILES, strict=True):
+        if partitioned:
+            tbl.append(day_rows([(i, v, day) for i, v in pairs]))
+        else:
+            tbl.append(rows(pairs))
+
+
+def merge_source(rows_) -> str:
+    """The batch of a partitioned MERGE as a SELECT every SQL engine here reads alike."""
+    values = ", ".join(
+        f"(CAST({i} AS BIGINT), CAST({v} AS BIGINT), CAST('{d}' AS DATE))" for i, v, d in rows_
+    )
+    return f"SELECT * FROM (VALUES {values}) AS s(id, v, d)"
 
 
 def remove_data_files(tbl, keep_id: int | None = None, keep_ids=()) -> str:
@@ -739,6 +785,10 @@ MERGE_ONE = [(22, 999), (24, 240)]  # 22 updates the third file's row, 24 is new
 MERGE_ONE_KEEP = (22,)
 MERGE_GAP = [(2, 777), (32, 777)]  # both update: the first file's and the last file's
 MERGE_GAP_KEEP = (2, 32)
+# The same batches with their day, for the partitioned table (ON t.id = s.id AND t.d = s.d):
+# one day, and a late-arriving old day merged with today's.
+MERGE_DAY = [(22, 999, "2026-01-03"), (24, 240, "2026-01-03")]
+MERGE_LATE = [(2, 777, "2026-01-01"), (32, 777, "2026-01-04")]
 
 
 def merge_without_files(tbl, keep_ids, pairs, merge, control, intact) -> str:
@@ -750,7 +800,8 @@ def merge_without_files(tbl, keep_ids, pairs, merge, control, intact) -> str:
     from pyiceberg.expressions import In
 
     gone = remove_data_files(tbl, keep_ids=keep_ids)
-    ids = [i for i, _ in pairs]
+    ids = [p[0] for p in pairs]
+    want = sorted((p[0], p[1]) for p in pairs)
     label = f"MERGE of ids {ids}"
     try:
         merge()
@@ -769,8 +820,8 @@ def merge_without_files(tbl, keep_ids, pairs, merge, control, intact) -> str:
     got = sorted(
         (r["id"], r["v"]) for r in tbl.scan(row_filter=In("id", ids)).to_arrow().to_pylist()
     )
-    if got != sorted(pairs):
-        raise NoOp(f"{label} returned success and ids {ids} hold {got}, expected {sorted(pairs)}")
+    if got != want:
+        raise NoOp(f"{label} returned success and ids {ids} hold {got}, expected {want}")
     try:
         found = control()
     except Exception:  # noqa: BLE001 - failing is what the control is for
