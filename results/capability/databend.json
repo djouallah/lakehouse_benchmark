@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE ENGINE = ICEBERG (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/db_46558430846_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/db_46567611052_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -358,9 +358,30 @@
    "question": "MERGE into a date-partitioned table, today and an old day",
    "outcome": "no",
    "detail": "MERGE of ids [2, 32] fails even with every data file present: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46558430846_1_mpartlateok does not support MERGE.')"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46567611052_1_mpartscopeok does not support MERGE.')"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "no",
+   "detail": "no MERGE: one row per key fails too: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46567611052_1_mdupok does not support MERGE.')"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "no",
+   "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = INSERT OVERWRITE is not supported for the table '_bench_capability.db_46567611052_1_povw' which uses the 'iceberg' engine.\")"
   }
  ],
- "run": "46558430846",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
+ "run": "46567611052",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
  "date": "2026-12-01"
 }

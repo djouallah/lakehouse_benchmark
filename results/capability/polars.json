@@ -358,9 +358,30 @@
    "question": "MERGE into a date-partitioned table, today and an old day",
    "outcome": "supported",
    "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "supported",
+   "detail": "refused, table unchanged: SQLInterfaceError: SQLInterfaceError: MERGE into table 'lake._bench_capability.pl_46567611052_1_mdup': more than one source row would update or delete the same target row; make ON and the WHEN conditions select at most one changing source row per target row"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "no-op",
+   "detail": "INSERT OVERWRITE TABLE replaced the whole table, not only day 2026-01-03: 2 rows left"
   }
  ],
- "run": "46558430846",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
+ "run": "46567611052",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
  "date": "2026-12-01"
 }

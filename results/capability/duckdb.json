@@ -7,7 +7,7 @@
    "group": "session",
    "question": "DuckDB attaches the REST catalog",
    "outcome": "supported",
-   "detail": "DuckDB v2.0.1 (azure bf93a0af8f, httpfs f71cfdb4bf, iceberg f979b5b28a); 45 namespace(s), _bench_capability listed"
+   "detail": "DuckDB v2.0.1 (azure bf93a0af8f, httpfs f71cfdb4bf, iceberg f979b5b28a); 46 namespace(s), _bench_capability listed"
   },
   {
    "key": "namespace_existing",
@@ -21,7 +21,7 @@
    "group": "create",
    "question": "CREATE TABLE (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "created at the catalog's location `\u2026/Tables/_bench_capability/dk_46558430846_1_base`; field ids [1, 2], format-version 2"
+   "detail": "created at the catalog's location `\u2026/Tables/_bench_capability/dk_46567611052_1_base`; field ids [1, 2], format-version 2"
   },
   {
    "key": "create_if_not_exists",
@@ -400,9 +400,30 @@
    "question": "MERGE into a date-partitioned table, today and an old day",
    "outcome": "supported",
    "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "supported",
+   "detail": "refused, table unchanged: Not implemented Error: The same row was updated multiple times - this is not (yet) supported in Iceberg. Eliminate duplicate matches prior to running the UPDATE"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "no",
+   "detail": "Parser Error: syntax error at or near \"OVERWRITE\" LINE 1: INSERT OVERWRITE onelake.\"_bench_capability\".\"dk_46567611052_1_povw... ^^^^^^^^^"
   }
  ],
- "run": "46558430846",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
+ "run": "46567611052",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
  "date": "2026-12-01"
 }

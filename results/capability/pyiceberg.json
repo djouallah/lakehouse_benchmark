@@ -358,9 +358,30 @@
    "question": "MERGE into a date-partitioned table, today and an old day",
    "outcome": "supported",
    "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "upsert, partitioned table (no ON clause to scope)",
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "upsert with duplicate keys in the batch",
+   "outcome": "supported",
+   "detail": "refused, table unchanged: ValueError: ValueError: Duplicate rows found in source dataset based on the key columns. No upsert executed"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "dynamic_partition_overwrite, one day",
+   "outcome": "supported",
+   "detail": "dynamic_partition_overwrite: day 2026-01-03 replaced, the other 3 days untouched"
   }
  ],
- "run": "46558430846",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
+ "run": "46567611052",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
  "date": "2026-12-01"
 }

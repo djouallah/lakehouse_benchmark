@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE ... PROPERTIES (location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at `\u2026/Tables/_bench_capability/sr_46558430846_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at `\u2026/Tables/_bench_capability/sr_46567611052_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -365,9 +365,30 @@
    "question": "MERGE into a date-partitioned table, today and an old day",
    "outcome": "no",
    "detail": "MERGE of ids [2, 32] fails even with every data file present: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "no",
+   "detail": "no MERGE: one row per key fails too: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "supported",
+   "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
   }
  ],
- "run": "46558430846",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
+ "run": "46567611052",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
  "date": "2026-12-01"
 }

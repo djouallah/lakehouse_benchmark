@@ -407,9 +407,30 @@
    "question": "MERGE into a date-partitioned table, today and an old day",
    "outcome": "no",
    "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: Py4JJavaError: An error occurred while calling o149.sql. : org.apache.spark.SparkException: Exception thrown in awaitResult: at org.apache.spark.util.ThreadUtils$.awaitResult(ThreadUtils.scala:375) at org.apache.spark.sql.execution.SubqueryExec.executeCollect(basicPhysicalOperators.scala:945) at org.apache.spark.sql.execution.InSubqueryExec.updateResult(subquery.scala:134) at org.apache.spark.sql.execution.SparkPlan.$anonfun$waitForSubqueries$1(SparkPlan.scala:290) at org.apache.spark.sql.execution.SparkPlan.$anonfun$waitForSubqueries$1$adapted(SparkPlan.scala:289) at scala.collection.IterableOnceOps.foreach(IterableOnce.scala:630) at scala.collection.IterableOnceOps.foreach$(IterableOnce.s\u2026"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "supported",
+   "detail": "refused, table unchanged: SparkRuntimeException: [MERGE_CARDINALITY_VIOLATION] The ON search condition of the MERGE statement matched a single row from the target table with multiple rows of the source table. This could result in the target row being operated on more than once with an update or delete operation and is not allowed. SQLSTATE: 23K01"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "supported",
+   "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
   }
  ],
- "run": "46558430846",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
+ "run": "46567611052",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
  "date": "2026-12-01"
 }

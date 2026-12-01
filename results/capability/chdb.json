@@ -379,9 +379,30 @@
    "question": "MERGE into a date-partitioned table, today and an old day",
    "outcome": "no",
    "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpartlateok` t USING (SELECT * FROM (VALUES (CAST(2 AS BIGINT), CAST(777 AS BIGINT), CAST('2026-01-01' AS DATE)), (C... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46567611052_1_mpartscopeok` t USING (SELECT * FROM (VALUES (CAST(2 AS BIGINT), CAST(777 AS BIGINT), CAST('2026-01-01' AS DATE)), (... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "no",
+   "detail": "no MERGE: one row per key fails too: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46567611052_1_mdupok` t USING (SELECT * FROM values('id Int64, v Int64', (1, 100), (99, 990))) s ON t.id = s.id WHEN MATCHED THEN ... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_46567611052_1_povw` SELECT * FROM values('id Int64, v Int64, d Date', (22, 999, '2026-01-03'), (25, 250, '2026-01-03')). Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
   }
  ],
- "run": "46558430846",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
+ "run": "46567611052",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
  "date": "2026-12-01"
 }

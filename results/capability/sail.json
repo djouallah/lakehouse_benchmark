@@ -400,9 +400,30 @@
    "question": "MERGE into a date-partitioned table, today and an old day",
    "outcome": "no",
    "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpartlate/data/d=2026-01-02/00000-0-8d3000bb-3964-4a98-a0c1-bbb47cbea567.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpartlate/data/d=2026-01-02/00000-0-8d3000bb-3964-4a98-a0c1-bbb47cbea567.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpartlate/data/d=2026-01-02/00000-0-8d3000bb-3964-4a98-a0c1-bbb47cbea567.pa\u2026"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46567611052_1_mpartscope/data/d=2026-01-02/00000-0-5b9aeb8d-f76b-4e2d-8f66-1654dbe4fcda.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46567611052_1_mpartscope/data/d=2026-01-02/00000-0-5b9aeb8d-f76b-4e2d-8f66-1654dbe4fcda.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46567611052_1_mpartscope/data/d=2026-01-02/00000-0-5b9aeb8d-f76b-4e2d-8f66-1654dbe4fcda\u2026"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "supported",
+   "detail": "refused, table unchanged: AnalysisException: MERGE_CARDINALITY_VIOLATION: Multiple source rows matched target row '25769803776'"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "supported",
+   "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
   }
  ],
- "run": "46558430846",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
+ "run": "46567611052",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
  "date": "2026-12-01"
 }
