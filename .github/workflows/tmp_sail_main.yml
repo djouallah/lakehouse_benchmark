@@ -11,8 +11,12 @@ name: temporary sail main wheel
 on:
   workflow_dispatch:
     inputs:
+      repository:
+        description: Sail repository to build from (a fork, for a fix branch).
+        type: string
+        default: lakehq/sail
       ref:
-        description: lakehq/sail commit (full SHA) or branch to build.
+        description: Commit (full SHA) or branch to build.
         type: string
         default: main
 
@@ -26,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          repository: lakehq/sail
+          repository: ${{ inputs.repository }}
           ref: ${{ inputs.ref }}
       - id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -76,7 +80,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.sha.outputs.sha }}
+          SRC: ${{ inputs.repository }}
         run: |
           tag="sail-main-${SHA:0:10}"
           gh release create "$tag" dist/*.whl --repo "${{ github.repository }}" --prerelease \
-            --title "$tag (temporary)" --notes "Sail main at lakehq/sail@$SHA, built for a trial run."
+            --title "$tag (temporary)" --notes "Sail at $SRC@$SHA, built for a trial run."
