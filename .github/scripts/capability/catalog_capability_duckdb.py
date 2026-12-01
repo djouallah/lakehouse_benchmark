@@ -54,6 +54,7 @@ from harness import (
     asked,
     evolution_check,
     iceberg_schema,
+    namespaces_listed,
     orphan_check,
     partition_result,
     promotion_check,
@@ -62,6 +63,7 @@ from harness import (
     rows,
     stage_orphan,
     stage_parquet,
+    tables_listed,
     transform_case,
     truncate_kind,
     type_result,
@@ -267,6 +269,16 @@ class DuckDBCapability:
     def namespace_existing(self) -> str:
         self.sql(f'CREATE SCHEMA IF NOT EXISTS {CATALOG}."{NAMESPACE}"')
         return f"accepted on the existing `{NAMESPACE}`"
+
+    def list_tables(self) -> str:
+        """The engine's own listing of the probe namespace, against pyiceberg's."""
+        statement = f'SHOW TABLES FROM {CATALOG}."{self.ns}"'
+        return tables_listed(self.pyiceberg(), self.ns, statement, lambda: self.sql(statement))
+
+    def list_namespaces(self) -> str:
+        """SHOW SCHEMAS lists every attached database's schemas: the catalog's are kept."""
+        rows = [(r[1],) for r in self.sql("SHOW SCHEMAS") if r[0] == CATALOG]
+        return namespaces_listed(self.ns, rows, "SHOW SCHEMAS")
 
     def create_schema(self) -> str:
         ns = self.name("ns")
@@ -799,6 +811,8 @@ class DuckDBCapability:
 PROBES = [
     ("session", "DuckDB attaches the REST catalog", "session"),
     ("catalog", "CREATE SCHEMA IF NOT EXISTS, existing namespace", "namespace_existing"),
+    ("catalog", "list tables of a namespace in SQL", "list_tables"),
+    ("catalog", "list the catalog's namespaces in SQL", "list_namespaces"),
     ("create", "CREATE TABLE (the catalog assigns the location)", "create_table"),
     ("create", "CREATE TABLE IF NOT EXISTS on an existing table", "create_if_not_exists"),
     ("create", "CREATE TABLE ... AS SELECT", "ctas"),

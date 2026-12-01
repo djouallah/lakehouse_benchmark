@@ -54,6 +54,7 @@ from harness import (
     asked,
     evolution_check,
     iceberg_schema,
+    namespaces_listed,
     orphan_check,
     partition_result,
     promotion_check,
@@ -62,6 +63,7 @@ from harness import (
     restage_aged,
     rows,
     stage_parquet,
+    tables_listed,
     transform_case,
     truncate_kind,
     type_result,
@@ -686,6 +688,15 @@ class SparkCapability:
         self.sql(f"CREATE SCHEMA IF NOT EXISTS {CATALOG}.`{self.ns}`")
         return f"accepted on the existing `{self.ns}`"
 
+    def list_tables(self) -> str:
+        """The engine's own listing of the probe namespace, against pyiceberg's."""
+        statement = f"SHOW TABLES IN {CATALOG}.`{self.ns}`"
+        return tables_listed(self.pyiceberg(), self.ns, statement, lambda: self.sql(statement))
+
+    def list_namespaces(self) -> str:
+        statement = f"SHOW NAMESPACES IN {CATALOG}"
+        return namespaces_listed(self.ns, self.sql(statement), statement)
+
     def drop_purge(self) -> str:
         """Dropped through the `race` catalog, so the proxy shows the DELETE Spark sent: with
         rest-catalog-purge on it carries purgeRequested=true and Spark deletes no file itself."""
@@ -846,6 +857,8 @@ PROBES = [
     ("catalog", "CREATE SCHEMA (namespace)", "namespace_create"),
     ("catalog", "DROP SCHEMA (namespace)", "namespace_drop"),
     ("catalog", "CREATE SCHEMA IF NOT EXISTS, existing namespace", "namespace_existing"),
+    ("catalog", "list tables of a namespace in SQL", "list_tables"),
+    ("catalog", "list the catalog's namespaces in SQL", "list_namespaces"),
     ("catalog", "DROP TABLE ... PURGE, rest-catalog-purge on", "drop_purge"),
     ("catalog", "read and INSERT with only the vended credentials", "credential_vending"),
     ("concurrency", "INSERT INTO; B appends between Spark's read and commit", "race_append"),

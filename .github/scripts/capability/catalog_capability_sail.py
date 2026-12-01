@@ -46,6 +46,7 @@ from harness import (
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    namespaces_listed,
     orphan_check,
     partition_result,
     promotion_check,
@@ -54,6 +55,7 @@ from harness import (
     rows,
     stage_orphan,
     stage_parquet,
+    tables_listed,
     transform_case,
     truncate_kind,
     type_result,
@@ -679,6 +681,15 @@ class SailCapability:
         self.sql(f"CREATE SCHEMA IF NOT EXISTS {CATALOG}.`{self.ns}`")
         return f"accepted on the existing `{self.ns}`"
 
+    def list_tables(self) -> str:
+        """The engine's own listing of the probe namespace, against pyiceberg's."""
+        statement = f"SHOW TABLES IN {CATALOG}.`{self.ns}`"
+        return tables_listed(self.pyiceberg(), self.ns, statement, lambda: self.sql(statement))
+
+    def list_namespaces(self) -> str:
+        statement = f"SHOW NAMESPACES IN {CATALOG}"
+        return namespaces_listed(self.ns, self.sql(statement), statement)
+
     def drop_purge(self) -> str:
         table = self._fresh("droppable")
         tbl = self.iceberg(table)
@@ -790,6 +801,8 @@ PROBES = [
     ("catalog", "CREATE SCHEMA (namespace)", "namespace_create"),
     ("catalog", "DROP SCHEMA (namespace)", "namespace_drop"),
     ("catalog", "CREATE SCHEMA IF NOT EXISTS, existing namespace", "namespace_existing"),
+    ("catalog", "list tables of a namespace in SQL", "list_tables"),
+    ("catalog", "list the catalog's namespaces in SQL", "list_namespaces"),
     ("catalog", "DROP TABLE ... PURGE", "drop_purge"),
     ("concurrency", "INSERT INTO; B appends between Sail's read and commit", "race_append"),
     ("concurrency", "DELETE id 1; B appends", "race_delete"),

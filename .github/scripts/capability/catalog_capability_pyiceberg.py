@@ -45,6 +45,7 @@ from harness import (
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    namespaces_listed,
     orphan_check,
     partition_result,
     promotion_check,
@@ -54,6 +55,7 @@ from harness import (
     rows,
     stage_orphan,
     stage_parquet,
+    tables_listed,
     transform_arrow,
     transform_case,
     truncate_kind,
@@ -627,6 +629,18 @@ class PyicebergCapability:
         )
         return f"accepted on the existing `{self.ns}`"
 
+    def list_tables(self) -> str:
+        what = f"catalog.list_tables({self.ns})"
+
+        def fetch() -> list[tuple]:
+            return [(i[-1],) for i in self.call(what, lambda: self.catalog.list_tables(self.ns))]
+
+        return tables_listed(self.catalog, self.ns, "list_tables", fetch)
+
+    def list_namespaces(self) -> str:
+        found = self.call("catalog.list_namespaces()", self.catalog.list_namespaces)
+        return namespaces_listed(self.ns, [(".".join(n),) for n in found], "list_namespaces")
+
     def drop_purge(self) -> str:
         table = self._fresh("droppable")
         tbl = self.iceberg(table)
@@ -752,6 +766,8 @@ PROBES = [
     ("catalog", "catalog.create_namespace", "namespace_create"),
     ("catalog", "catalog.drop_namespace", "namespace_drop"),
     ("catalog", "create_namespace_if_not_exists, existing namespace", "namespace_existing"),
+    ("catalog", "list tables of a namespace in SQL", "list_tables"),
+    ("catalog", "list the catalog's namespaces in SQL", "list_namespaces"),
     ("catalog", "catalog.purge_table", "drop_purge"),
     ("concurrency", "append; B appends between the read and the commit", "race_append"),
     ("concurrency", "delete id 1; B appends", "race_delete"),

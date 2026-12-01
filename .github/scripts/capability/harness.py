@@ -595,6 +595,45 @@ def orphan_check(tbl, path: str) -> str:
     return "the unreferenced file is gone from storage"
 
 
+def _cells(rows) -> set[str]:
+    """Every value of a listing's rows, lowercased: engines put the name in different columns
+    (Spark: namespace, tableName, isTemporary; Trino: Table; DuckDB: name)."""
+    cells = (row if isinstance(row, (list, tuple)) else [row] for row in rows)
+    return {str(v).lower() for row in cells for v in row}
+
+
+# The table every engine's listing must name: made once by pyiceberg and kept between runs, so the
+# listing has a known table even when no create probe ran, and no other engine's job (they run in
+# parallel in the same namespace) adds or drops it mid-listing.
+LISTED_TABLE = "listed_by_every_engine"
+
+
+def tables_listed(catalog, ns: str, how: str, fetch) -> str:
+    """The engine's own listing of namespace `ns` (`fetch()`, its rows) names LISTED_TABLE. An
+    empty answer with no error is a no: it reads as an empty namespace."""
+    import contextlib
+
+    from pyiceberg.exceptions import TableAlreadyExistsError
+
+    if not catalog.table_exists((ns, LISTED_TABLE)):
+        # another engine's job may make it first
+        with contextlib.suppress(TableAlreadyExistsError):
+            catalog.create_table((ns, LISTED_TABLE), schema=iceberg_schema())
+    rows = fetch()
+    if LISTED_TABLE not in _cells(rows):
+        quiet = ", and no error" if not rows else ""
+        raise NoOp(f"{how} returned {len(rows)} row(s) without `{LISTED_TABLE}`{quiet}")
+    return f"{how}: `{LISTED_TABLE}` among {len(rows)} table(s)"
+
+
+def namespaces_listed(ns: str, rows, how: str) -> str:
+    """The engine's own listing of the catalog's namespaces has the probe namespace."""
+    if ns.lower() not in _cells(rows):
+        quiet = ", and no error" if not rows else ""
+        raise NoOp(f"{how} returned {len(rows)} row(s) without `{ns}`{quiet}")
+    return f"{how}: `{ns}` among {len(rows)} namespace(s)"
+
+
 # An engine that refuses to remove a file younger than 24 hours (Spark's RemoveOrphanFiles
 # procedure, StarRocks' minimum retention) is asked about a file staged by an earlier run: one
 # table per engine that stays between runs, its staged file's path and time in a table property.

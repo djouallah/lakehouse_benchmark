@@ -61,6 +61,7 @@ from harness import (
     rows,
     stage_orphan,
     stage_parquet,
+    tables_listed,
     transform_case,
     truncate_kind,
     type_result,
@@ -639,6 +640,21 @@ class ChdbCapability:
     def namespace_existing(self) -> str:
         raise Refused("ClickHouse has no statement for a catalog namespace")
 
+    def list_tables(self) -> str:
+        """The attached database names each catalog table `ns.table`: the probe namespace's are
+        the names under its prefix."""
+        statement = f"SHOW TABLES FROM {DB}"
+        prefix = f"{self.ns}."
+
+        def fetch() -> list[tuple]:
+            names = [str(r[0]) for r in self.sql(statement)]
+            return [(n[len(prefix) :],) for n in names if n.startswith(prefix)]
+
+        return tables_listed(self.pyiceberg(), self.ns, statement, fetch)
+
+    def list_namespaces(self) -> str:
+        raise Refused("ClickHouse has no statement that lists a catalog's namespaces")
+
     def drop_table(self) -> str:
         table = self._fresh("drop")
         made = "; table made by pyiceberg" if table in self.by_pyiceberg else ""
@@ -745,6 +761,8 @@ PROBES = [
     ("catalog", "CREATE TABLE in a new namespace (no namespace statement)", "namespace_create"),
     ("catalog", "drop a namespace (no namespace statement)", "namespace_drop"),
     ("catalog", "namespace IF NOT EXISTS (no namespace statement)", "namespace_existing"),
+    ("catalog", "list tables of a namespace in SQL", "list_tables"),
+    ("catalog", "list the catalog's namespaces in SQL", "list_namespaces"),
     ("catalog", "DROP TABLE", "drop_table"),
     ("concurrency", "INSERT INTO; B appends between chDB's read and commit", "race_append"),
     ("concurrency", "DELETE id 1; B appends", "race_delete"),

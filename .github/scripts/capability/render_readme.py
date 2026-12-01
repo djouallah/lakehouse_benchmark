@@ -224,6 +224,10 @@ ROWS = [
         },
     ),
     ("CREATE SCHEMA IF NOT EXISTS, existing schema", {e: ["namespace_existing"] for e in SQL}),
+    # The engine's own listing (SHOW TABLES / SHOW SCHEMAS; the libraries' list calls) must name
+    # harness.LISTED_TABLE and the probe namespace: an empty answer with no error is a no.
+    ("List tables in a namespace", {e: ["list_tables"] for e in ENGINES}),
+    ("List namespaces", {e: ["list_namespaces"] for e in ENGINES}),
     # Writer B (pyiceberg) commits between the engine's read and its commit
     # (bench/capability/race.py).
     # DuckDB's cells are its isolation run's, at Iceberg's default level.
@@ -285,6 +289,8 @@ GROUPS = {
         "Create namespace",
         "Drop namespace",
         "CREATE SCHEMA IF NOT EXISTS, existing schema",
+        "List tables in a namespace",
+        "List namespaces",
         "CREATE TABLE IF NOT EXISTS, existing table",
         "Drop table with purge",
     ],

@@ -168,6 +168,22 @@ func run(ctx context.Context, req request) (any, error) {
 		return nil, cat.CreateNamespace(ctx, catalog.ToIdentifier(req.NS), nil)
 	case "namespace_drop":
 		return nil, cat.DropNamespace(ctx, catalog.ToIdentifier(req.NS))
+	case "list_tables":
+		names := []string{}
+		for id, err := range cat.ListTables(ctx, catalog.ToIdentifier(req.NS)) {
+			if err != nil {
+				return nil, err
+			}
+			names = append(names, id[len(id)-1])
+		}
+		return names, nil
+	case "list_namespaces":
+		ids, err := cat.ListNamespaces(ctx, nil)
+		names := make([]string, 0, len(ids))
+		for _, id := range ids {
+			names = append(names, strings.Join(id, "."))
+		}
+		return names, err
 	case "create":
 		schema := new(iceberg.Schema)
 		if err := json.Unmarshal(req.Schema, schema); err != nil {

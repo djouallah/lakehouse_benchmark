@@ -47,6 +47,7 @@ from harness import (
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    namespaces_listed,
     orphan_check,
     partition_result,
     promotion_check,
@@ -56,6 +57,7 @@ from harness import (
     rows,
     stage_orphan,
     stage_parquet,
+    tables_listed,
     transform_arrow,
     transform_case,
     truncate_kind,
@@ -514,6 +516,18 @@ class IcebergGoCapability(PyicebergCapability):
         self.go(f"catalog.CreateNamespace({self.ns}), existing", "namespace_create")
         return f"accepted on the existing `{self.ns}`"
 
+    def list_tables(self) -> str:
+        what = f"catalog.ListTables({self.ns})"
+
+        def fetch() -> list[tuple]:
+            return [(n,) for n in self.go(what, "list_tables") or []]
+
+        return tables_listed(self.catalog, self.ns, "ListTables", fetch)
+
+    def list_namespaces(self) -> str:
+        names = self.go("catalog.ListNamespaces()", "list_namespaces") or []
+        return namespaces_listed(self.ns, [(n,) for n in names], "ListNamespaces")
+
     def drop_purge(self) -> str:
         table = self._fresh("droppable")
         tbl = self.iceberg(table)
@@ -599,6 +613,8 @@ PROBES = [
     ("catalog", "catalog.CreateNamespace", "namespace_create"),
     ("catalog", "catalog.DropNamespace", "namespace_drop"),
     ("catalog", "CreateNamespace on an existing namespace (IF NOT EXISTS)", "namespace_existing"),
+    ("catalog", "list tables of a namespace in SQL", "list_tables"),
+    ("catalog", "list the catalog's namespaces in SQL", "list_namespaces"),
     ("catalog", "catalog.PurgeTable", "drop_purge"),
     ("concurrency", "AppendTable; B appends between the read and the commit", "race_append"),
     ("concurrency", "Delete id 1; B appends", "race_delete"),
