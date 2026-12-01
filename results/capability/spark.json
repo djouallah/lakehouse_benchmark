@@ -168,7 +168,7 @@
    "group": "write",
    "question": "INSERT OVERWRITE, whole table",
    "outcome": "supported",
-   "detail": "INSERT OVERWRITE: pyiceberg reads [(7, 70), (8, 80)]; Spark agrees; 1 snapshot(s), operation overwrite"
+   "detail": "INSERT OVERWRITE: pyiceberg reads [(7, 70), (8, 80)]; Spark agrees; same table; 1 snapshot(s), operation overwrite"
   },
   {
    "key": "add_column",
@@ -356,8 +356,8 @@
    "key": "remove_orphan_files",
    "group": "maintenance",
    "question": "CALL system.remove_orphan_files",
-   "outcome": "skipped",
-   "detail": "the unreferenced file in aged_orphans_spark is 0.5 h old; this engine removes only files older than 24 h, so it is asked by a run 24 h after the staging one"
+   "outcome": "supported",
+   "detail": "the unreferenced file is gone from storage (99 h old): pyiceberg reads [(1, 10), (2, 20), (3, 30)]; Spark agrees"
   },
   {
    "key": "list_tables",
@@ -430,7 +430,7 @@
    "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
   }
  ],
- "run": "46567611052",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46567611052",
+ "run": "46580141751",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46580141751",
  "date": "2026-12-01"
 }
