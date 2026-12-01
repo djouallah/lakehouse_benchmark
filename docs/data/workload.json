@@ -1,7 +1,7 @@
 {
-  "run_id": "46741575205",
-  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46741575205",
-  "finished": "2026-12-01T20:54:26Z",
+  "run_id": "46762904445",
+  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46762904445",
+  "finished": "2026-12-01T23:13:25Z",
   "dag": {
     "csv_raw_archive_log": {
       "materialized": "source",
@@ -11,29 +11,16 @@
         "A dbt source on every engine, read where it lands: no model copies it. `source()` compiles to `read_parquet()` on DuckDB (dbt-duckdb's `external_location`), a scan of `external.location` through an Azure storage catalog over OneLake Files on Polars, the Hive external table on Trino, and a global temp view registered at run start on Spark."
       ]
     },
-    "dim_duid": {
+    "fct_price_today": {
       "materialized": "incremental",
       "parents": [
         "csv_raw_archive_log"
       ],
-      "description": "Dispatchable units: the NEM registration list plus the WA facilities list, with fuel/technology, participant and geo attributes.",
-      "differences": [
-        "Four headered reference CSVs: `read_csv` by header name on DuckDB and Polars, csv temp views on Spark, one Hive table read by column position on Trino (each file picked on `\"$path\"`).",
-        "`first()` on DuckDB, Polars and Spark; `arbitrary()` on Trino.",
-        "A `merge` on `DUID` on every engine: new units insert, changed attributes update."
-      ]
-    },
-    "fct_scada_today": {
-      "materialized": "incremental",
-      "parents": [
-        "csv_raw_archive_log"
-      ],
-      "description": "Intraday DISPATCHSCADA readings per unit, landed every 5 minutes.",
+      "description": "Intraday DISPATCHIS regional prices, landed every 5 minutes.",
       "differences": [
         "Reading this run's CSVs: `read_csv()` over the file list on DuckDB (a `SET VARIABLE` pre-hook) and Polars (picked at parse time: dbt-polars has no hooks); a csv temp view staged into an Iceberg table on Spark (`MERGE` refuses the non-deterministic `input_file_name()`); a Hive external table on Trino, files picked on `\"$path\"`, `NULLIF` for Hive's empty strings.",
         "Incremental: the same `merge` on the natural key on every engine, update on match. A merge's commit is checked against the snapshot it read, so two concurrent runs cannot insert a file twice.",
-        "Timestamps: `CAST(... AS TIMESTAMPTZ)` on DuckDB and Polars; `to_timestamp(..., 'yyyy/MM/dd HH:mm:ss')` on Spark, whose `CAST` returns NULL for the slashes; `date_parse()` on Trino.",
-        "`SCADAVALUE <> 0` needs a cast first: Spark compares a string with 0 as an INT, which dropped every reading between -1 and 1."
+        "Timestamps: `CAST(... AS TIMESTAMPTZ)` on DuckDB and Polars; `to_timestamp(..., 'yyyy/MM/dd HH:mm:ss')` on Spark, whose `CAST` returns NULL for the slashes; `date_parse()` on Trino."
       ]
     },
     "fct_summary": {
@@ -53,12 +40,12 @@
         "Merge on (date, time, DUID) on every engine."
       ]
     },
-    "fct_price_today": {
+    "fct_scada": {
       "materialized": "incremental",
       "parents": [
         "csv_raw_archive_log"
       ],
-      "description": "Intraday DISPATCHIS regional prices, landed every 5 minutes.",
+      "description": "AEMO DUNIT record from the daily archive files \u2014 all 53 source columns.",
       "differences": [
         "Reading this run's CSVs: `read_csv()` over the file list on DuckDB (a `SET VARIABLE` pre-hook) and Polars (picked at parse time: dbt-polars has no hooks); a csv temp view staged into an Iceberg table on Spark (`MERGE` refuses the non-deterministic `input_file_name()`); a Hive external table on Trino, files picked on `\"$path\"`, `NULLIF` for Hive's empty strings.",
         "Incremental: the same `merge` on the natural key on every engine, update on match. A merge's commit is checked against the snapshot it read, so two concurrent runs cannot insert a file twice.",
@@ -77,16 +64,29 @@
         "Timestamps: `CAST(... AS TIMESTAMPTZ)` on DuckDB and Polars; `to_timestamp(..., 'yyyy/MM/dd HH:mm:ss')` on Spark, whose `CAST` returns NULL for the slashes; `date_parse()` on Trino."
       ]
     },
-    "fct_scada": {
+    "fct_scada_today": {
       "materialized": "incremental",
       "parents": [
         "csv_raw_archive_log"
       ],
-      "description": "AEMO DUNIT record from the daily archive files \u2014 all 53 source columns.",
+      "description": "Intraday DISPATCHSCADA readings per unit, landed every 5 minutes.",
       "differences": [
         "Reading this run's CSVs: `read_csv()` over the file list on DuckDB (a `SET VARIABLE` pre-hook) and Polars (picked at parse time: dbt-polars has no hooks); a csv temp view staged into an Iceberg table on Spark (`MERGE` refuses the non-deterministic `input_file_name()`); a Hive external table on Trino, files picked on `\"$path\"`, `NULLIF` for Hive's empty strings.",
         "Incremental: the same `merge` on the natural key on every engine, update on match. A merge's commit is checked against the snapshot it read, so two concurrent runs cannot insert a file twice.",
-        "Timestamps: `CAST(... AS TIMESTAMPTZ)` on DuckDB and Polars; `to_timestamp(..., 'yyyy/MM/dd HH:mm:ss')` on Spark, whose `CAST` returns NULL for the slashes; `date_parse()` on Trino."
+        "Timestamps: `CAST(... AS TIMESTAMPTZ)` on DuckDB and Polars; `to_timestamp(..., 'yyyy/MM/dd HH:mm:ss')` on Spark, whose `CAST` returns NULL for the slashes; `date_parse()` on Trino.",
+        "`SCADAVALUE <> 0` needs a cast first: Spark compares a string with 0 as an INT, which dropped every reading between -1 and 1."
+      ]
+    },
+    "dim_duid": {
+      "materialized": "incremental",
+      "parents": [
+        "csv_raw_archive_log"
+      ],
+      "description": "Dispatchable units: the NEM registration list plus the WA facilities list, with fuel/technology, participant and geo attributes.",
+      "differences": [
+        "Four headered reference CSVs: `read_csv` by header name on DuckDB and Polars, csv temp views on Spark, one Hive table read by column position on Trino (each file picked on `\"$path\"`).",
+        "`first()` on DuckDB, Polars and Spark; `arbitrary()` on Trino.",
+        "A `merge` on `DUID` on every engine: new units insert, changed attributes update."
       ]
     }
   },
@@ -94,11 +94,11 @@
     "polars_delta": {
       "target": "polars_delta",
       "status": "success",
-      "build_seconds": 89.078,
-      "peak_rss_mb": 7337,
-      "peak_spill_mb": 1260,
+      "build_seconds": 106.874,
+      "peak_rss_mb": 7151,
+      "peak_spill_mb": 1119,
       "process_limit": 50,
-      "files_behind": 2040,
+      "files_behind": 1990,
       "models": 6,
       "models_ok": 6,
       "versions": {
@@ -111,67 +111,33 @@
       },
       "adapter": "dbt-polars 0.6.0",
       "model_seconds": {
-        "dim_duid": 3.121,
-        "fct_price": 23.843,
-        "fct_price_today": 6.119,
-        "fct_scada": 28.606,
-        "fct_scada_today": 6.603,
-        "fct_summary": 14.015
+        "dim_duid": 8.38,
+        "fct_price": 24.601,
+        "fct_price_today": 5.211,
+        "fct_scada": 28.444,
+        "fct_scada_today": 15.12,
+        "fct_summary": 16.565
       },
       "model_rows": {
-        "dim_duid": 691,
-        "fct_scada_today": 408456,
-        "fct_summary": 67382848,
-        "fct_price_today": 6820,
-        "fct_price": 3847030,
-        "fct_scada": 170269400
+        "fct_price_today": 6850,
+        "fct_summary": 69854995,
+        "fct_scada": 177053576,
+        "fct_price": 3938445,
+        "fct_scada_today": 410392,
+        "dim_duid": 691
       },
       "model_mw": {
-        "fct_summary": "7009208987.03326"
+        "fct_summary": "7284264539.35807"
       },
       "model_files": {
-        "fct_scada_today": 1364,
-        "fct_price_today": 1364,
-        "fct_price": 2627,
-        "fct_scada": 1153
+        "fct_price_today": 1370,
+        "fct_scada": 1203,
+        "fct_price": 2677,
+        "fct_scada_today": 1370
       },
       "model_config": {
         "csv_raw_archive_log": {
           "materialized": "source"
-        },
-        "dim_duid": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "DUID"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/polars/dimensions/dim_duid.sql",
-          "sql_lines": 77
-        },
-        "fct_scada_today": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "DUID",
-            "SETTLEMENTDATE"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/polars/marts/fct_scada_today.sql",
-          "sql_lines": 23
-        },
-        "fct_summary": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "date",
-            "time",
-            "DUID"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/polars/marts/fct_summary.sql",
-          "sql_lines": 100
         },
         "fct_price_today": {
           "materialized": "incremental",
@@ -186,18 +152,17 @@
           "path": "models/aemo/polars/marts/fct_price_today.sql",
           "sql_lines": 24
         },
-        "fct_price": {
+        "fct_summary": {
           "materialized": "incremental",
           "strategy": "merge",
           "unique_key": [
-            "file",
-            "REGIONID",
-            "SETTLEMENTDATE",
-            "INTERVENTION"
+            "date",
+            "time",
+            "DUID"
           ],
           "merge_clauses": false,
-          "path": "models/aemo/polars/marts/fct_price.sql",
-          "sql_lines": 27
+          "path": "models/aemo/polars/marts/fct_summary.sql",
+          "sql_lines": 100
         },
         "fct_scada": {
           "materialized": "incremental",
@@ -211,13 +176,48 @@
           "merge_clauses": false,
           "path": "models/aemo/polars/marts/fct_scada.sql",
           "sql_lines": 31
+        },
+        "fct_price": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "REGIONID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/marts/fct_price.sql",
+          "sql_lines": 27
+        },
+        "fct_scada_today": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "DUID",
+            "SETTLEMENTDATE"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/marts/fct_scada_today.sql",
+          "sql_lines": 23
+        },
+        "dim_duid": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "DUID"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/dimensions/dim_duid.sql",
+          "sql_lines": 77
         }
       },
       "error": "",
       "last_ok": {
-        "run_id": "46741575205",
-        "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46741575205",
-        "finished": "2026-12-01T20:54:26Z"
+        "run_id": "46762904445",
+        "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46762904445",
+        "finished": "2026-12-01T23:13:25Z"
       }
     },
     "duckdb_iceberg": {
