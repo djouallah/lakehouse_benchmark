@@ -1,0 +1,43 @@
+name: temporary sail onelake probe
+
+# TEMPORARY, for lakehq/sail#3149: writes a 3-row Iceberg table with Sail through OneLake's GUID
+# address, reads it back with the GUID url and with the friendly-name url, then drops it. Run it on a
+# sail-main-<sha> wheel from tmp_sail_main.yml. Leaves the `sail_guid_probe` namespace behind (like
+# auth_smoke). Deleted once the fix is upstream.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pysail:
+        description: pip requirement for pysail (a sail-main-<sha> wheel URL).
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: tmp-sail-onelake
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUNBUFFERED: "1"
+      FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+      FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install "${{ inputs.pysail }}" pyspark-client==4.2.0
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - run: python .github/scripts/tmp/sail_onelake_guid_probe.py
