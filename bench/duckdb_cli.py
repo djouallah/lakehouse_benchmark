@@ -1,8 +1,8 @@
 """DuckDB as its CLI binary: one long-lived `duckdb` process per session, SQL in on stdin.
 
 WHY THE CLI AND NOT THE WHEEL. Through the 2.0 alphas the PyPI dev wheel ran about a week behind
-the nightly CLI, so the bench ran the nightly CLI. It now runs the DuckDB release CLI with the iceberg
-extension from core_nightly (duckdb-iceberg main), which the duckdb-cli action
+the nightly CLI, so the bench ran the nightly CLI. It now runs the DuckDB release CLI with the
+iceberg extension from core_nightly (duckdb-iceberg main), which the duckdb-cli action
 (.github/actions/duckdb-cli) puts on PATH; the action says why.
 
 ONE PROCESS, NOT ONE PER STATEMENT. Secrets, the catalog ATTACH, the buffer pool and the external
