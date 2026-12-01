@@ -131,12 +131,10 @@ jobs:
         if: matrix.client == 'trino'
         run: docker pull "$(python -c 'from bench.trino import IMAGE; print(IMAGE)')"
 
-      # The same pinned CLI as the Iceberg grid (capability.yml says why this run).
+      # The same CLI as the Iceberg grid (the duckdb-cli action).
       - name: DuckDB CLI
         if: matrix.client == 'duckdb'
         uses: ./.github/actions/duckdb-cli
-        with:
-          run-id: "44520268851"
 
       # OIDC only. No client secret exists on this app registration.
       - uses: azure/login@v3

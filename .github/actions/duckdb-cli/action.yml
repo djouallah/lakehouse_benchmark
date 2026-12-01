@@ -1,23 +1,27 @@
 name: DuckDB CLI
 description: >-
-  Put DuckDB's newest main nightly CLI on PATH (bench/duckdb_cli.py says why the CLI and not the
-  wheel), and check that the extensions the jobs load install from extensions.duckdb.org.
+  Put the DuckDB release CLI on PATH (bench/duckdb_cli.py says why the CLI and not the wheel), with
+  the iceberg extension from core_nightly: duckdb-iceberg main, built for that release every merge.
+
+# WHY A RELEASE PLUS THE NIGHTLY EXTENSION. DuckDB's Iceberg work lands in duckdb-iceberg, and its
+# main is built against the newest release (v2.0.1 on 2026-12-01) and published to core_nightly on
+# every merge. DuckDB main's nightly CLI instead loads the duckdb-iceberg commit its config pins,
+# which was 608 commits behind on 2026-12-01 (4c0c0874c4, 2026-10-19): no INSERT OVERWRITE
+# (duckdb-iceberg#1809), no copy-on-write MERGE (#1663).
 
 inputs:
-  run-id:
-    description: >-
-      A duckdb/duckdb `Main (alphaN)` run on main to pin. Empty picks the newest one whose CLI
-      artifact is still there and whose "Deploy extensions" job succeeded.
+  version:
+    description: A duckdb/duckdb release tag.
     required: false
-    default: ""
+    default: v2.0.1
 
 outputs:
   version:
-    description: The CLI's version, e.g. v2.1.0-alpha49809.
+    description: The CLI's version, e.g. v2.0.1.
     value: ${{ steps.install.outputs.version }}
-  run-id:
-    description: The duckdb/duckdb run the CLI came from.
-    value: ${{ steps.install.outputs.run-id }}
+  iceberg:
+    description: The iceberg extension's version (a duckdb-iceberg commit).
+    value: ${{ steps.install.outputs.iceberg }}
 
 runs:
   using: composite
@@ -26,44 +30,20 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-        RUN_ID: ${{ inputs.run-id }}
+        VERSION: ${{ inputs.version }}
       run: |
-        # WHY THE DEPLOY CHECK. The nightly builds the CLI every night, but its "Deploy extensions"
-        # job -- the one that publishes the signed extensions.duckdb.org/<version>/... -- is skipped
-        # whenever any extension build fails, and a CLI without them cannot ATTACH an Iceberg catalog.
-        usable() {
-          gh api "repos/duckdb/duckdb/actions/runs/$1/jobs?per_page=100" --paginate \
-            --jq '.jobs[] | select(.name == "Deploy extensions") | .conclusion' | grep -qx success \
-          && gh api "repos/duckdb/duckdb/actions/runs/$1/artifacts?name=duckdb-cli-linux-amd64.tar.gz" \
-            --jq '.artifacts[] | select(.expired | not) | .id' | grep -q .
-        }
-        if [ -z "$RUN_ID" ]; then
-          # Main.yml's own runs: the repo-wide list is flooded by bot workflows ("Forward PR events
-          # to pr-tracker", 95 of the last 100 successful runs on 2026-10-23), which pushed every
-          # nightly out of the window.
-          for id in $(gh api "repos/duckdb/duckdb/actions/workflows/Main.yml/runs?branch=main&status=success&per_page=100" \
-              --jq '.workflow_runs[] | select(.name | startswith("Main (alpha")) | .id'); do
-            if usable "$id"; then RUN_ID=$id; break; fi
-          done
-          [ -n "$RUN_ID" ] || { echo "no usable DuckDB main nightly among the last 100 successful Main.yml runs"; exit 1; }
-        fi
         dir="$RUNNER_TEMP/duckdb-cli"
         mkdir -p "$dir"
-        # The artifact is uploaded unzipped (the raw .tar.gz), which `gh run download` can't read.
-        artifact=$(gh api "repos/duckdb/duckdb/actions/runs/$RUN_ID/artifacts?name=duckdb-cli-linux-amd64.tar.gz" --jq '.artifacts[0].id')
-        gh api "repos/duckdb/duckdb/actions/artifacts/$artifact/zip" > "$dir/blob"
-        if [ "$(head -c 2 "$dir/blob")" = "PK" ]; then
-          unzip -o "$dir/blob" -d "$dir" && tar -xzf "$dir"/*.tar.gz -C "$dir"
-        else
-          tar -xzf "$dir/blob" -C "$dir"
-        fi
+        gh release download "$VERSION" -R duckdb/duckdb -p duckdb-cli-linux-amd64.tar.gz -D "$dir" --clobber
+        tar -xzf "$dir/duckdb-cli-linux-amd64.tar.gz" -C "$dir"
         chmod +x "$dir/duckdb"
         echo "$dir" >> "$GITHUB_PATH"
         # What the DuckDB jobs load: the catalog (iceberg, which reads manifests with avro) and
         # storage (azure, httpfs for the REST calls). Failing here beats failing in a timed job.
-        "$dir/duckdb" -batch -c "INSTALL iceberg; INSTALL avro; INSTALL azure; INSTALL httpfs;"
+        "$dir/duckdb" -batch -c "FORCE INSTALL iceberg FROM core_nightly; INSTALL avro; INSTALL azure; INSTALL httpfs;"
+        iceberg=$("$dir/duckdb" -batch -noheader -csv -c "LOAD iceberg; SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'iceberg';")
         echo "version=$("$dir/duckdb" --version | awk '{print $1}')" >> "$GITHUB_OUTPUT"
-        echo "run-id=$RUN_ID" >> "$GITHUB_OUTPUT"
-        echo "DuckDB main nightly from https://github.com/duckdb/duckdb/actions/runs/$RUN_ID"
+        echo "iceberg=$iceberg" >> "$GITHUB_OUTPUT"
+        echo "DuckDB $VERSION, iceberg extension duckdb/duckdb-iceberg@$iceberg (core_nightly)"
     - shell: bash
       run: duckdb --version

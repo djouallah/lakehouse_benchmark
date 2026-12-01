@@ -94,6 +94,8 @@ from bench.config import ICEBERG_ENDPOINT, Config, azure_transport
 # What INSERT OVERWRITE and CREATE OR REPLACE TABLE ... AS leave in the table.
 NEW_ROWS = [(7, 70), (8, 80)]
 SEED = [(1, 10), (2, 20), (3, 30)]
+# INSERT OVERWRITE parses only with this grammar extension listed (duckdb-iceberg#1809).
+GRAMMAR = "SET active_grammar_extensions = ['iceberg_insert_overwrite']"
 SEED_SELECT = "SELECT * FROM (VALUES (1::BIGINT, 10::BIGINT), (2, 20), (3, 30)) AS s(id, v)"
 
 
@@ -548,7 +550,9 @@ class DuckDBCapability:
         return f"{result}; {truncate_kind(self.iceberg(table))}"
 
     def insert_overwrite(self) -> str:
+        """INSERT OVERWRITE is an opt-in grammar of the iceberg extension (duckdb-iceberg#1809)."""
         table = self._fresh("overwrite")
+        self.sql(GRAMMAR)
         self.sql(
             f"INSERT OVERWRITE {self.t(table)} "
             f"SELECT * FROM (VALUES (7::BIGINT, 70::BIGINT), (8, 80)) AS s(id, v)"
@@ -760,7 +764,14 @@ class DuckDBCapability:
         replaced."""
         table = self._stats_table("povw", True)
         source = merge_source(OVERWRITE_DAY)
-        self.sql(f"INSERT OVERWRITE {self.t(table)} {source}")
+        # Opt-in grammar and dynamic mode (duckdb-iceberg#1809): replace the partitions that
+        # receive rows, as Spark's dynamic mode does.
+        self.sql(GRAMMAR)
+        self.sql("SET iceberg_partition_overwrite_mode = 'dynamic'")
+        try:
+            self.sql(f"INSERT OVERWRITE {self.t(table)} {source}")
+        finally:
+            self.sql("RESET iceberg_partition_overwrite_mode")
         return partition_overwrite_check(self.iceberg(table), "INSERT OVERWRITE")
 
     def max_from_metadata(self) -> str:

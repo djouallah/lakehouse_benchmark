@@ -201,7 +201,8 @@ jobs:
           pip install -r "requirements/${BENCH_ENGINE}.txt"
           pip list --format=freeze | grep -Ei '^(duckdb|chdb|polars|pysail|pyiceberg|pyarrow)=' || true
 
-      # DuckDB is the main nightly CLI, not a wheel: bench/duckdb_cli.py says why.
+      # DuckDB is the release CLI with the core_nightly iceberg extension, not a wheel:
+      # bench/duckdb_cli.py and the duckdb-cli action say why.
       - name: Install the DuckDB CLI
         if: matrix.engine == 'duckdb_iceberg'
         uses: ./.github/actions/duckdb-cli
