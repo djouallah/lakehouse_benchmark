@@ -121,9 +121,6 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .cap .eng .nm { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .cap .eng .sw { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
 .cap .eng .ver { font-size: 11px; color: var(--ink-3); max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cap .score { width: 52px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
-.cap .score i { display: block; height: 100%; background: var(--yes); }
-.cap .eng .ct { font-size: 11px; color: var(--ink-2); }
 .cap td.label { position: sticky; left: 0; background: var(--surface); z-index: 1; font-size: 14px; padding: 7px 12px 7px 0; min-width: 170px; }
 .cap tr.r td { border-top: 1px solid var(--track); }
 .cap tr.r:hover td { background: var(--track); }
@@ -145,25 +142,6 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .rows tr.tier th { padding: 14px 0 6px; color: var(--ink); font-weight: 700; text-align: left; }
 .cap .note { font-size: 13px; color: var(--ink-2); margin: 8px 0 0; }
 .cap .note a { color: var(--accent); }
-/* A format's Overview chip: one bar an engine, a segment per group, its shade of the engine colour. */
-.rank .legend { font-size: 14px; gap: 6px 22px; margin-bottom: 18px; }
-.rank .legend .sw { width: 14px; height: 14px; border-radius: 4px; }
-.rank .chart { gap: clamp(10px, 1.8vh, 18px); }
-.rank .row { grid-template-columns: 32px 150px 1fr; gap: 16px; }
-.rank .pos { font-size: 22px; font-weight: 700; color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
-.rank .name { font-size: 18px; text-align: left; }
-.rank .name small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; }
-.rank .lane { height: clamp(32px, 5vh, 68px); gap: 16px; }  /* 5vh: ten Iceberg bars fit 1080p */
-.rank .track { flex: 1; height: 100%; border-radius: 10px; overflow: hidden; background: var(--track); }
-.rank .stack {
-  display: flex; gap: 2px; height: 100%; width: 0;
-  transition: width .8s cubic-bezier(.2, .8, .2, 1);
-}
-.rank .stack i { flex: 0 1 0; min-width: 3px; }
-.rank .val { flex: none; width: 84px; font-size: 15px; color: var(--ink-3); }
-.rank .val b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
-.rank .stack i:hover, .rank .stack i:focus { filter: brightness(1.12); outline: none; }
-.rank .stack i:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cap .excellent .m { background: var(--yes); }
 .cap .good .m { border: 2px solid var(--yes); background: linear-gradient(90deg, var(--yes) 50%, transparent 50%); }
 .cap .partial .m { border: 2px solid var(--noop); }
@@ -465,19 +443,12 @@ main .tiles > a { color: inherit; }
 }
 @media (max-width: 520px) {
   main { padding-top: 16px; }
-  .rank .row { grid-template-columns: 16px 76px 1fr; gap: 8px; }
-  .rank .pos { font-size: 14px; }
-  .rank .name { font-size: 14px; }
-  .rank .name small { display: none; }
-  .rank .lane { gap: 8px; }
-  .rank .val { width: 48px; font-size: 12px; }
-  .rank .val b { font-size: 20px; }
   .row { grid-template-columns: 84px 1fr; gap: 8px; }
   .name { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .row { animation: none; opacity: 1; transform: none; }
-  .bar, .rank .stack { transition: none; }
+  .bar { transition: none; }
 }
 </style>
 </head>
@@ -642,12 +613,10 @@ const fmt = s => s >= 100 ? `${Math.round(s).toLocaleString()}s` : `${s.toFixed(
 const ratio = r => r < 10 ? `${r.toFixed(1)}×` : `${Math.round(r)}×`;
 const ABOUT = { id: "about", title: "About" };
 const CAPABILITY = { id: "iceberg", title: "Iceberg", json: "data/capability.json", key: "capability",
-  caption: "What each engine can do in SQL on the OneLake Iceberg REST catalog, format v2 tables only, and pyiceberg through its Python API. Spark and Trino use the Iceberg Java library (Gluten and StarRocks too); the others have their own.",
-  rank: total => `Operations each engine supports on the OneLake Iceberg REST catalog, in SQL or for pyiceberg its Python API, out of ${total}, split by group. Iceberg format v2 tables only; v3 is not tested.` };
-// The Delta sub-tab: the same grid and overview on data/delta.json (.github/scripts/capability/render_delta.py).
+  caption: "What each engine can do in SQL on the OneLake Iceberg REST catalog, format v2 tables only, and pyiceberg through its Python API. Spark and Trino use the Iceberg Java library (Gluten and StarRocks too); the others have their own." };
+// The Delta sub-tab: the same grid on data/delta.json (.github/scripts/capability/render_delta.py).
 const DELTA = { id: "delta", title: "Delta", json: "data/delta.json", key: "delta",
-  caption: "What each engine can do in SQL writing Delta tables into OneLake, each table a path under the lakehouse's Tables folder, and delta-rs through its Python API. Spark runs delta-spark; DuckDB writes through Delta Kernel.",
-  rank: total => `Operations each engine supports writing Delta tables into OneLake, in SQL or for delta-rs its Python API, out of ${total}, split by group.` };
+  caption: "What each engine can do in SQL writing Delta tables into OneLake, each table a path under the lakehouse's Tables folder, and delta-rs through its Python API. Spark runs delta-spark; DuckDB writes through Delta Kernel." };
 const ENGINES = { id: "engines", title: "Engines" };
 const PLANS = { id: "plans", title: "Query plans" };
 const ARCH = { id: "concurrency", title: "Concurrency" };
@@ -789,21 +758,10 @@ function renderCapability(page) {
   const cap = data[page.key], sec = $(page.id);
   if (!cap) { sec.innerHTML = `<div class="empty">Could not load ${page.json}.</div>`; return; }
   const engines = Object.keys(cap.engines), groups = cap.groups, rows = cap.rows;
-  // Overview, the ranked bars, is the first chip; the format's groups follow.
-  const chips = ["Overview", ...groups];
+  const chips = groups;
   const group = chips.includes(state.group[page.id]) ? state.group[page.id] : chips[0];
   const chipBar = `<div class="chips">${chips.map(g => `<button aria-pressed="${g === group}">${esc(g)}</button>`).join("")}</div>`;
   const wire = () => [...sec.querySelector(".chips").children].forEach((b, i) => b.onclick = () => { state.group[page.id] = chips[i]; render(); });
-  if (group === "Overview") {
-    sec.innerHTML = `${chipBar}<div class="rank"></div>`;
-    wire();
-    renderCapabilityRank(page, sec.querySelector(".rank"));
-    return;
-  }
-  const score = e => {
-    const all = rows.map(r => r.cells[e].o);  // every engine out of the same total
-    return [all.filter(o => o === "supported").length, all.length];
-  };
   sec.innerHTML = `
     ${chipBar}
     <p class="caption">${esc(page.caption)}</p>
@@ -814,12 +772,10 @@ function renderCapability(page) {
     </div>
     <div class="wrap"><table>
       <thead><tr><th class="op" scope="col">Operation</th>${engines.map(e => {
-        const [yes, of] = score(e), v = cap.engines[e].version;
+        const v = cap.engines[e].version;
         return `<th scope="col" style="--c: var(--${e}, var(--ink-3))"><div class="eng">
           <span class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</span>
-          <span class="ver" title="${esc(v)}">${esc(v)}</span>
-          <span class="score" aria-hidden="true"><i style="width:${(100 * yes / Math.max(of, 1)).toFixed(0)}%"></i></span>
-          <span class="ct">${yes} of ${of}</span></div></th>`;
+          <span class="ver" title="${esc(v)}">${esc(v)}</span></div></th>`;
       }).join("")}</tr></thead>
       <tbody></tbody>
     </table></div>`;
@@ -853,58 +809,6 @@ function renderCapability(page) {
     }
     body.append(tr);
   }
-}
-
-// A FORMAT'S OVERVIEW CHIP: the grid's data, one bar an engine ranked by the operations it supports (the grid
-// header's count), a segment per group in the grid's order. Ties go to Basic, the minimum to be usable.
-const SHADE = [100, 90, 80, 70, 60, 50, 40];  // a group's share of the engine colour, Basic first
-function renderCapabilityRank(grid, sec) {
-  const cap = data[grid.key];
-  if (!cap) { sec.innerHTML = `<div class="empty">Could not load ${grid.json}.</div>`; return; }
-  const groups = cap.groups, total = cap.rows.length, label = e => LABEL[e] ?? e;
-  const yes = (e, g) => cap.rows.filter(r => (!g || r.group === g) && r.cells[e].o === "supported").length;
-  const size = g => cap.rows.filter(r => r.group === g).length;
-  const shade = (c, i) => `color-mix(in srgb, ${c} ${SHADE[i] ?? SHADE.at(-1)}%, var(--surface))`;
-  const engines = Object.keys(cap.engines).sort((a, b) =>
-    yes(b) - yes(a) || yes(b, groups[0]) - yes(a, groups[0]) || label(a).localeCompare(label(b)));
-  sec.innerHTML = `
-    <p class="caption">${esc(grid.rank(total))}</p>
-    <div class="legend">${groups.map((g, i) =>
-      `<span><i class="sw" style="background: ${shade("var(--ink)", i)}"></i>${esc(g)}</span>`).join("")}</div>
-    <div class="chart"></div>`;
-  const chart = sec.querySelector(".chart");
-  engines.forEach((e, idx) => {
-    const run = cap.engines[e], all = yes(e);
-    const row = document.createElement("div");
-    row.className = "row";
-    row.style.animationDelay = `${idx * 45}ms`;
-    row.style.setProperty("--c", `var(--${e}, var(--ink-3))`);
-    row.innerHTML = `<div class="pos">${idx + 1}</div>
-      <div class="name">${esc(label(e))}<small title="${esc(run.version)}">${esc(run.version)}</small></div>
-      <div class="lane"><div class="track"><div class="stack">${groups.map((g, i) => {
-        const n = yes(e, g);
-        return n ? `<i tabindex="0" data-g="${i}" style="flex-grow: ${n}; background: ${shade("var(--c)", i)}"
-          aria-label="${esc(label(e))}, ${esc(g)}: ${n} of ${size(g)}"></i>` : "";
-      }).join("")}</div></div><div class="val"><b>${all}</b> / ${total}</div></div>`;
-    for (const seg of row.querySelectorAll(".stack i")) {
-      const g = groups[seg.dataset.g];
-      seg.onmouseenter = seg.onfocus = () => {
-        tip.style.setProperty("--c", `var(--${e}, var(--ink-3))`);
-        tip.innerHTML = `<div class="t"><span class="sw"></span>${esc(label(e))}</div>
-          <div class="k">${esc(g)}</div><div><b>${yes(e, g)} of ${size(g)}</b></div>
-          <div class="k">version ${esc(run.version)} · ${esc(run.date)}</div>`;
-        const r = seg.getBoundingClientRect();
-        moveTip(r.left + r.width / 2, r.top);
-        tip.classList.add("on");
-      };
-      seg.onmousemove = ev => moveTip(ev.clientX, ev.clientY);
-      seg.onmouseleave = seg.onblur = hideTip;
-    }
-    chart.append(row);
-    const stack = row.querySelector(".stack");
-    // The track is all the operations; what is left of it is what the engine does not do.
-    requestAnimationFrame(() => requestAnimationFrame(() => { stack.style.width = `${100 * all / total}%`; }));
-  });
 }
 
 // THE ENGINES TAB: what each engine is. Facts from each project's own repo and site, no ratings. `machines` is not
@@ -2390,7 +2294,7 @@ function fromHash() {
   if (h === "capability") h = CAPABILITY.id;  // the Iceberg support tab's old name
   if (h === "architecture") h = ARCH.id;  // the Concurrency tab's old name
   if (h === "maintenance") h = CAPABILITY.id;  // Maintenance is a group of the Iceberg grid
-  if (h === "iceberg-overview") h = CAPABILITY.id;  // Overview is now the first chip of each format
+  if (h === "iceberg-overview") h = CAPABILITY.id;  // the Iceberg tab's old ranked overview
   if (h === "delta-overview" || h === "delta-features") h = DELTA.id;  // the Delta support tab's old pages
   if (h === "scorecard") h = REAL_WORKLOAD.id;  // the Scorecard became the In production tab
   if (h === "catalogs") h = OVERVIEW.id;  // the Lakehouse tab's old name
