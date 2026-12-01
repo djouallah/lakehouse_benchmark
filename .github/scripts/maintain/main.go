@@ -32,6 +32,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
@@ -110,6 +111,9 @@ type orphanResult struct {
 	Deleted int   `json:"deleted"`
 	Failed  int   `json:"failed"`
 	Bytes   int64 `json:"bytes"`
+	// Orphans the guard refused to delete: hidden paths (_delta_log/ ...) or outside the table.
+	Kept   int      `json:"kept_hidden,omitempty"`
+	KeptEg []string `json:"kept_hidden_examples,omitempty"`
 }
 
 type entry struct {
@@ -317,9 +321,64 @@ func expire(ctx context.Context, cat *rest.Catalog, ident table.Identifier) (int
 	return before - len(tbl.Metadata().Snapshots()), nil
 }
 
+// keepOrphan: never delete a file under a hidden path segment below the table location, nor one
+// outside it. iceberg-go v0.8.0 lists every file under the location, so OneLake's _delta_log/ (its
+// Delta view of an Iceberg table), XTable or UniForm metadata count as orphans and would be
+// deleted: apache/iceberg-go#2719, fix open in #2722. Java's DeleteOrphanFiles skips paths whose
+// segments start with "_" or ".". Remove this guard once a release has #2722.
+func keepOrphan(location, path string) bool {
+	root := strings.TrimSuffix(location, "/") + "/"
+	if !strings.HasPrefix(path, root) {
+		return true
+	}
+	for _, seg := range strings.Split(strings.TrimPrefix(path, root), "/") {
+		if strings.HasPrefix(seg, "_") || strings.HasPrefix(seg, ".") {
+			return true
+		}
+	}
+	return false
+}
+
 func removeOrphans(ctx context.Context, tbl *table.Table) (*orphanResult, error) {
-	res, err := maintenance.DeleteOrphanFiles(ctx, tbl, maintenance.WithCleanupFilesOlderThan(days(orphanDays)))
-	out := &orphanResult{Deleted: len(res.DeletedFiles), Failed: len(res.OrphanFiles) - len(res.DeletedFiles), Bytes: res.TotalSizeBytes}
+	fs, err := tbl.FS(ctx)
+	if err != nil {
+		return nil, err
+	}
+	location := tbl.Location()
+	var mu sync.Mutex
+	kept := map[string]bool{}
+	guard := func(_ context.Context, path string) error {
+		if keepOrphan(location, path) {
+			mu.Lock()
+			kept[path] = true
+			mu.Unlock()
+			return nil
+		}
+		return fs.Remove(path)
+	}
+	res, err := maintenance.DeleteOrphanFiles(ctx, tbl,
+		maintenance.WithCleanupFilesOlderThan(days(orphanDays)),
+		maintenance.WithCleanupDeleteFunc(guard))
+	bytes := res.TotalSizeBytes
+	for _, f := range res.OrphanFiles {
+		if kept[f.Path] {
+			bytes -= f.SizeBytes
+		}
+	}
+	deleted := 0
+	for _, path := range res.DeletedFiles {
+		if !kept[path] {
+			deleted++
+		}
+	}
+	out := &orphanResult{Deleted: deleted, Failed: len(res.OrphanFiles) - len(res.DeletedFiles), Bytes: bytes, Kept: len(kept)}
+	for path := range kept {
+		if len(out.KeptEg) == 3 {
+			break
+		}
+		out.KeptEg = append(out.KeptEg, path)
+	}
+	sort.Strings(out.KeptEg)
 	if out.Failed < 0 {
 		out.Failed = 0
 	}
@@ -478,7 +537,8 @@ func maintainTable(ctx context.Context, c *conn, e *entry) {
 		fail("orphans", err)
 	}
 	if e.Orphans != nil {
-		fmt.Printf("  orphans: %d deleted, %d failed, %d bytes\n", e.Orphans.Deleted, e.Orphans.Failed, e.Orphans.Bytes)
+		fmt.Printf("  orphans: %d deleted, %d failed, %d bytes, %d hidden kept %v\n",
+			e.Orphans.Deleted, e.Orphans.Failed, e.Orphans.Bytes, e.Orphans.Kept, e.Orphans.KeptEg)
 	}
 
 	if tbl, err = cat.LoadTable(ctx, ident); err == nil {
