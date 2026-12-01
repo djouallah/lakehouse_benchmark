@@ -578,17 +578,21 @@ class StarRocksCapability:
     def _merge_pruned(self, what: str, keep, pairs) -> str:
         """harness.merge_without_files: an upsert of `pairs` into the four-file stats table."""
         table = self._stats_table(what)
-        statement = (
-            f"MERGE INTO {self.t(table)} AS t USING ({_select(pairs)}) AS s "
-            f"ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v "
-            "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
-        )
+
+        def statement(table: str) -> str:
+            return (
+                f"MERGE INTO {self.t(table)} AS t USING ({_select(pairs)}) AS s "
+                f"ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v "
+                "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
+            )
+
         return merge_without_files(
             self.iceberg(table),
             keep,
             pairs,
-            lambda: self.sql(statement),
+            lambda: self.sql(statement(table)),
             lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
+            lambda: self.sql(statement(self._stats_table(f"{what}ok"))),
         )
 
     def merge_pruning(self) -> str:

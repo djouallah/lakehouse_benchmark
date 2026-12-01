@@ -507,16 +507,21 @@ class PyicebergCapability:
 
     def _merge_pruned(self, what: str, keep, pairs) -> str:
         """harness.merge_without_files: upsert(join_cols=['id']) into the four-file stats table."""
+
+        def upsert(table: str) -> None:
+            self.call(
+                f"upsert({pairs}, join_cols=['id'])",
+                lambda: self.iceberg(table).upsert(rows(pairs), join_cols=["id"]),
+            )
+
         table = self._stats_table(what)
         return merge_without_files(
             self.iceberg(table),
             keep,
             pairs,
-            lambda: self.call(
-                f"upsert({pairs}, join_cols=['id'])",
-                lambda: self.iceberg(table).upsert(rows(pairs), join_cols=["id"]),
-            ),
+            lambda: upsert(table),
             lambda: self.iceberg(table).scan().to_arrow(),
+            lambda: upsert(self._stats_table(f"{what}ok")),
         )
 
     def merge_pruning(self) -> str:

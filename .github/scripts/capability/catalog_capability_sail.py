@@ -593,27 +593,36 @@ class SailCapability:
 
     def _merge_pruned(self, what: str, keep, pairs) -> str:
         """harness.merge_without_files: an upsert of `pairs` into the four-file stats table."""
-        table = self._stats_table(what)
-        # Sail's MERGE writes merge-on-read only, and refuses a copy-on-write table.
-        with self.iceberg(table).transaction() as tx:
-            tx.set_properties(
-                {
-                    "write.delete.mode": "merge-on-read",
-                    "write.update.mode": "merge-on-read",
-                    "write.merge.mode": "merge-on-read",
-                }
+
+        def stats(what: str) -> str:
+            table = self._stats_table(what)
+            # Sail's MERGE writes merge-on-read only, and refuses a copy-on-write table.
+            with self.iceberg(table).transaction() as tx:
+                tx.set_properties(
+                    {
+                        "write.delete.mode": "merge-on-read",
+                        "write.update.mode": "merge-on-read",
+                        "write.merge.mode": "merge-on-read",
+                    }
+                )
+            return table
+
+        table = stats(what)
+
+        def statement(table: str) -> str:
+            return (
+                f"MERGE INTO {self.t(table)} t USING ({_select(pairs)}) s "
+                f"ON t.id = s.id WHEN MATCHED THEN UPDATE SET t.v = s.v "
+                "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
             )
-        statement = (
-            f"MERGE INTO {self.t(table)} t USING ({_select(pairs)}) s "
-            f"ON t.id = s.id WHEN MATCHED THEN UPDATE SET t.v = s.v "
-            "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
-        )
+
         return merge_without_files(
             self.iceberg(table),
             keep,
             pairs,
-            lambda: self.sql(statement),
+            lambda: self.sql(statement(table)),
             lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
+            lambda: self.sql(statement(stats(f"{what}ok"))),
         )
 
     def merge_pruning(self) -> str:

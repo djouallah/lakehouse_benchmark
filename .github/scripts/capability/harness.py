@@ -741,10 +741,12 @@ MERGE_GAP = [(2, 777), (32, 777)]  # both update: the first file's and the last 
 MERGE_GAP_KEEP = (2, 32)
 
 
-def merge_without_files(tbl, keep_ids, pairs, merge, control) -> str:
+def merge_without_files(tbl, keep_ids, pairs, merge, control, intact) -> str:
     """`merge()` upserts `pairs` on id after every data file but those holding keep_ids is gone
     from storage. Success with the right rows means the merge never opened the others; `control`
-    reads every row, so it must fail (else the engine skips missing files, proving nothing)."""
+    reads every row, so it must fail (else the engine skips missing files, proving nothing).
+    On a failure `intact()` runs the same MERGE on a fresh table with every file present: if that
+    fails too the engine cannot run this MERGE at all, which says nothing about pruning."""
     from pyiceberg.expressions import In
 
     gone = remove_data_files(tbl, keep_ids=keep_ids)
@@ -754,7 +756,15 @@ def merge_without_files(tbl, keep_ids, pairs, merge, control) -> str:
         merge()
     except Exception as exc:  # noqa: BLE001 - the engine's error is the answer
         message = str(exc) if isinstance(exc, Refused) else scrub.scrub_exc(exc, 400)
-        raise Refused(f"{label} fails with {gone}, so it opens them: {message}") from None
+        try:
+            intact()
+        except Exception as again:  # noqa: BLE001
+            text = str(again) if isinstance(again, Refused) else scrub.scrub_exc(again, 400)
+            raise Refused(f"{label} fails even with every data file present: {text}") from None
+        raise Refused(
+            f"{label} works with every data file present and fails with {gone}, so it opens "
+            f"them: {message}"
+        ) from None
     tbl = tbl.refresh()
     got = sorted(
         (r["id"], r["v"]) for r in tbl.scan(row_filter=In("id", ids)).to_arrow().to_pylist()
