@@ -808,7 +808,11 @@ class DuckDBCapability:
         self.sql(f"INSERT INTO {self.t(table)} VALUES (4, 40)")
         self.sql(f"INSERT INTO {self.t(table)} VALUES (5, 50)")
         before = len(self._snapshots(table))
-        self.sql(f"CALL iceberg_expire_snapshots({self.t(table)}, retain_last => 1)")
+        # older_than now, as Spark's probe asks: without it nothing young enough is expired.
+        self.sql(
+            f"CALL iceberg_expire_snapshots({self.t(table)}, "
+            "older_than => now()::TIMESTAMP, retain_last => 1)"
+        )
         after = len(self._snapshots(table))
         if after >= before:
             raise NoOp(f"returned success and history is still {after} snapshot(s)")
