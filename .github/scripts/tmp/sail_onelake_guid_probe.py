@@ -25,7 +25,7 @@ def token() -> str:
 
 
 def sail(url: str, statements: list[str]) -> list[str]:
-    """Run statements in a fresh Sail server with OneLake at `url`; return one line per statement."""
+    """Run statements in a fresh Sail server with OneLake at `url`, one output line each."""
     tok = token()
     os.environ["AZURE_STORAGE_TOKEN"] = tok
     os.environ["SAIL_CATALOG__LIST"] = (
@@ -67,7 +67,7 @@ def names(workspace_id: str, lakehouse_id: str) -> str:
 
 
 def reported_form(guid_url: str, workspace_id: str) -> str:
-    """Whether OneLake reports the table location by GUID or by name (values stay out of the log)."""
+    """Whether OneLake reports the table by GUID or by name (no values in the log)."""
     req = urllib.request.Request(f"{ICEBERG}/{guid_url}/namespaces/{NS}/tables/{TABLE}",
                                  headers={"Authorization": f"Bearer {token()}"})
     body = json.load(urllib.request.urlopen(req))
@@ -82,7 +82,8 @@ def run(mode: str, url: str) -> None:
     """Each phase in its own process: Sail reads its catalog list once, at server start."""
     statements = {
         "write": [f"CREATE SCHEMA IF NOT EXISTS {NS}", f"DROP TABLE IF EXISTS {NS}.{TABLE}",
-                  f"CREATE TABLE {NS}.{TABLE} USING iceberg AS SELECT * FROM VALUES (1), (2), (3) AS v(x)"],
+                  f"CREATE TABLE {NS}.{TABLE} USING iceberg"
+                  " AS SELECT * FROM VALUES (1), (2), (3) AS v(x)"],
         "read": [f"SELECT count(*) FROM {NS}.{TABLE}"],
         "drop": [f"DROP TABLE IF EXISTS {NS}.{TABLE}"],
     }[mode]
