@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE ... PROPERTIES (location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at `\u2026/Tables/_bench_capability/sr_46547469516_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at `\u2026/Tables/_bench_capability/sr_46550871989_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -330,9 +330,30 @@
    "question": "list the catalog's namespaces in SQL",
    "outcome": "supported",
    "detail": "SHOW DATABASES FROM `onelake`: `_bench_capability` among 46 namespace(s)"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "no",
+   "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 24. Detail message: Unexpected input '`onelake`', the most similar input is {'FUNCTION'}.\")"
+  },
+  {
+   "key": "merge_pruning",
+   "group": "read",
+   "question": "MERGE, keys in one data file, others deleted",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] fails with 3 of 4 data files deleted, so it opens them: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
+  },
+  {
+   "key": "merge_pruning_gap",
+   "group": "read",
+   "question": "MERGE, keys in the first and last files",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails with 2 of 4 data files deleted, so it opens them: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
   }
  ],
- "run": "46547469516",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46547469516",
+ "run": "46550871989",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
  "date": "2026-12-01"
 }

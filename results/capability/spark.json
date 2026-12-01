@@ -372,9 +372,30 @@
    "question": "list the catalog's namespaces in SQL",
    "outcome": "supported",
    "detail": "SHOW NAMESPACES IN onelake: `_bench_capability` among 45 namespace(s)"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "no",
+   "detail": "Py4JJavaError: An error occurred while calling o149.sql. : org.apache.iceberg.exceptions.CommitFailedException: Commit failed: One or more requirements failed. The client may retry. at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:128) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceberg.rest.HTTPClient.lambda$execute$1(HTTPClient.java:325) at org.apache.iceberg.shaded.org.apache.hc.client5.http.impl.classic.CloseableHttpClient.execute(CloseableHttpCli\u2026"
+  },
+  {
+   "key": "merge_pruning",
+   "group": "read",
+   "question": "MERGE, keys in one data file, others deleted",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] fails with 3 of 4 data files deleted, so it opens them: Py4JJavaError: An error occurred while calling o149.sql. : org.apache.spark.SparkException: Exception thrown in awaitResult: at org.apache.spark.util.ThreadUtils$.awaitResult(ThreadUtils.scala:375) at org.apache.spark.sql.execution.SubqueryExec.executeCollect(basicPhysicalOperators.scala:945) at org.apache.spark.sql.execution.InSubqueryExec.updateResult(subquery.scala:134) at org.apache.spark.sql.execution.SparkPlan.$anonfun$waitForSubqueries$1(SparkPlan.scala:290) at org.apache.spark.sql.execution.SparkPlan.$anonfun$waitForSubqueries$1$adapted(SparkPlan.scala:289) at scala.collection.IterableOnceOps.foreach(IterableOnce.scala:630) at scala.collection.IterableOnceOps.foreach$(IterableOnce.s\u2026"
+  },
+  {
+   "key": "merge_pruning_gap",
+   "group": "read",
+   "question": "MERGE, keys in the first and last files",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails with 2 of 4 data files deleted, so it opens them: Py4JJavaError: An error occurred while calling o149.sql. : org.apache.spark.SparkException: Exception thrown in awaitResult: at org.apache.spark.util.ThreadUtils$.awaitResult(ThreadUtils.scala:375) at org.apache.spark.sql.execution.SubqueryExec.executeCollect(basicPhysicalOperators.scala:945) at org.apache.spark.sql.execution.InSubqueryExec.updateResult(subquery.scala:134) at org.apache.spark.sql.execution.SparkPlan.$anonfun$waitForSubqueries$1(SparkPlan.scala:290) at org.apache.spark.sql.execution.SparkPlan.$anonfun$waitForSubqueries$1$adapted(SparkPlan.scala:289) at scala.collection.IterableOnceOps.foreach(IterableOnce.scala:630) at scala.collection.IterableOnceOps.foreach$(IterableOnce.s\u2026"
   }
  ],
- "run": "46547469516",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46547469516",
+ "run": "46550871989",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
  "date": "2026-12-01"
 }

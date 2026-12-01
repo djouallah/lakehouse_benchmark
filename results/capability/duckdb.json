@@ -21,7 +21,7 @@
    "group": "create",
    "question": "CREATE TABLE (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "created at the catalog's location `\u2026/Tables/_bench_capability/dk_46547469516_1_base`; field ids [1, 2], format-version 2"
+   "detail": "created at the catalog's location `\u2026/Tables/_bench_capability/dk_46550871989_1_base`; field ids [1, 2], format-version 2"
   },
   {
    "key": "create_if_not_exists",
@@ -365,9 +365,30 @@
    "question": "list the catalog's namespaces in SQL",
    "outcome": "supported",
    "detail": "SHOW SCHEMAS: `_bench_capability` among 45 namespace(s)"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "no",
+   "detail": "Not implemented Error: CREATE OR REPLACE not supported in DuckDB-Iceberg. Please use separate Drop and Create Statements"
+  },
+  {
+   "key": "merge_pruning",
+   "group": "read",
+   "question": "MERGE, keys in one data file, others deleted",
+   "outcome": "supported",
+   "detail": "MERGE of ids [22, 24] works with 3 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_pruning_gap",
+   "group": "read",
+   "question": "MERGE, keys in the first and last files",
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
   }
  ],
- "run": "46547469516",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46547469516",
+ "run": "46550871989",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
  "date": "2026-12-01"
 }

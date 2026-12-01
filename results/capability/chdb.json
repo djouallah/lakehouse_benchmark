@@ -344,9 +344,30 @@
    "question": "list the catalog's namespaces in SQL",
    "outcome": "no",
    "detail": "ClickHouse has no statement that lists a catalog's namespaces"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 80. DB::Exception: CREATE OR REPLACE TABLE query is supported only for Atomic databases. (INCORRECT_QUERY)"
+  },
+  {
+   "key": "merge_pruning",
+   "group": "read",
+   "question": "MERGE, keys in one data file, others deleted",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] fails with 3 of 4 data files deleted, so it opens them: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46550871989_1_mprune` t USING (SELECT * FROM values('id Int64, v Int64', (22, 999), (24, 240))) s ON t.id = s.id WHEN MATCHED THEN... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_pruning_gap",
+   "group": "read",
+   "question": "MERGE, keys in the first and last files",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails with 2 of 4 data files deleted, so it opens them: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46550871989_1_mprunegap` t USING (SELECT * FROM values('id Int64, v Int64', (2, 777), (32, 777))) s ON t.id = s.id WHEN MATCHED TH... Expected end of query. (SYNTAX_ERROR)"
   }
  ],
- "run": "46547469516",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46547469516",
+ "run": "46550871989",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
  "date": "2026-12-01"
 }

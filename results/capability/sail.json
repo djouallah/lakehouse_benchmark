@@ -365,9 +365,30 @@
    "question": "list the catalog's namespaces in SQL",
    "outcome": "supported",
    "detail": "SHOW NAMESPACES IN onelake: `_bench_capability` among 45 namespace(s)"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "no",
+   "detail": "UnsupportedOperationException: atomic Iceberg table replacement"
+  },
+  {
+   "key": "merge_pruning",
+   "group": "read",
+   "question": "MERGE, keys in one data file, others deleted",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] fails with 3 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprune/data/00000-0-4d8e2445-f70f-48f2-a5bd-d7083d433803.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprune/data/00000-0-4d8e2445-f70f-48f2-a5bd-d7083d433803.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprune/data/00000-0-4d8e2445-f70f-48f2-a5bd-d7083d433803.parquet in 36.660141ms - Server returned non-2xx s\u2026"
+  },
+  {
+   "key": "merge_pruning_gap",
+   "group": "read",
+   "question": "MERGE, keys in the first and last files",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails with 2 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprunegap/data/00000-0-9bc84a99-f2a9-42be-ad79-39341b0a47b5.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprunegap/data/00000-0-9bc84a99-f2a9-42be-ad79-39341b0a47b5.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprunegap/data/00000-0-9bc84a99-f2a9-42be-ad79-39341b0a47b5.parquet in 37.976308ms - Server returned \u2026"
   }
  ],
- "run": "46547469516",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46547469516",
+ "run": "46550871989",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
  "date": "2026-12-01"
 }

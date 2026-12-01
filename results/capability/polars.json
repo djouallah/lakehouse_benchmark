@@ -323,9 +323,30 @@
    "question": "list the catalog's namespaces in SQL",
    "outcome": "no",
    "detail": "SQLInterfaceError: SQLInterfaceError: `SHOW SCHEMAS` statements are not supported In the SQL statement: SHOW SCHEMAS"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "no",
+   "detail": "SQLInterfaceError: SQLInterfaceError: `CREATE OR REPLACE TABLE` is not supported for catalog tables In the SQL statement: CREATE OR REPLACE TABLE lake._bench_capability.pl_46550871989_1_replace AS SELECT * FROM (VALUES (7,..."
+  },
+  {
+   "key": "merge_pruning",
+   "group": "read",
+   "question": "MERGE, keys in one data file, others deleted",
+   "outcome": "supported",
+   "detail": "MERGE of ids [22, 24] works with 3 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_pruning_gap",
+   "group": "read",
+   "question": "MERGE, keys in the first and last files",
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
   }
  ],
- "run": "46547469516",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46547469516",
+ "run": "46550871989",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
  "date": "2026-12-01"
 }
