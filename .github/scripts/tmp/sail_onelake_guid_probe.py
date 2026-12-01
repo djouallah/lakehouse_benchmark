@@ -20,8 +20,19 @@ ICEBERG = "https://onelake.table.fabric.microsoft.com/iceberg/v1"
 
 def token() -> str:
     return subprocess.check_output(
-        ["az", "account", "get-access-token", "--resource", "https://storage.azure.com",
-         "--query", "accessToken", "-o", "tsv"], text=True).strip()
+        [
+            "az",
+            "account",
+            "get-access-token",
+            "--resource",
+            "https://storage.azure.com",
+            "--query",
+            "accessToken",
+            "-o",
+            "tsv",
+        ],
+        text=True,
+    ).strip()
 
 
 def sail(url: str, statements: list[str]) -> list[str]:
@@ -29,13 +40,16 @@ def sail(url: str, statements: list[str]) -> list[str]:
     tok = token()
     os.environ["AZURE_STORAGE_TOKEN"] = tok
     os.environ["SAIL_CATALOG__LIST"] = (
-        f'[{{type="onelake", name="onelake", url="{url}", api="iceberg", bearer_token="{tok}"}}]')
+        f'[{{type="onelake", name="onelake", url="{url}", api="iceberg", bearer_token="{tok}"}}]'
+    )
     from pysail.spark import SparkConnectServer
     from pyspark.sql import SparkSession
 
     server = SparkConnectServer()
     server.start()
-    spark = SparkSession.builder.remote(f"sc://localhost:{server.listening_address[1]}").getOrCreate()
+    spark = SparkSession.builder.remote(
+        f"sc://localhost:{server.listening_address[1]}"
+    ).getOrCreate()
     out = []
     try:
         for q in statements:
@@ -53,12 +67,25 @@ def sail(url: str, statements: list[str]) -> list[str]:
 def names(workspace_id: str, lakehouse_id: str) -> str:
     """`<workspace>/<lakehouse>.Lakehouse` from the Fabric API."""
     tok = subprocess.check_output(
-        ["az", "account", "get-access-token", "--resource", "https://api.fabric.microsoft.com",
-         "--query", "accessToken", "-o", "tsv"], text=True).strip()
+        [
+            "az",
+            "account",
+            "get-access-token",
+            "--resource",
+            "https://api.fabric.microsoft.com",
+            "--query",
+            "accessToken",
+            "-o",
+            "tsv",
+        ],
+        text=True,
+    ).strip()
 
     def get(path: str) -> dict:
-        req = urllib.request.Request(f"https://api.fabric.microsoft.com/v1/{path}",
-                                     headers={"Authorization": f"Bearer {tok}"})
+        req = urllib.request.Request(
+            f"https://api.fabric.microsoft.com/v1/{path}",
+            headers={"Authorization": f"Bearer {tok}"},
+        )
         return json.load(urllib.request.urlopen(req))
 
     ws = get(f"workspaces/{workspace_id}")["displayName"]
@@ -68,12 +95,16 @@ def names(workspace_id: str, lakehouse_id: str) -> str:
 
 def reported_form(guid_url: str, workspace_id: str) -> str:
     """Whether OneLake reports the table by GUID or by name (no values in the log)."""
-    req = urllib.request.Request(f"{ICEBERG}/{guid_url}/namespaces/{NS}/tables/{TABLE}",
-                                 headers={"Authorization": f"Bearer {token()}"})
+    req = urllib.request.Request(
+        f"{ICEBERG}/{guid_url}/namespaces/{NS}/tables/{TABLE}",
+        headers={"Authorization": f"Bearer {token()}"},
+    )
     body = json.load(urllib.request.urlopen(req))
     forms = []
-    for key, value in [("location", body["metadata"]["location"]),
-                       ("metadata-location", body.get("metadata-location") or "")]:
+    for key, value in [
+        ("location", body["metadata"]["location"]),
+        ("metadata-location", body.get("metadata-location") or ""),
+    ]:
         forms.append(f"{key}={'GUID' if workspace_id in value else 'name'}")
     return ", ".join(forms)
 
@@ -81,9 +112,12 @@ def reported_form(guid_url: str, workspace_id: str) -> str:
 def run(mode: str, url: str) -> None:
     """Each phase in its own process: Sail reads its catalog list once, at server start."""
     statements = {
-        "write": [f"CREATE SCHEMA IF NOT EXISTS {NS}", f"DROP TABLE IF EXISTS {NS}.{TABLE}",
-                  f"CREATE TABLE {NS}.{TABLE} USING iceberg"
-                  " AS SELECT * FROM VALUES (1), (2), (3) AS v(x)"],
+        "write": [
+            f"CREATE SCHEMA IF NOT EXISTS {NS}",
+            f"DROP TABLE IF EXISTS {NS}.{TABLE}",
+            f"CREATE TABLE {NS}.{TABLE} USING iceberg"
+            " AS SELECT * FROM VALUES (1), (2), (3) AS v(x)",
+        ],
         "read": [f"SELECT count(*) FROM {NS}.{TABLE}"],
         "drop": [f"DROP TABLE IF EXISTS {NS}.{TABLE}"],
     }[mode]
@@ -96,6 +130,7 @@ if __name__ == "__main__":
         run(sys.argv[1], sys.argv[2])
         sys.exit(0)
     import pysail
+
     print(f"pysail {pysail.__version__}")
     ws_id, lh_id = os.environ["FABRIC_WORKSPACE_ID"], os.environ["FABRIC_LAKEHOUSE_ID"]
     urls = {"GUID": f"{ws_id}/{lh_id}", "name": names(ws_id, lh_id)}
@@ -110,7 +145,8 @@ if __name__ == "__main__":
             print(f"--- read with the {read_by} url")
             print(out.stdout + (out.stderr[-1500:] if out.returncode else ""), end="")
             results[f"write {write_by} / read {read_by}"] = (
-                "OK   SELECT" in out.stdout and "[(3,)]" in out.stdout)
+                "OK   SELECT" in out.stdout and "[(3,)]" in out.stdout
+            )
         subprocess.run(me + ["drop", urls["GUID"]], check=True)
     print("--- summary")
     for k, v in results.items():
