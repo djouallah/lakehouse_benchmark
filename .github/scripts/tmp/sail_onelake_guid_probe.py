@@ -1,4 +1,4 @@
-"""Sail reads back an Iceberg table it wrote on OneLake through the GUID address.
+"""Sail reads back an Iceberg table on OneLake, written and read by GUID and by friendly name.
 
 lakehq/sail#3149: OneLake reports a table by its friendly name while the metadata Sail wrote
 holds GUID paths, and Sail read <workspace-name>/<item-id>/... (400). Writes a 3-row table with
@@ -50,16 +50,32 @@ def sail(url: str, statements: list[str]) -> list[str]:
     return out
 
 
-def friendly_url(guid_url: str) -> str:
-    """The `<workspace>/<item>.<type>` OneLake reports for the table written through the GUIDs."""
+def names(workspace_id: str, lakehouse_id: str) -> str:
+    """`<workspace>/<lakehouse>.Lakehouse` from the Fabric API."""
+    tok = subprocess.check_output(
+        ["az", "account", "get-access-token", "--resource", "https://api.fabric.microsoft.com",
+         "--query", "accessToken", "-o", "tsv"], text=True).strip()
+
+    def get(path: str) -> dict:
+        req = urllib.request.Request(f"https://api.fabric.microsoft.com/v1/{path}",
+                                     headers={"Authorization": f"Bearer {tok}"})
+        return json.load(urllib.request.urlopen(req))
+
+    ws = get(f"workspaces/{workspace_id}")["displayName"]
+    lh = get(f"workspaces/{workspace_id}/lakehouses/{lakehouse_id}")["displayName"]
+    return f"{ws}/{lh}.Lakehouse"
+
+
+def reported_form(guid_url: str, workspace_id: str) -> str:
+    """Whether OneLake reports the table location by GUID or by name (values stay out of the log)."""
     req = urllib.request.Request(f"{ICEBERG}/{guid_url}/namespaces/{NS}/tables/{TABLE}",
                                  headers={"Authorization": f"Bearer {token()}"})
-    location = json.load(urllib.request.urlopen(req))["metadata"]["location"]
-    # abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<item>.<type>/Tables/...
-    workspace, rest = location.removeprefix("abfss://").split("@", 1)
-    item = rest.split("/")[1]
-    print(f"OneLake reports the table at {location}")
-    return f"{workspace}/{item}"
+    body = json.load(urllib.request.urlopen(req))
+    forms = []
+    for key, value in [("location", body["metadata"]["location"]),
+                       ("metadata-location", body.get("metadata-location") or "")]:
+        forms.append(f"{key}={'GUID' if workspace_id in value else 'name'}")
+    return ", ".join(forms)
 
 
 def run(mode: str, url: str) -> None:
@@ -80,16 +96,22 @@ if __name__ == "__main__":
         sys.exit(0)
     import pysail
     print(f"pysail {pysail.__version__}")
-    guid = f'{os.environ["FABRIC_WORKSPACE_ID"]}/{os.environ["FABRIC_LAKEHOUSE_ID"]}'
+    ws_id, lh_id = os.environ["FABRIC_WORKSPACE_ID"], os.environ["FABRIC_LAKEHOUSE_ID"]
+    urls = {"GUID": f"{ws_id}/{lh_id}", "name": names(ws_id, lh_id)}
     me = [sys.executable, __file__]
-    subprocess.run(me + ["write", guid], check=True)
-    name = friendly_url(guid)
     results = {}
-    for label, url in [("GUID url", guid), ("name url", name)]:
-        print(f"--- read with {label}")
-        out = subprocess.run(me + ["read", url], capture_output=True, text=True)
-        print(out.stdout + out.stderr[-2000:] if out.returncode else out.stdout, end="")
-        results[label] = "OK   SELECT" in out.stdout and "[(3,)]" in out.stdout
-    subprocess.run(me + ["drop", guid], check=True)
-    print("--- summary", results)
+    for write_by in urls:
+        print(f"=== write with the {write_by} url", flush=True)
+        subprocess.run(me + ["write", urls[write_by]], check=True)
+        print(f"OneLake reports: {reported_form(urls['GUID'], ws_id)}", flush=True)
+        for read_by in urls:
+            out = subprocess.run(me + ["read", urls[read_by]], capture_output=True, text=True)
+            print(f"--- read with the {read_by} url")
+            print(out.stdout + (out.stderr[-1500:] if out.returncode else ""), end="")
+            results[f"write {write_by} / read {read_by}"] = (
+                "OK   SELECT" in out.stdout and "[(3,)]" in out.stdout)
+        subprocess.run(me + ["drop", urls["GUID"]], check=True)
+    print("--- summary")
+    for k, v in results.items():
+        print(f"{'OK  ' if v else 'FAIL'} {k}")
     sys.exit(0 if all(results.values()) else 1)
