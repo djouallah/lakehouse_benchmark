@@ -105,6 +105,9 @@ ROWS = [
         },
     ),
     ("TRUNCATE", {e: ["truncate"] for e in FULL_SQL}),
+    # The same table (its uuid kept) holding only the new rows; a drop and a fresh create is a no.
+    # Asked of every engine whatever the catalog answers.
+    ("CREATE OR REPLACE TABLE ... AS", {e: ["create_or_replace"] for e in ENGINES}),
     (
         "Partitioned table",
         {
@@ -173,6 +176,11 @@ ROWS = [
     # storage and keeps the metadata. A right answer means the engine never opened them.
     ("File pruning from min/max in the metadata", {e: ["file_pruning"] for e in ENGINES}),
     ("MAX from the metadata, no data file read", {e: ["max_from_metadata"] for e in ENGINES}),
+    # An upsert after the data files its keys cannot match are deleted (harness.MERGE_ONE /
+    # MERGE_GAP). The gap case is a daily file merged with a backlog: pruning by the batch's
+    # min/max alone reads every file in between and fails.
+    ("MERGE pruning: keys in one data file", {e: ["merge_pruning"] for e in ENGINES}),
+    ("MERGE pruning: keys with a gap", {e: ["merge_pruning_gap"] for e in ENGINES}),
     ("Compaction", {e: ["rewrite_data_files"] for e in FULL_SQL}),
     ("Rewrite manifests", {e: ["rewrite_manifests"] for e in SQL}),
     ("Add existing Parquet files", {e: ["add_files"] for e in SQL}),
@@ -280,6 +288,7 @@ GROUPS = {
         "UPDATE",
         "MERGE with two actions (UPDATE + INSERT)",
         "INSERT OVERWRITE, whole table",
+        "CREATE OR REPLACE TABLE ... AS",
         "TRUNCATE",
         "Add existing Parquet files",
         "Concurrent writer: DELETE loses nothing",
@@ -315,6 +324,8 @@ GROUPS = {
     "Reads & history": [
         "File pruning from min/max in the metadata",
         "MAX from the metadata, no data file read",
+        "MERGE pruning: keys in one data file",
+        "MERGE pruning: keys with a gap",
         "Time travel",
         "Metadata tables",
         "Create branch",

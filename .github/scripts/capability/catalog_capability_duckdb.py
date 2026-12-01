@@ -35,6 +35,10 @@ from harness import (
     EVOLVE_FIRST,
     EVOLVE_THEN,
     MAX_EXPECTED,
+    MERGE_GAP,
+    MERGE_GAP_KEEP,
+    MERGE_ONE,
+    MERGE_ONE_KEEP,
     NAMESPACE,
     NESTED_TYPES,
     NOOP,
@@ -54,6 +58,7 @@ from harness import (
     asked,
     evolution_check,
     iceberg_schema,
+    merge_without_files,
     namespaces_listed,
     orphan_check,
     partition_result,
@@ -77,6 +82,8 @@ from bench.capability.engines.duckdb_iceberg import CATALOG, attach, connect
 from bench.capability.engines.duckdb_iceberg import version as duckdb_version
 from bench.config import ICEBERG_ENDPOINT, Config, azure_transport
 
+# What INSERT OVERWRITE and CREATE OR REPLACE TABLE ... AS leave in the table.
+NEW_ROWS = [(7, 70), (8, 80)]
 SEED = [(1, 10), (2, 20), (3, 30)]
 SEED_SELECT = "SELECT * FROM (VALUES (1::BIGINT, 10::BIGINT), (2, 20), (3, 30)) AS s(id, v)"
 
@@ -534,6 +541,20 @@ class DuckDBCapability:
         )
         return self._expect(table, [(7, 70), (8, 80)], "INSERT OVERWRITE")
 
+    def create_or_replace(self) -> str:
+        """CREATE OR REPLACE TABLE ... AS over an existing table: the same table (its uuid kept),
+        holding only the new rows. A drop and a fresh create is not a replace."""
+        table = self._fresh("replace")
+        uuid = self.iceberg(table).metadata.table_uuid
+        self.sql(
+            f"CREATE OR REPLACE TABLE {self.t(table)} AS "
+            "SELECT * FROM (VALUES (7::BIGINT, 70::BIGINT), (8, 80)) AS s(id, v)"
+        )
+        result = self._expect(table, NEW_ROWS, "CREATE OR REPLACE TABLE ... AS")
+        if self.iceberg(table).metadata.table_uuid != uuid:
+            raise Refused(f"{result}, but as a NEW table: dropped and re-created, not replaced")
+        return f"{result}; same table"
+
     # -- probes: schema ----------------------------------------------------------------------
 
     def add_column(self) -> str:
@@ -653,6 +674,30 @@ class DuckDBCapability:
             lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
             gone,
         )
+
+    def _merge_pruned(self, what: str, keep, pairs) -> str:
+        """harness.merge_without_files: an upsert of `pairs` into the four-file stats table."""
+        table = self._stats_table(what)
+        values = ", ".join(f"({i}::BIGINT, {v}::BIGINT)" for i, v in pairs)
+        statement = (
+            f"MERGE INTO {self.t(table)} AS t "
+            f"USING (SELECT * FROM (VALUES {values}) AS s(id, v)) AS s "
+            f"ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v "
+            "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
+        )
+        return merge_without_files(
+            self.iceberg(table),
+            keep,
+            pairs,
+            lambda: self.sql(statement),
+            lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
+        )
+
+    def merge_pruning(self) -> str:
+        return self._merge_pruned("mprune", MERGE_ONE_KEEP, MERGE_ONE)
+
+    def merge_pruning_gap(self) -> str:
+        return self._merge_pruned("mprunegap", MERGE_GAP_KEEP, MERGE_GAP)
 
     def max_from_metadata(self) -> str:
         table = self._stats_table("max")
@@ -841,6 +886,7 @@ PROBES = [
     ("write", "MERGE, three actions: UPDATE + INSERT + BY SOURCE DELETE", "merge_three"),
     ("write", "TRUNCATE", "truncate"),
     ("write", "INSERT OVERWRITE, whole table", "insert_overwrite"),
+    ("write", "CREATE OR REPLACE TABLE ... AS", "create_or_replace"),
     ("schema", "ALTER TABLE ADD COLUMN", "add_column"),
     ("schema", "ALTER TABLE DROP COLUMN", "drop_column"),
     ("schema", "ALTER TABLE RENAME COLUMN", "rename_column"),
@@ -854,6 +900,8 @@ PROBES = [
     ("read", "SELECT a table by its catalog name", "select_table"),
     ("read", "WHERE id = 22 with the other data files deleted (file pruning)", "file_pruning"),
     ("read", "max(id) with every data file deleted (min/max from metadata)", "max_from_metadata"),
+    ("read", "MERGE, keys in one data file, others deleted", "merge_pruning"),
+    ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
     ("refs", "ALTER TABLE ... CREATE BRANCH", "create_branch"),
     ("refs", "ALTER TABLE ... CREATE TAG", "create_tag"),
     ("maintenance", "iceberg_expire_snapshots", "expire_snapshots"),

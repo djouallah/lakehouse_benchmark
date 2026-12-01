@@ -287,6 +287,9 @@ class IcebergGoCapability(PyicebergCapability):
         )
         return self._expect(table, [(7, 70), (8, 80)], "OverwriteTable")
 
+    def create_or_replace(self) -> str:
+        raise no_call("replace-table")
+
     def update(self) -> str:
         raise no_call("row update or upsert")
 
@@ -397,6 +400,12 @@ class IcebergGoCapability(PyicebergCapability):
             lambda: self.go_scan(table, "Scan() of every row", columns=["v"]),
             gone,
         )
+
+    def merge_pruning(self) -> str:
+        raise no_call("upsert or merge")
+
+    def merge_pruning_gap(self) -> str:
+        raise no_call("upsert or merge")
 
     def max_from_metadata(self) -> str:
         """iceberg-go has no aggregate: max(id) is a scan of the column."""
@@ -587,6 +596,7 @@ PROBES = [
     ("write", "AppendTable", "insert_into"),
     ("write", "AppendTable of a scan of the table", "insert_select"),
     ("write", "Delete(filter)", "delete_from"),
+    ("write", "replace a table (CREATE OR REPLACE TABLE ... AS)", "create_or_replace"),
     ("write", "update rows (UPDATE)", "update"),
     ("write", "upsert: matched update + not matched insert", "merge_upsert"),
     ("write", "Delete(AlwaysTrue) (TRUNCATE)", "truncate"),
@@ -603,6 +613,8 @@ PROBES = [
     ("read", "LoadTable by its catalog name, Scan", "select_table"),
     ("read", "Scan(WithRowFilter(id == 22)) with the other data files deleted", "file_pruning"),
     ("read", "max(id) with every data file deleted", "max_from_metadata"),
+    ("read", "upsert, keys in one data file (merge pruning)", "merge_pruning"),
+    ("read", "upsert, keys in the first and last data files", "merge_pruning_gap"),
     ("refs", "set-snapshot-ref commit, branch", "create_branch"),
     ("refs", "set-snapshot-ref commit, tag", "create_tag"),
     ("maintenance", "compaction.Analyze + RewriteDataFiles", "rewrite_data_files"),

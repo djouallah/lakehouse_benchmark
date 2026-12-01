@@ -706,20 +706,20 @@ def write_stats_files(tbl) -> None:
         tbl.append(rows(pairs))
 
 
-def remove_data_files(tbl, keep_id: int | None = None) -> str:
-    """Delete the data files from storage and leave the metadata as it is. With keep_id, the one
-    file whose bounds hold that id stays. An engine that answers after this never opened them."""
+def remove_data_files(tbl, keep_id: int | None = None, keep_ids=()) -> str:
+    """Delete the data files from storage and leave the metadata as it is. With keep_id (or
+    keep_ids), the file whose bounds hold each id stays. An engine that answers after this never
+    opened the others."""
     from pyiceberg.expressions import EqualTo
 
+    ids = [keep_id] if keep_id is not None else list(keep_ids)
     files = [task.file.file_path for task in tbl.scan().plan_files()]
     keep = set()
-    if keep_id is not None:
-        keep = {
-            task.file.file_path for task in tbl.scan(row_filter=EqualTo("id", keep_id)).plan_files()
-        }
-    if len(files) != len(STATS_FILES) or (keep_id is not None and len(keep) != 1):
+    for i in ids:
+        keep |= {task.file.file_path for task in tbl.scan(row_filter=EqualTo("id", i)).plan_files()}
+    if len(files) != len(STATS_FILES) or len(keep) != len(ids):
         raise Broken(
-            f"expected {len(STATS_FILES)} data files, one of them holding id {keep_id}; "
+            f"expected {len(STATS_FILES)} data files, one each holding ids {ids}; "
             f"found {len(files)} and {len(keep)}"
         )
     gone = [path for path in files if path not in keep]
@@ -729,6 +729,46 @@ def remove_data_files(tbl, keep_id: int | None = None) -> str:
     if left:
         raise Broken(f"{len(left)} data file(s) still in storage after the delete")
     return f"{len(gone)} of {len(files)} data files deleted"
+
+
+# MERGE pruning. The batch of an upsert names its keys, so a target data file whose bounds hold
+# none of them cannot match and need not be read. ONE: the keys fall in one file. GAP: the keys
+# fall in the first and last files, nothing in between -- a daily file merged with a backlog --
+# so pruning by the batch's min/max alone reads every file (delta-rs' merge does: dbt-polars#76).
+MERGE_ONE = [(22, 999), (24, 240)]  # 22 updates the third file's row, 24 is new
+MERGE_ONE_KEEP = (22,)
+MERGE_GAP = [(2, 777), (32, 777)]  # both update: the first file's and the last file's
+MERGE_GAP_KEEP = (2, 32)
+
+
+def merge_without_files(tbl, keep_ids, pairs, merge, control) -> str:
+    """`merge()` upserts `pairs` on id after every data file but those holding keep_ids is gone
+    from storage. Success with the right rows means the merge never opened the others; `control`
+    reads every row, so it must fail (else the engine skips missing files, proving nothing)."""
+    from pyiceberg.expressions import In
+
+    gone = remove_data_files(tbl, keep_ids=keep_ids)
+    ids = [i for i, _ in pairs]
+    label = f"MERGE of ids {ids}"
+    try:
+        merge()
+    except Exception as exc:  # noqa: BLE001 - the engine's error is the answer
+        message = str(exc) if isinstance(exc, Refused) else scrub.scrub_exc(exc, 400)
+        raise Refused(f"{label} fails with {gone}, so it opens them: {message}") from None
+    tbl = tbl.refresh()
+    got = sorted(
+        (r["id"], r["v"]) for r in tbl.scan(row_filter=In("id", ids)).to_arrow().to_pylist()
+    )
+    if got != sorted(pairs):
+        raise NoOp(f"{label} returned success and ids {ids} hold {got}, expected {sorted(pairs)}")
+    try:
+        found = control()
+    except Exception:  # noqa: BLE001 - failing is what the control is for
+        return f"{label} works with {gone}; a full scan fails, as it should"
+    raise Broken(
+        f"{label} works, and a full scan also works with {gone} ({found}): "
+        "the engine skips missing files, so this proves nothing"
+    )
 
 
 def read_without_files(label: str, query, expected: list[tuple], control, gone: str) -> str:

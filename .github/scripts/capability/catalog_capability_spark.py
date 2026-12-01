@@ -32,6 +32,10 @@ from harness import (
     EVOLVE_FIRST,
     EVOLVE_THEN,
     MAX_EXPECTED,
+    MERGE_GAP,
+    MERGE_GAP_KEEP,
+    MERGE_ONE,
+    MERGE_ONE_KEEP,
     NAMESPACE,
     NESTED_TYPES,
     NOOP,
@@ -54,6 +58,7 @@ from harness import (
     asked,
     evolution_check,
     iceberg_schema,
+    merge_without_files,
     namespaces_listed,
     orphan_check,
     partition_result,
@@ -79,6 +84,8 @@ from bench.capability.race import RaceProxy
 from bench.config import Config
 
 CATALOG = "onelake"
+# What INSERT OVERWRITE and CREATE OR REPLACE TABLE ... AS leave in the table.
+NEW_ROWS = [(7, 70), (8, 80)]
 SEED = [(1, 10), (2, 20), (3, 30)]
 # The merge-on-read rows Sail is asked; Spark writes both modes, copy-on-write by default.
 MOR = (
@@ -467,6 +474,17 @@ class SparkCapability:
         result = self._expect(table, [(7, 70), (8, 80)], "INSERT OVERWRITE")
         return f"{result}; {len(snapshots) - before} snapshot(s), operation {operation}"
 
+    def create_or_replace(self) -> str:
+        """CREATE OR REPLACE TABLE ... AS over an existing table: the same table (its uuid kept),
+        holding only the new rows. A drop and a fresh create is not a replace."""
+        table = self._fresh("replace")
+        uuid = self.iceberg(table).metadata.table_uuid
+        self.sql(f"CREATE OR REPLACE TABLE {self.t(table)} USING iceberg AS {_select(NEW_ROWS)}")
+        result = self._expect(table, NEW_ROWS, "CREATE OR REPLACE TABLE ... AS")
+        if self.iceberg(table).metadata.table_uuid != uuid:
+            raise Refused(f"{result}, but as a NEW table: dropped and re-created, not replaced")
+        return f"{result}; same table"
+
     # -- schema ------------------------------------------------------------------------------
 
     def add_column(self) -> str:
@@ -573,6 +591,28 @@ class SparkCapability:
             lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
             gone,
         )
+
+    def _merge_pruned(self, what: str, keep, pairs) -> str:
+        """harness.merge_without_files: an upsert of `pairs` into the four-file stats table."""
+        table = self._stats_table(what)
+        statement = (
+            f"MERGE INTO {self.t(table)} t USING ({_select(pairs)}) s "
+            f"ON t.id = s.id WHEN MATCHED THEN UPDATE SET t.v = s.v "
+            "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
+        )
+        return merge_without_files(
+            self.iceberg(table),
+            keep,
+            pairs,
+            lambda: self.sql(statement),
+            lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
+        )
+
+    def merge_pruning(self) -> str:
+        return self._merge_pruned("mprune", MERGE_ONE_KEEP, MERGE_ONE)
+
+    def merge_pruning_gap(self) -> str:
+        return self._merge_pruned("mprunegap", MERGE_GAP_KEEP, MERGE_GAP)
 
     def max_from_metadata(self) -> str:
         table = self._stats_table("max")
@@ -835,6 +875,7 @@ PROBES = [
     ("write", "MERGE ... WHEN MATCHED THEN DELETE, merge-on-read table", "merge_delete_mor"),
     ("write", "TRUNCATE TABLE", "truncate"),
     ("write", "INSERT OVERWRITE, whole table", "insert_overwrite"),
+    ("write", "CREATE OR REPLACE TABLE ... AS", "create_or_replace"),
     ("schema", "ALTER TABLE ADD COLUMN", "add_column"),
     ("schema", "ALTER TABLE DROP COLUMN", "drop_column"),
     ("schema", "ALTER TABLE RENAME COLUMN", "rename_column"),
@@ -847,6 +888,8 @@ PROBES = [
     ("read", "SELECT a table by its catalog name", "select_table"),
     ("read", "WHERE id = 22 with the other data files deleted (file pruning)", "file_pruning"),
     ("read", "max(id) with every data file deleted (min/max from metadata)", "max_from_metadata"),
+    ("read", "MERGE, keys in one data file, others deleted", "merge_pruning"),
+    ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
     ("refs", "ALTER TABLE ... CREATE BRANCH", "create_branch"),
     ("refs", "ALTER TABLE ... CREATE TAG", "create_tag"),
     ("maintenance", "CALL system.expire_snapshots", "expire_snapshots"),

@@ -25,6 +25,10 @@ from harness import (
     EVOLVE_FIRST,
     EVOLVE_THEN,
     MAX_EXPECTED,
+    MERGE_GAP,
+    MERGE_GAP_KEEP,
+    MERGE_ONE,
+    MERGE_ONE_KEEP,
     NAMESPACE,
     NESTED_TYPES,
     NOOP,
@@ -45,6 +49,7 @@ from harness import (
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    merge_without_files,
     namespaces_listed,
     orphan_check,
     partition_result,
@@ -345,6 +350,16 @@ class PyicebergCapability:
         )
         return self._expect(table, [(7, 70), (8, 80)], "overwrite")
 
+    def create_or_replace(self) -> str:
+        """pyiceberg's catalog has no replace: the AttributeError of the call that would be it is
+        the answer."""
+        table = self._fresh("replace")
+        self.call(
+            "catalog.create_or_replace_table(the existing table)",
+            lambda: self.catalog.create_or_replace_table((self.ns, table), schema=iceberg_schema()),
+        )
+        return self._expect(table, [], "create_or_replace_table")
+
     # -- schema ------------------------------------------------------------------------------
 
     def _schema_change(self, table: str, what: str, change) -> None:
@@ -489,6 +504,26 @@ class PyicebergCapability:
             self._read(table, ("sum(v) of scan()", lambda t: pc.sum(t.scan().to_arrow()["v"]))),
             gone,
         )
+
+    def _merge_pruned(self, what: str, keep, pairs) -> str:
+        """harness.merge_without_files: upsert(join_cols=['id']) into the four-file stats table."""
+        table = self._stats_table(what)
+        return merge_without_files(
+            self.iceberg(table),
+            keep,
+            pairs,
+            lambda: self.call(
+                f"upsert({pairs}, join_cols=['id'])",
+                lambda: self.iceberg(table).upsert(rows(pairs), join_cols=["id"]),
+            ),
+            lambda: self.iceberg(table).scan().to_arrow(),
+        )
+
+    def merge_pruning(self) -> str:
+        return self._merge_pruned("mprune", MERGE_ONE_KEEP, MERGE_ONE)
+
+    def merge_pruning_gap(self) -> str:
+        return self._merge_pruned("mprunegap", MERGE_GAP_KEEP, MERGE_GAP)
 
     def max_from_metadata(self) -> str:
         """pyiceberg has no aggregate: max(id) is a scan of the column."""
@@ -744,6 +779,7 @@ PROBES = [
     ("write", "upsert: matched update + not matched insert", "merge_upsert"),
     ("write", "delete(AlwaysTrue()) (TRUNCATE)", "truncate"),
     ("write", "overwrite, whole table", "insert_overwrite"),
+    ("write", "catalog.create_or_replace_table", "create_or_replace"),
     ("schema", "update_schema().add_column", "add_column"),
     ("schema", "update_schema().delete_column", "drop_column"),
     ("schema", "update_schema().rename_column", "rename_column"),
@@ -756,6 +792,8 @@ PROBES = [
     ("read", "load_table by its catalog name, scan", "select_table"),
     ("read", "scan(row_filter=id == 22) with the other data files deleted", "file_pruning"),
     ("read", "max(id) with every data file deleted", "max_from_metadata"),
+    ("read", "MERGE, keys in one data file, others deleted", "merge_pruning"),
+    ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
     ("refs", "manage_snapshots().create_branch", "create_branch"),
     ("refs", "manage_snapshots().create_tag", "create_tag"),
     ("maintenance", "compaction", "rewrite_data_files"),
