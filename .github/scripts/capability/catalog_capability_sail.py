@@ -54,6 +54,8 @@ from harness import (
     asked,
     evolution_check,
     evolve_spec,
+    expire_check,
+    expire_setup,
     iceberg_schema,
     merge_duplicates,
     merge_source,
@@ -728,15 +730,14 @@ class SailCapability:
         table = self._fresh("expire")
         self.sql(f"INSERT INTO {self.t(table)} {_select([(4, 40)])}")
         self.sql(f"INSERT INTO {self.t(table)} {_select([(5, 50)])}")
+        stale = expire_setup(self.iceberg(table))
         before = len(self._snapshots(table))
         self.sql(
             f"CALL {CATALOG}.system.expire_snapshots(table => '{self.ident(table)}', "
             f"older_than => current_timestamp(), retain_last => 1)"
         )
         after = len(self._snapshots(table))
-        if after >= before:
-            raise NoOp(f"returned success and history went {before} -> {after}")
-        return f"history {before} -> {after} snapshot(s)"
+        return expire_check(self.iceberg(table), before, after, stale)
 
     def rewrite_data_files(self) -> str:
         table = self._fresh("compact")

@@ -60,6 +60,8 @@ from harness import (
     asked,
     evolution_check,
     evolve_spec,
+    expire_check,
+    expire_setup,
     iceberg_schema,
     merge_duplicates,
     merge_source,
@@ -632,15 +634,14 @@ class PolarsCapability:
         table = self._fresh("expire")
         self.iceberg(table).append(rows([(4, 40)]))
         self.iceberg(table).append(rows([(5, 50)]))
+        stale = expire_setup(self.iceberg(table))
         before = len(self._snapshots(table))
         self.sql(
             f"CALL {CATALOG}.system.expire_snapshots(table => '{self.ns}.{table}', "
             f"older_than => TIMESTAMP '{utc_now()}', retain_last => 1)"
         )
         after = len(self._snapshots(table))
-        if after >= before:
-            raise NoOp(f"returned success and history went {before} -> {after}")
-        return f"history {before} -> {after} snapshot(s)"
+        return expire_check(self.iceberg(table), before, after, stale)
 
     def remove_orphan_files(self) -> str:
         """Delete a file no snapshot references (harness.stage_orphan); the rows stay."""

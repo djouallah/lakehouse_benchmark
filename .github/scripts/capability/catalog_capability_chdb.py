@@ -60,6 +60,8 @@ from harness import (
     asked,
     evolution_check,
     evolve_spec,
+    expire_check,
+    expire_setup,
     iceberg_schema,
     merge_duplicates,
     merge_source,
@@ -660,6 +662,7 @@ class ChdbCapability:
         table = self._fresh("expire")
         self.sql(f"INSERT INTO {self.t(table)} VALUES (4, 40)")
         self.sql(f"INSERT INTO {self.t(table)} VALUES (5, 50)")
+        stale = expire_setup(self.iceberg(table))
         before = len(self._snapshots(table))
         # The cutoff must be past the last commit, which can land in the same second as `now`;
         # and ClickHouse also keeps every snapshot younger than
@@ -673,9 +676,7 @@ class ChdbCapability:
             f"iceberg_expire_default_max_snapshot_age_ms = 0"
         )
         after = len(self._snapshots(table))
-        if after >= before:
-            raise NoOp(f"returned success and history went {before} -> {after}")
-        return f"history {before} -> {after} snapshot(s)"
+        return expire_check(self.iceberg(table), before, after, stale)
 
     def compaction(self) -> str:
         table = self._fresh("compact")

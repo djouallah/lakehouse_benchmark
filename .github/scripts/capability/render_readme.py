@@ -206,6 +206,9 @@ ROWS = [
     ("Compaction", {e: ["rewrite_data_files"] for e in FULL_SQL}),
     ("Rewrite manifests", {e: ["rewrite_manifests"] for e in SQL}),
     ("Add existing Parquet files", {e: ["add_files"] for e in SQL}),
+    # After pyiceberg overwrites the table: the history shrinks AND the data files only the
+    # expired snapshots used are gone from storage; a metadata-only expire is a no-op
+    # (harness.expire_check).
     ("Expire snapshots", {e: ["expire_snapshots"] for e in ENGINES}),
     # A Parquet file in the table's data directory that no snapshot references
     # (harness.stage_orphan): gone from storage after, and the rows unchanged.
