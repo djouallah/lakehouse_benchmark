@@ -413,6 +413,15 @@ class IcebergGoCapability(PyicebergCapability):
     def merge_partition_late(self) -> str:
         raise no_call("upsert or merge")
 
+    def merge_partition_scoped(self) -> str:
+        raise no_call("upsert or merge")
+
+    def merge_duplicate_keys(self) -> str:
+        raise no_call("upsert or merge")
+
+    def partition_overwrite(self) -> str:
+        raise no_call("dynamic partition overwrite")
+
     def max_from_metadata(self) -> str:
         """iceberg-go has no aggregate: max(id) is a scan of the column."""
         table = self._stats_table("max")
@@ -623,6 +632,9 @@ PROBES = [
     ("read", "upsert, keys in the first and last data files", "merge_pruning_gap"),
     ("read", "upsert into a date-partitioned table, one day", "merge_partition"),
     ("read", "upsert into a date-partitioned table, today and an old day", "merge_partition_late"),
+    ("read", "upsert, partitioned table, days scoped", "merge_partition_scoped"),
+    ("write", "upsert with duplicate keys in the batch", "merge_duplicate_keys"),
+    ("write", "overwrite only the batch's partitions", "partition_overwrite"),
     ("refs", "set-snapshot-ref commit, branch", "create_branch"),
     ("refs", "set-snapshot-ref commit, tag", "create_tag"),
     ("maintenance", "compaction.Analyze + RewriteDataFiles", "rewrite_data_files"),

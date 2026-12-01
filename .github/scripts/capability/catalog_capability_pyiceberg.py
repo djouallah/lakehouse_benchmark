@@ -26,14 +26,17 @@ from harness import (
     EVOLVE_THEN,
     MAX_EXPECTED,
     MERGE_DAY,
+    MERGE_DUP,
     MERGE_GAP,
     MERGE_GAP_KEEP,
     MERGE_LATE,
+    MERGE_OK,
     MERGE_ONE,
     MERGE_ONE_KEEP,
     NAMESPACE,
     NESTED_TYPES,
     NOOP,
+    OVERWRITE_DAY,
     PRUNE_EXPECTED,
     PRUNE_ID,
     REFUSED,
@@ -52,9 +55,11 @@ from harness import (
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    merge_duplicates,
     merge_without_files,
     namespaces_listed,
     orphan_check,
+    partition_overwrite_check,
     partition_result,
     promotion_check,
     promotion_schema,
@@ -542,6 +547,32 @@ class PyicebergCapability:
     def merge_partition_late(self) -> str:
         return self._merge_pruned("mpartlate", MERGE_GAP_KEEP, MERGE_LATE, partitioned=True)
 
+    def merge_partition_scoped(self) -> str:
+        """upsert has no ON clause to scope: the same call as merge_partition_late."""
+        return self._merge_pruned("mpartscope", MERGE_GAP_KEEP, MERGE_LATE, partitioned=True)
+
+    def merge_duplicate_keys(self) -> str:
+        def upsert(table: str, pairs) -> None:
+            self.call(
+                f"upsert({pairs}, join_cols=['id'])",
+                lambda: self.iceberg(table).upsert(rows(pairs), join_cols=["id"]),
+            )
+
+        table = self._stats_table("mdup")
+        return merge_duplicates(
+            self.iceberg(table),
+            lambda: upsert(table, MERGE_DUP),
+            lambda: upsert(self._stats_table("mdupok"), MERGE_OK),
+        )
+
+    def partition_overwrite(self) -> str:
+        table = self._stats_table("povw", True)
+        self.call(
+            f"dynamic_partition_overwrite({OVERWRITE_DAY})",
+            lambda: self.iceberg(table).dynamic_partition_overwrite(day_rows(OVERWRITE_DAY)),
+        )
+        return partition_overwrite_check(self.iceberg(table), "dynamic_partition_overwrite")
+
     def max_from_metadata(self) -> str:
         """pyiceberg has no aggregate: max(id) is a scan of the column."""
         import pyarrow.compute as pc
@@ -813,6 +844,9 @@ PROBES = [
     ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
     ("read", "MERGE into a date-partitioned table, one day", "merge_partition"),
     ("read", "MERGE into a date-partitioned table, today and an old day", "merge_partition_late"),
+    ("read", "upsert, partitioned table (no ON clause to scope)", "merge_partition_scoped"),
+    ("write", "upsert with duplicate keys in the batch", "merge_duplicate_keys"),
+    ("write", "dynamic_partition_overwrite, one day", "partition_overwrite"),
     ("refs", "manage_snapshots().create_branch", "create_branch"),
     ("refs", "manage_snapshots().create_tag", "create_tag"),
     ("maintenance", "compaction", "rewrite_data_files"),

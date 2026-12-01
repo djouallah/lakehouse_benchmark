@@ -27,14 +27,17 @@ from harness import (
     EVOLVE_THEN,
     MAX_EXPECTED,
     MERGE_DAY,
+    MERGE_DUP,
     MERGE_GAP,
     MERGE_GAP_KEEP,
     MERGE_LATE,
+    MERGE_OK,
     MERGE_ONE,
     MERGE_ONE_KEEP,
     NAMESPACE,
     NESTED_TYPES,
     NOOP,
+    OVERWRITE_DAY,
     PRUNE_EXPECTED,
     PRUNE_ID,
     REFUSED,
@@ -52,10 +55,12 @@ from harness import (
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    merge_duplicates,
     merge_source,
     merge_without_files,
     namespaces_listed,
     orphan_check,
+    partition_overwrite_check,
     partition_result,
     promotion_check,
     read_without_files,
@@ -595,8 +600,14 @@ class SailCapability:
             gone,
         )
 
-    def _merge_pruned(self, what: str, keep, pairs, partitioned: bool = False) -> str:
-        """harness.merge_without_files: an upsert of `pairs` into the four-file stats table."""
+    def _merge_pruned(
+        self, what: str, keep, pairs, partitioned: bool = False, scoped: bool = False
+    ) -> str:
+        """harness.merge_without_files: an upsert of `pairs` into the four-file stats table.
+        `scoped` adds the batch's days to ON as literals, as a production MERGE does."""
+        days = sorted({p[2] for p in pairs}) if scoped else []
+        literals = ", ".join(f"CAST('{d}' AS DATE)" for d in days)
+        scope = f" AND t.d IN ({literals})" if days else ""
 
         def stats(what: str) -> str:
             table = self._stats_table(what, partitioned)
@@ -617,7 +628,7 @@ class SailCapability:
             if partitioned:
                 return (
                     f"MERGE INTO {self.t(table)} t USING ({merge_source(pairs)}) s "
-                    "ON t.id = s.id AND t.d = s.d WHEN MATCHED THEN UPDATE SET t.v = s.v "
+                    f"ON t.id = s.id AND t.d = s.d{scope} WHEN MATCHED THEN UPDATE SET t.v = s.v "
                     "WHEN NOT MATCHED THEN INSERT (id, v, d) VALUES (s.id, s.v, s.d)"
                 )
             return (
@@ -646,6 +657,38 @@ class SailCapability:
 
     def merge_partition_late(self) -> str:
         return self._merge_pruned("mpartlate", MERGE_GAP_KEEP, MERGE_LATE, partitioned=True)
+
+    def merge_partition_scoped(self) -> str:
+        return self._merge_pruned(
+            "mpartscope", MERGE_GAP_KEEP, MERGE_LATE, partitioned=True, scoped=True
+        )
+
+    def merge_duplicate_keys(self) -> str:
+        def statement(table: str, pairs) -> str:
+            return (
+                f"MERGE INTO {self.t(table)} t USING ({_select(pairs)}) s "
+                "ON t.id = s.id WHEN MATCHED THEN UPDATE SET t.v = s.v "
+                "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
+            )
+
+        table = self._stats_table("mdup")
+        return merge_duplicates(
+            self.iceberg(table),
+            lambda: self.sql(statement(table, MERGE_DUP)),
+            lambda: self.sql(statement(self._stats_table("mdupok"), MERGE_OK)),
+        )
+
+    def partition_overwrite(self) -> str:
+        """INSERT OVERWRITE of one day into the date-partitioned stats table: only that day is
+        replaced. Spark's dynamic overwrite mode, which Iceberg's docs recommend."""
+        table = self._stats_table("povw", True)
+        source = merge_source(OVERWRITE_DAY)
+        self.sql("SET spark.sql.sources.partitionOverwriteMode=dynamic")
+        try:
+            self.sql(f"INSERT OVERWRITE {self.t(table)} {source}")
+        finally:
+            self.sql("SET spark.sql.sources.partitionOverwriteMode=static")
+        return partition_overwrite_check(self.iceberg(table), "INSERT OVERWRITE")
 
     def max_from_metadata(self) -> str:
         table = self._stats_table("max")
@@ -870,6 +913,9 @@ PROBES = [
     ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
     ("read", "MERGE into a date-partitioned table, one day", "merge_partition"),
     ("read", "MERGE into a date-partitioned table, today and an old day", "merge_partition_late"),
+    ("read", "MERGE, partitioned table, days as literals in ON", "merge_partition_scoped"),
+    ("write", "MERGE with two batch rows for one key", "merge_duplicate_keys"),
+    ("write", "INSERT OVERWRITE of one day, partitioned table", "partition_overwrite"),
     ("refs", "ALTER TABLE ... CREATE BRANCH", "create_branch"),
     ("refs", "ALTER TABLE ... CREATE TAG", "create_tag"),
     ("maintenance", "CALL system.expire_snapshots", "expire_snapshots"),

@@ -104,6 +104,15 @@ ROWS = [
             "pyiceberg": ["insert_overwrite"],
         },
     ),
+    # One day into a date-partitioned table: only that day is replaced, the others kept --
+    # Iceberg's dynamic overwrite (harness.partition_overwrite_check).
+    ("INSERT OVERWRITE of one partition", {e: ["partition_overwrite"] for e in ENGINES}),
+    # Two batch rows for one key: the MERGE must fail with the table unchanged; applying one
+    # of them silently is wrong data (harness.merge_duplicates).
+    (
+        "MERGE with duplicate keys in the batch fails",
+        {e: ["merge_duplicate_keys"] for e in ENGINES},
+    ),
     ("TRUNCATE", {e: ["truncate"] for e in FULL_SQL}),
     # The same table (its uuid kept) holding only the new rows; a drop and a fresh create is a no.
     # Asked of every engine whatever the catalog answers.
@@ -187,6 +196,12 @@ ROWS = [
     (
         "MERGE pruning: partitioned table, late data",
         {e: ["merge_partition_late"] for e in ENGINES},
+    ),
+    # The late-data MERGE with the batch's days also in ON as literals, as production jobs
+    # write it: the scoping an engine needs when it does not prune on the batch's values.
+    (
+        "MERGE pruning: partitioned table, days as literals in ON",
+        {e: ["merge_partition_scoped"] for e in ENGINES},
     ),
     ("Compaction", {e: ["rewrite_data_files"] for e in FULL_SQL}),
     ("Rewrite manifests", {e: ["rewrite_manifests"] for e in SQL}),
@@ -295,6 +310,8 @@ GROUPS = {
         "UPDATE",
         "MERGE with two actions (UPDATE + INSERT)",
         "INSERT OVERWRITE, whole table",
+        "INSERT OVERWRITE of one partition",
+        "MERGE with duplicate keys in the batch fails",
         "CREATE OR REPLACE TABLE ... AS",
         "TRUNCATE",
         "Add existing Parquet files",
@@ -335,6 +352,7 @@ GROUPS = {
         "MERGE pruning: keys with a gap",
         "MERGE pruning: partitioned table, one day",
         "MERGE pruning: partitioned table, late data",
+        "MERGE pruning: partitioned table, days as literals in ON",
         "Time travel",
         "Metadata tables",
         "Create branch",

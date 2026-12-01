@@ -791,6 +791,64 @@ MERGE_DAY = [(22, 999, "2026-01-03"), (24, 240, "2026-01-03")]
 MERGE_LATE = [(2, 777, "2026-01-01"), (32, 777, "2026-01-04")]
 
 
+# Dynamic partition overwrite: one day of new rows into the date-partitioned stats table. Only
+# 2026-01-03 is replaced (22 rewritten, 25 new, 21 and 23 gone); the other three days are kept.
+OVERWRITE_DAY = [(22, 999, "2026-01-03"), (25, 250, "2026-01-03")]
+
+# A batch with two rows for one key. The SQL standard (and Spark, Trino, pyiceberg's upsert)
+# fails such a MERGE: applying one of the two silently writes data the batch never decided.
+MERGE_DUP = [(1, 100), (1, 200)]
+MERGE_OK = [(1, 100), (99, 990)]
+
+
+def _table_rows(tbl, with_day: bool = False) -> list[tuple]:
+    cols = ("id", "v", "d") if with_day else ("id", "v")
+    out = []
+    for r in tbl.refresh().scan().to_arrow().to_pylist():
+        out.append(tuple(str(r[c]) if c == "d" else r[c] for c in cols))
+    return sorted(out)
+
+
+def partition_overwrite_check(tbl, how: str) -> str:
+    """After the engine's overwrite of OVERWRITE_DAY: that day holds only the batch, every other
+    day what it held."""
+    day = OVERWRITE_DAY[0][2]
+    kept = [
+        (i, v, d)
+        for d, pairs in zip(STATS_DAYS, STATS_FILES, strict=True)
+        for i, v in pairs
+        if d != day
+    ]
+    expected = sorted(kept + list(OVERWRITE_DAY))
+    got = _table_rows(tbl, with_day=True)
+    if got == expected:
+        return f"{how}: day {day} replaced, the other {len(STATS_DAYS) - 1} days untouched"
+    if got == sorted(OVERWRITE_DAY):
+        raise NoOp(f"{how} replaced the whole table, not only day {day}: {len(got)} rows left")
+    raise NoOp(f"{how} left {len(got)} rows, expected {len(expected)}: {got[:8]}")
+
+
+def merge_duplicates(tbl, merge, valid) -> str:
+    """`merge()` runs a MERGE whose batch has two rows for id 1 into the stats table. Failing is
+    the right answer, with the table unchanged; `valid()` runs a MERGE with one row per key on a
+    fresh table, so an engine with no MERGE at all is told apart."""
+    before = _table_rows(tbl)
+    try:
+        merge()
+    except Exception as exc:  # noqa: BLE001 - the engine's error is the answer
+        message = str(exc) if isinstance(exc, Refused) else scrub.scrub_exc(exc, 400)
+        try:
+            valid()
+        except Exception as again:  # noqa: BLE001
+            text = str(again) if isinstance(again, Refused) else scrub.scrub_exc(again, 400)
+            raise Refused(f"no MERGE: one row per key fails too: {text}") from None
+        if _table_rows(tbl) != before:
+            raise Refused(f"failed, but the table changed anyway: {message}") from None
+        return f"refused, table unchanged: {message}"
+    got = [r for r in _table_rows(tbl) if r[0] == 1]
+    raise Refused(f"accepted two batch rows for id 1 and wrote {got}, picking one silently")
+
+
 def merge_without_files(tbl, keep_ids, pairs, merge, control, intact) -> str:
     """`merge()` upserts `pairs` on id after every data file but those holding keep_ids is gone
     from storage. Success with the right rows means the merge never opened the others; `control`
