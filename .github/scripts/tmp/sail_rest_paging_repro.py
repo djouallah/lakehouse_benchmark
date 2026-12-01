@@ -79,8 +79,8 @@ def main() -> None:
 
     failed = False
     for statement, column, expected in (
-        ("SHOW TABLES IN rest.ns_a", "tableName", TABLES),
-        ("SHOW NAMESPACES IN rest", "namespace", NAMESPACES),
+        ("SHOW TABLES IN rest.ns_a", 1, TABLES),  # namespace, tableName, isTemporary
+        ("SHOW NAMESPACES IN rest", 0, NAMESPACES),
     ):
         got = sorted(r[column] for r in spark.sql(statement).collect())
         ok = got == expected
