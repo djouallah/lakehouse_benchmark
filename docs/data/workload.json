@@ -1,7 +1,7 @@
 {
-  "run_id": "46570237145",
-  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46570237145",
-  "finished": "2026-12-01T04:24:18Z",
+  "run_id": "46578543964",
+  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46578543964",
+  "finished": "2026-12-01T04:56:56Z",
   "dag": {
     "csv_raw_archive_log": {
       "materialized": "source",
@@ -91,6 +91,135 @@
     }
   },
   "legs": {
+    "polars_delta": {
+      "target": "polars_delta",
+      "status": "success",
+      "build_seconds": 101.989,
+      "peak_rss_mb": 7190,
+      "peak_spill_mb": 1417,
+      "process_limit": 50,
+      "files_behind": 2390,
+      "models": 6,
+      "models_ok": 6,
+      "versions": {
+        "dbt-core": "1.12.7",
+        "dbt-polars": "0.6.0",
+        "dbt-polars-catalog-fabric": "0.6.0",
+        "dbt-polars-catalog-azure": "0.6.0",
+        "polars": "2.2.0",
+        "deltalake": "1.7.0"
+      },
+      "adapter": "dbt-polars 0.6.0",
+      "model_seconds": {
+        "dim_duid": 8.367,
+        "fct_price": 31.948,
+        "fct_price_today": 4.89,
+        "fct_scada": 27.252,
+        "fct_scada_today": 4.538,
+        "fct_summary": 13.752
+      },
+      "model_rows": {
+        "fct_price_today": 6580,
+        "fct_summary": 48857092,
+        "fct_scada": 120745773,
+        "fct_price": 3319545,
+        "fct_scada_today": 395357,
+        "dim_duid": 691
+      },
+      "model_mw": {
+        "fct_summary": "4866037053.65214"
+      },
+      "model_files": {
+        "fct_price_today": 1316,
+        "fct_scada": 802,
+        "fct_price": 2276,
+        "fct_scada_today": 1316
+      },
+      "model_config": {
+        "csv_raw_archive_log": {
+          "materialized": "source"
+        },
+        "fct_price_today": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "REGIONID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/marts/fct_price_today.sql",
+          "sql_lines": 24
+        },
+        "fct_summary": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "date",
+            "time",
+            "DUID"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/marts/fct_summary.sql",
+          "sql_lines": 100
+        },
+        "fct_scada": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "DUID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/marts/fct_scada.sql",
+          "sql_lines": 31
+        },
+        "fct_price": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "REGIONID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/marts/fct_price.sql",
+          "sql_lines": 27
+        },
+        "fct_scada_today": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "DUID",
+            "SETTLEMENTDATE"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/marts/fct_scada_today.sql",
+          "sql_lines": 23
+        },
+        "dim_duid": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "DUID"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/polars/dimensions/dim_duid.sql",
+          "sql_lines": 77
+        }
+      },
+      "error": "",
+      "last_ok": {
+        "run_id": "46578543964",
+        "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46578543964",
+        "finished": "2026-12-01T04:56:56Z"
+      }
+    },
     "duckdb_iceberg": {
       "target": "duckdb",
       "status": "success",
@@ -215,261 +344,6 @@
         "run_id": "46570237145",
         "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46570237145",
         "finished": "2026-12-01T03:47:40Z"
-      }
-    },
-    "duckrun": {
-      "target": "duckrun",
-      "status": "success",
-      "build_seconds": 263.882,
-      "peak_rss_mb": 3508,
-      "peak_spill_mb": 127,
-      "process_limit": 360,
-      "files_behind": 0,
-      "models": 6,
-      "models_ok": 6,
-      "versions": {
-        "dbt-core": "1.12.7",
-        "duckrun": "0.6.4",
-        "dbt-duckdb": "1.11.1",
-        "duckdb": "2.0.1",
-        "deltalake": "1.7.0"
-      },
-      "adapter": "duckrun 0.6.4",
-      "model_seconds": {
-        "dim_duid": 22.04,
-        "fct_price": 18.99,
-        "fct_price_today": 23.339,
-        "fct_scada": 14.647,
-        "fct_scada_today": 22.899,
-        "fct_summary": 150.731
-      },
-      "model_rows": {
-        "fct_price_today": 6570,
-        "fct_summary": 152486015,
-        "fct_scada": 392874193,
-        "fct_price": 4827365,
-        "fct_scada_today": 394405,
-        "dim_duid": 691
-      },
-      "model_mw": {
-        "fct_summary": "18890995041.78706"
-      },
-      "model_files": {
-        "fct_price_today": 1314,
-        "fct_scada": 3192,
-        "fct_price": 3192,
-        "fct_scada_today": 1314
-      },
-      "model_config": {
-        "csv_raw_archive_log": {
-          "materialized": "source"
-        },
-        "fct_price_today": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "REGIONID",
-            "SETTLEMENTDATE",
-            "INTERVENTION"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/duckdb/marts/fct_price_today.sql",
-          "sql_lines": 39
-        },
-        "fct_summary": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "date",
-            "time",
-            "DUID"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/duckdb/marts/fct_summary.sql",
-          "sql_lines": 87
-        },
-        "fct_scada": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "DUID",
-            "SETTLEMENTDATE",
-            "INTERVENTION"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/duckdb/marts/fct_scada.sql",
-          "sql_lines": 42
-        },
-        "fct_price": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "REGIONID",
-            "SETTLEMENTDATE",
-            "INTERVENTION"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/duckdb/marts/fct_price.sql",
-          "sql_lines": 42
-        },
-        "fct_scada_today": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "DUID",
-            "SETTLEMENTDATE"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/duckdb/marts/fct_scada_today.sql",
-          "sql_lines": 38
-        },
-        "dim_duid": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "DUID"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/duckdb/dimensions/dim_duid.sql",
-          "sql_lines": 75
-        }
-      },
-      "error": "",
-      "last_ok": {
-        "run_id": "46570237145",
-        "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46570237145",
-        "finished": "2026-12-01T04:24:18Z"
-      }
-    },
-    "pyspark_gluten_iceberg": {
-      "target": "gluten",
-      "status": "success",
-      "build_seconds": 242.644,
-      "peak_rss_mb": 4551,
-      "peak_spill_mb": 3679,
-      "process_limit": 360,
-      "files_behind": 0,
-      "models": 6,
-      "models_ok": 6,
-      "versions": {
-        "dbt-core": "1.12.7",
-        "dbt-spark": "1.11.1",
-        "pyspark": "4.1.1",
-        "spark": "4.1.1 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)"
-      },
-      "adapter": "dbt-spark 1.11.1",
-      "model_seconds": {
-        "dim_duid": 8.826,
-        "fct_price": 40.422,
-        "fct_price_today": 17.365,
-        "fct_scada": 29.656,
-        "fct_scada_today": 14.536,
-        "fct_summary": 121.24
-      },
-      "model_rows": {
-        "fct_price_today": 6570,
-        "fct_summary": 152486015,
-        "fct_scada": 392874193,
-        "fct_price": 4827365,
-        "fct_scada_today": 394405,
-        "dim_duid": 691
-      },
-      "model_mw": {
-        "fct_summary": "18890995041.78706"
-      },
-      "model_files": {
-        "fct_price_today": 1314,
-        "fct_scada": 3192,
-        "fct_price": 3192,
-        "fct_scada_today": 1314
-      },
-      "model_config": {
-        "csv_raw_archive_log": {
-          "materialized": "source"
-        },
-        "fct_price_today": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "REGIONID",
-            "SETTLEMENTDATE",
-            "INTERVENTION"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/spark/marts/fct_price_today.sql",
-          "sql_lines": 20
-        },
-        "fct_summary": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "date",
-            "time",
-            "DUID"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/spark/marts/fct_summary.sql",
-          "sql_lines": 90
-        },
-        "fct_scada": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "DUID",
-            "SETTLEMENTDATE",
-            "INTERVENTION"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/spark/marts/fct_scada.sql",
-          "sql_lines": 22
-        },
-        "fct_price": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "REGIONID",
-            "SETTLEMENTDATE",
-            "INTERVENTION"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/spark/marts/fct_price.sql",
-          "sql_lines": 22
-        },
-        "fct_scada_today": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "file",
-            "DUID",
-            "SETTLEMENTDATE"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/spark/marts/fct_scada_today.sql",
-          "sql_lines": 18
-        },
-        "dim_duid": {
-          "materialized": "incremental",
-          "strategy": "merge",
-          "unique_key": [
-            "DUID"
-          ],
-          "merge_clauses": false,
-          "path": "models/aemo/spark/dimensions/dim_duid.sql",
-          "sql_lines": 69
-        }
-      },
-      "error": "",
-      "last_ok": {
-        "run_id": "46570237145",
-        "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46570237145",
-        "finished": "2026-12-01T04:02:14Z"
       }
     },
     "polars_iceberg": {
@@ -600,12 +474,12 @@
         "finished": "2026-12-01T03:52:55Z"
       }
     },
-    "lakesail_iceberg": {
-      "target": "sail",
+    "pyspark_gluten_iceberg": {
+      "target": "gluten",
       "status": "success",
-      "build_seconds": 125.762,
-      "peak_rss_mb": 3578,
-      "peak_spill_mb": 143,
+      "build_seconds": 242.644,
+      "peak_rss_mb": 4551,
+      "peak_spill_mb": 3679,
       "process_limit": 360,
       "files_behind": 0,
       "models": 6,
@@ -613,17 +487,17 @@
       "versions": {
         "dbt-core": "1.12.7",
         "dbt-spark": "1.11.1",
-        "pysail": "0.7.3+main86da637b4f",
-        "pyspark-client": "4.2.0"
+        "pyspark": "4.1.1",
+        "spark": "4.1.1 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)"
       },
       "adapter": "dbt-spark 1.11.1",
       "model_seconds": {
-        "dim_duid": 3.934,
-        "fct_price": 6.954,
-        "fct_price_today": 13.24,
-        "fct_scada": 17.036,
-        "fct_scada_today": 12.084,
-        "fct_summary": 64.384
+        "dim_duid": 8.826,
+        "fct_price": 40.422,
+        "fct_price_today": 17.365,
+        "fct_scada": 29.656,
+        "fct_scada_today": 14.536,
+        "fct_summary": 121.24
       },
       "model_rows": {
         "fct_price_today": 6570,
@@ -724,7 +598,7 @@
       "last_ok": {
         "run_id": "46570237145",
         "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46570237145",
-        "finished": "2026-12-01T04:15:43Z"
+        "finished": "2026-12-01T04:02:14Z"
       }
     },
     "trino_iceberg": {
@@ -854,49 +728,47 @@
         "finished": "2026-12-01T04:09:34Z"
       }
     },
-    "polars_delta": {
-      "target": "polars_delta",
+    "lakesail_iceberg": {
+      "target": "sail",
       "status": "success",
-      "build_seconds": 129.928,
-      "peak_rss_mb": 7238,
-      "peak_spill_mb": 1361,
-      "process_limit": 50,
-      "files_behind": 2440,
+      "build_seconds": 125.762,
+      "peak_rss_mb": 3578,
+      "peak_spill_mb": 143,
+      "process_limit": 360,
+      "files_behind": 0,
       "models": 6,
       "models_ok": 6,
       "versions": {
         "dbt-core": "1.12.7",
-        "dbt-polars": "0.6.0",
-        "dbt-polars-catalog-fabric": "0.6.0",
-        "dbt-polars-catalog-azure": "0.6.0",
-        "polars": "2.2.0",
-        "deltalake": "1.7.0"
+        "dbt-spark": "1.11.1",
+        "pysail": "0.7.3+main86da637b4f",
+        "pyspark-client": "4.2.0"
       },
-      "adapter": "dbt-polars 0.6.0",
+      "adapter": "dbt-spark 1.11.1",
       "model_seconds": {
-        "dim_duid": 9.852,
-        "fct_price": 33.038,
-        "fct_price_today": 11.214,
-        "fct_scada": 34.807,
-        "fct_scada_today": 10.063,
-        "fct_summary": 18.285
+        "dim_duid": 3.934,
+        "fct_price": 6.954,
+        "fct_price_today": 13.24,
+        "fct_scada": 17.036,
+        "fct_scada_today": 12.084,
+        "fct_summary": 64.384
       },
       "model_rows": {
-        "fct_price_today": 6520,
-        "fct_summary": 45851077,
-        "fct_scada": 113674989,
-        "fct_price": 3247545,
-        "fct_scada_today": 391606,
+        "fct_price_today": 6570,
+        "fct_summary": 152486015,
+        "fct_scada": 392874193,
+        "fct_price": 4827365,
+        "fct_scada_today": 394405,
         "dim_duid": 691
       },
       "model_mw": {
-        "fct_summary": "4570401163.17816"
+        "fct_summary": "18890995041.78706"
       },
       "model_files": {
-        "fct_price_today": 1304,
-        "fct_scada": 752,
-        "fct_price": 2226,
-        "fct_scada_today": 1304
+        "fct_price_today": 1314,
+        "fct_scada": 3192,
+        "fct_price": 3192,
+        "fct_scada_today": 1314
       },
       "model_config": {
         "csv_raw_archive_log": {
@@ -912,8 +784,8 @@
             "INTERVENTION"
           ],
           "merge_clauses": false,
-          "path": "models/aemo/polars/marts/fct_price_today.sql",
-          "sql_lines": 24
+          "path": "models/aemo/spark/marts/fct_price_today.sql",
+          "sql_lines": 20
         },
         "fct_summary": {
           "materialized": "incremental",
@@ -924,8 +796,8 @@
             "DUID"
           ],
           "merge_clauses": false,
-          "path": "models/aemo/polars/marts/fct_summary.sql",
-          "sql_lines": 100
+          "path": "models/aemo/spark/marts/fct_summary.sql",
+          "sql_lines": 90
         },
         "fct_scada": {
           "materialized": "incremental",
@@ -937,8 +809,8 @@
             "INTERVENTION"
           ],
           "merge_clauses": false,
-          "path": "models/aemo/polars/marts/fct_scada.sql",
-          "sql_lines": 31
+          "path": "models/aemo/spark/marts/fct_scada.sql",
+          "sql_lines": 22
         },
         "fct_price": {
           "materialized": "incremental",
@@ -950,8 +822,8 @@
             "INTERVENTION"
           ],
           "merge_clauses": false,
-          "path": "models/aemo/polars/marts/fct_price.sql",
-          "sql_lines": 27
+          "path": "models/aemo/spark/marts/fct_price.sql",
+          "sql_lines": 22
         },
         "fct_scada_today": {
           "materialized": "incremental",
@@ -962,8 +834,8 @@
             "SETTLEMENTDATE"
           ],
           "merge_clauses": false,
-          "path": "models/aemo/polars/marts/fct_scada_today.sql",
-          "sql_lines": 23
+          "path": "models/aemo/spark/marts/fct_scada_today.sql",
+          "sql_lines": 18
         },
         "dim_duid": {
           "materialized": "incremental",
@@ -972,15 +844,143 @@
             "DUID"
           ],
           "merge_clauses": false,
-          "path": "models/aemo/polars/dimensions/dim_duid.sql",
-          "sql_lines": 77
+          "path": "models/aemo/spark/dimensions/dim_duid.sql",
+          "sql_lines": 69
         }
       },
       "error": "",
       "last_ok": {
-        "run_id": "46564250645",
-        "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46564250645",
-        "finished": "2026-12-01T03:00:21Z"
+        "run_id": "46570237145",
+        "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46570237145",
+        "finished": "2026-12-01T04:15:43Z"
+      }
+    },
+    "duckrun": {
+      "target": "duckrun",
+      "status": "success",
+      "build_seconds": 263.882,
+      "peak_rss_mb": 3508,
+      "peak_spill_mb": 127,
+      "process_limit": 360,
+      "files_behind": 0,
+      "models": 6,
+      "models_ok": 6,
+      "versions": {
+        "dbt-core": "1.12.7",
+        "duckrun": "0.6.4",
+        "dbt-duckdb": "1.11.1",
+        "duckdb": "2.0.1",
+        "deltalake": "1.7.0"
+      },
+      "adapter": "duckrun 0.6.4",
+      "model_seconds": {
+        "dim_duid": 22.04,
+        "fct_price": 18.99,
+        "fct_price_today": 23.339,
+        "fct_scada": 14.647,
+        "fct_scada_today": 22.899,
+        "fct_summary": 150.731
+      },
+      "model_rows": {
+        "fct_price_today": 6570,
+        "fct_summary": 152486015,
+        "fct_scada": 392874193,
+        "fct_price": 4827365,
+        "fct_scada_today": 394405,
+        "dim_duid": 691
+      },
+      "model_mw": {
+        "fct_summary": "18890995041.78706"
+      },
+      "model_files": {
+        "fct_price_today": 1314,
+        "fct_scada": 3192,
+        "fct_price": 3192,
+        "fct_scada_today": 1314
+      },
+      "model_config": {
+        "csv_raw_archive_log": {
+          "materialized": "source"
+        },
+        "fct_price_today": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "REGIONID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/duckdb/marts/fct_price_today.sql",
+          "sql_lines": 39
+        },
+        "fct_summary": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "date",
+            "time",
+            "DUID"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/duckdb/marts/fct_summary.sql",
+          "sql_lines": 87
+        },
+        "fct_scada": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "DUID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/duckdb/marts/fct_scada.sql",
+          "sql_lines": 42
+        },
+        "fct_price": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "REGIONID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/duckdb/marts/fct_price.sql",
+          "sql_lines": 42
+        },
+        "fct_scada_today": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "DUID",
+            "SETTLEMENTDATE"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/duckdb/marts/fct_scada_today.sql",
+          "sql_lines": 38
+        },
+        "dim_duid": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "DUID"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/duckdb/dimensions/dim_duid.sql",
+          "sql_lines": 75
+        }
+      },
+      "error": "",
+      "last_ok": {
+        "run_id": "46570237145",
+        "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46570237145",
+        "finished": "2026-12-01T04:24:18Z"
       }
     }
   }
