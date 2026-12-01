@@ -378,17 +378,31 @@
    "group": "read",
    "question": "MERGE, keys in one data file, others deleted",
    "outcome": "no",
-   "detail": "MERGE of ids [22, 24] fails with 3 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprune/data/00000-0-4d8e2445-f70f-48f2-a5bd-d7083d433803.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprune/data/00000-0-4d8e2445-f70f-48f2-a5bd-d7083d433803.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprune/data/00000-0-4d8e2445-f70f-48f2-a5bd-d7083d433803.parquet in 36.660141ms - Server returned non-2xx s\u2026"
+   "detail": "MERGE of ids [22, 24] works with every data file present and fails with 3 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mprune/data/00000-0-f55d9245-7a40-4197-b769-913a01514040.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mprune/data/00000-0-f55d9245-7a40-4197-b769-913a01514040.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mprune/data/00000-0-f55d9245-7a40-4197-b769-913a01514040.parquet in 925.489135ms - Server returned non-2xx \u2026"
   },
   {
    "key": "merge_pruning_gap",
    "group": "read",
    "question": "MERGE, keys in the first and last files",
    "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails with 2 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprunegap/data/00000-0-9bc84a99-f2a9-42be-ad79-39341b0a47b5.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprunegap/data/00000-0-9bc84a99-f2a9-42be-ad79-39341b0a47b5.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46550871989_1_mprunegap/data/00000-0-9bc84a99-f2a9-42be-ad79-39341b0a47b5.parquet in 37.976308ms - Server returned \u2026"
+   "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mprunegap/data/00000-0-7a8fa69b-55f3-4926-acaf-cff771c0a228.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mprunegap/data/00000-0-7a8fa69b-55f3-4926-acaf-cff771c0a228.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mprunegap/data/00000-0-7a8fa69b-55f3-4926-acaf-cff771c0a228.parquet in 66.560847ms - Server returned \u2026"
+  },
+  {
+   "key": "merge_partition",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, one day",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] works with every data file present and fails with 3 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpart/data/d=2026-01-04/00000-0-96c2b062-2cd0-4800-b1ec-323f47b98c8a.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpart/data/d=2026-01-04/00000-0-96c2b062-2cd0-4800-b1ec-323f47b98c8a.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpart/data/d=2026-01-04/00000-0-96c2b062-2cd0-4800-b1ec-323f47b98c8a.parquet in 59.\u2026"
+  },
+  {
+   "key": "merge_partition_late",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, today and an old day",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: QueryExecutionException: Parquet error: Failed to fetch metadata for file ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpartlate/data/d=2026-01-02/00000-0-8d3000bb-3964-4a98-a0c1-bbb47cbea567.parquet: Object Store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpartlate/data/d=2026-01-02/00000-0-8d3000bb-3964-4a98-a0c1-bbb47cbea567.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sl_46558430846_1_mpartlate/data/d=2026-01-02/00000-0-8d3000bb-3964-4a98-a0c1-bbb47cbea567.pa\u2026"
   }
  ],
- "run": "46550871989",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
+ "run": "46558430846",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
  "date": "2026-12-01"
 }

@@ -357,17 +357,31 @@
    "group": "read",
    "question": "MERGE, keys in one data file, others deleted",
    "outcome": "no",
-   "detail": "MERGE of ids [22, 24] fails with 3 of 4 data files deleted, so it opens them: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46550871989_1_mprune` t USING (SELECT * FROM values('id Int64, v Int64', (22, 999), (24, 240))) s ON t.id = s.id WHEN MATCHED THEN... Expected end of query. (SYNTAX_ERROR)"
+   "detail": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpruneok` t USING (SELECT * FROM values('id Int64, v Int64', (22, 999), (24, 240))) s ON t.id = s.id WHEN MATCHED TH... Expected end of query. (SYNTAX_ERROR)"
   },
   {
    "key": "merge_pruning_gap",
    "group": "read",
    "question": "MERGE, keys in the first and last files",
    "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails with 2 of 4 data files deleted, so it opens them: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46550871989_1_mprunegap` t USING (SELECT * FROM values('id Int64, v Int64', (2, 777), (32, 777))) s ON t.id = s.id WHEN MATCHED TH... Expected end of query. (SYNTAX_ERROR)"
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mprunegapok` t USING (SELECT * FROM values('id Int64, v Int64', (2, 777), (32, 777))) s ON t.id = s.id WHEN MATCHED ... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_partition",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, one day",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpartok` t USING (SELECT * FROM (VALUES (CAST(22 AS BIGINT), CAST(999 AS BIGINT), CAST('2026-01-03' AS DATE)), (CAST... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_partition_late",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, today and an old day",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpartlateok` t USING (SELECT * FROM (VALUES (CAST(2 AS BIGINT), CAST(777 AS BIGINT), CAST('2026-01-01' AS DATE)), (C... Expected end of query. (SYNTAX_ERROR)"
   }
  ],
- "run": "46550871989",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
+ "run": "46558430846",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
  "date": "2026-12-01"
 }

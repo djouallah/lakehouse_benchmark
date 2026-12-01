@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/tr_46550871989_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/tr_46558430846_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -344,9 +344,23 @@
    "question": "MERGE, keys in the first and last files",
    "outcome": "supported",
    "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_partition",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, one day",
+   "outcome": "supported",
+   "detail": "MERGE of ids [22, 24] works with 3 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_partition_late",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, today and an old day",
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
   }
  ],
- "run": "46550871989",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
+ "run": "46558430846",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
  "date": "2026-12-01"
 }

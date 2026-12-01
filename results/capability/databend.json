@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE ENGINE = ICEBERG (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/db_46550871989_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/db_46558430846_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -336,17 +336,31 @@
    "group": "read",
    "question": "MERGE, keys in one data file, others deleted",
    "outcome": "no",
-   "detail": "MERGE of ids [22, 24] fails with 3 of 4 data files deleted, so it opens them: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46550871989_1_mprune does not support MERGE.')"
+   "detail": "MERGE of ids [22, 24] fails even with every data file present: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46558430846_1_mpruneok does not support MERGE.')"
   },
   {
    "key": "merge_pruning_gap",
    "group": "read",
    "question": "MERGE, keys in the first and last files",
    "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails with 2 of 4 data files deleted, so it opens them: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46550871989_1_mprunegap does not support MERGE.')"
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46558430846_1_mprunegapok does not support MERGE.')"
+  },
+  {
+   "key": "merge_partition",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, one day",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] fails even with every data file present: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46558430846_1_mpartok does not support MERGE.')"
+  },
+  {
+   "key": "merge_partition_late",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, today and an old day",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_46558430846_1_mpartlateok does not support MERGE.')"
   }
  ],
- "run": "46550871989",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46550871989",
+ "run": "46558430846",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46558430846",
  "date": "2026-12-01"
 }
