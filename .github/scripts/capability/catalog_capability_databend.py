@@ -69,6 +69,7 @@ from harness import (
     read_without_files,
     remove_data_files,
     rows,
+    same_table,
     stage_orphan,
     stage_parquet,
     stats_layout,
@@ -441,11 +442,9 @@ class DatabendCapability:
         snapshots = self._snapshots(table)
         summary = snapshots[-1].summary
         operation = summary.operation.value if summary is not None else "?"
-        same = "same table" if self.iceberg(table).metadata.table_uuid == uuid else "a NEW table"
         result = self._expect(table, [(7, 70), (8, 80)], "INSERT OVERWRITE")
-        return (
-            f"{result}; {same}, {len(snapshots) - before} snapshot(s) added, operation {operation}"
-        )
+        result = same_table(self.iceberg(table), uuid, result)
+        return f"{result}, {len(snapshots) - before} snapshot(s) added, operation {operation}"
 
     def create_or_replace(self) -> str:
         """CREATE OR REPLACE TABLE ... AS over an existing table: the same table (its uuid kept),

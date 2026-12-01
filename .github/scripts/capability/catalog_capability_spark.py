@@ -75,6 +75,7 @@ from harness import (
     remove_data_files,
     restage_aged,
     rows,
+    same_table,
     stage_parquet,
     stats_layout,
     tables_listed,
@@ -475,12 +476,14 @@ class SparkCapability:
 
     def insert_overwrite(self) -> str:
         table = self._fresh("overwrite")
+        uuid = self.iceberg(table).metadata.table_uuid
         before = len(self._snapshots(table))
         self.sql(f"INSERT OVERWRITE {self.t(table)} {_select([(7, 70), (8, 80)])}")
         snapshots = self._snapshots(table)
         summary = snapshots[-1].summary
         operation = summary.operation.value if summary is not None else "?"
         result = self._expect(table, [(7, 70), (8, 80)], "INSERT OVERWRITE")
+        result = same_table(self.iceberg(table), uuid, result)
         return f"{result}; {len(snapshots) - before} snapshot(s), operation {operation}"
 
     def create_or_replace(self) -> str:

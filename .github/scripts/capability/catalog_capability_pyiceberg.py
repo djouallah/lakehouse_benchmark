@@ -66,6 +66,7 @@ from harness import (
     read_without_files,
     remove_data_files,
     rows,
+    same_table,
     stage_orphan,
     stage_parquet,
     stats_layout,
@@ -353,11 +354,14 @@ class PyicebergCapability:
 
     def insert_overwrite(self) -> str:
         table = self._fresh("overwrite")
+        uuid = self.iceberg(table).metadata.table_uuid
         self.call(
             "overwrite([(7, 70), (8, 80)])",
             lambda: self.iceberg(table).overwrite(rows([(7, 70), (8, 80)])),
         )
-        return self._expect(table, [(7, 70), (8, 80)], "overwrite")
+        return same_table(
+            self.iceberg(table), uuid, self._expect(table, [(7, 70), (8, 80)], "overwrite")
+        )
 
     def create_or_replace(self) -> str:
         """pyiceberg's catalog has no replace: the AttributeError of the call that would be it is

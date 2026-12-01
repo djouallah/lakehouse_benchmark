@@ -72,6 +72,7 @@ from harness import (
     read_without_files,
     remove_data_files,
     rows,
+    same_table,
     stage_orphan,
     stage_parquet,
     stats_layout,
@@ -410,8 +411,11 @@ class ChdbCapability:
 
     def insert_overwrite(self) -> str:
         table = self._fresh("overwrite")
+        uuid = self.iceberg(table).metadata.table_uuid
         self.sql(f"INSERT OVERWRITE TABLE {self.t(table)} {_select([(7, 70), (8, 80)])}")
-        return self._expect(table, [(7, 70), (8, 80)], "INSERT OVERWRITE")
+        return same_table(
+            self.iceberg(table), uuid, self._expect(table, [(7, 70), (8, 80)], "INSERT OVERWRITE")
+        )
 
     def create_or_replace(self) -> str:
         """CREATE OR REPLACE TABLE ... AS over an existing table: the same table (its uuid kept),

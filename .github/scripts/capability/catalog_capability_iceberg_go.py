@@ -55,6 +55,7 @@ from harness import (
     read_without_files,
     remove_data_files,
     rows,
+    same_table,
     stage_orphan,
     stage_parquet,
     tables_listed,
@@ -279,13 +280,16 @@ class IcebergGoCapability(PyicebergCapability):
 
     def insert_overwrite(self) -> str:
         table = self._fresh("overwrite")
+        uuid = self.iceberg(table).metadata.table_uuid
         self.go(
             "OverwriteTable([(7, 70), (8, 80)])",
             "overwrite",
             table,
             ipc=self.ipc([(7, 70), (8, 80)]),
         )
-        return self._expect(table, [(7, 70), (8, 80)], "OverwriteTable")
+        return same_table(
+            self.iceberg(table), uuid, self._expect(table, [(7, 70), (8, 80)], "OverwriteTable")
+        )
 
     def create_or_replace(self) -> str:
         raise no_call("replace-table")

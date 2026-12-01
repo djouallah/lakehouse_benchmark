@@ -809,6 +809,14 @@ def _table_rows(tbl, with_day: bool = False) -> list[tuple]:
     return sorted(out)
 
 
+def same_table(tbl, uuid, result: str) -> str:
+    """A whole-table overwrite keeps the table and replaces its data: the same table uuid after.
+    A drop and a fresh create is not an overwrite."""
+    if tbl.refresh().metadata.table_uuid != uuid:
+        raise Refused(f"{result}, but as a NEW table: dropped and re-created, not overwritten")
+    return f"{result}; same table"
+
+
 def partition_overwrite_check(tbl, how: str) -> str:
     """After the engine's overwrite of OVERWRITE_DAY: that day holds only the batch, every other
     day what it held."""
