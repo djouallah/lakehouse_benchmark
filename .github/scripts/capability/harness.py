@@ -809,6 +809,55 @@ def _table_rows(tbl, with_day: bool = False) -> list[tuple]:
     return sorted(out)
 
 
+# Writes to a branch. pyiceberg creates branch BRANCH at the stats table's head; the engine then
+# writes to the branch only, as a write-audit-publish job does. Main must not move.
+BRANCH = "audit"
+BRANCH_INSERT = [(4, 40)]
+BRANCH_DELETE_ID = 1
+BRANCH_MERGE = [(1, 777), (9, 90)]
+
+
+def make_branch(tbl) -> None:
+    """Branch BRANCH at the table's current snapshot, made by pyiceberg."""
+    tbl.manage_snapshots().create_branch(tbl.current_snapshot().snapshot_id, BRANCH).commit()
+
+
+def _stats_rows() -> list[tuple]:
+    return sorted(p for pairs in STATS_FILES for p in pairs)
+
+
+def branch_expected(kind: str) -> list[tuple]:
+    rows = _stats_rows()
+    if kind == "insert":
+        return sorted(rows + BRANCH_INSERT)
+    if kind == "delete":
+        return [r for r in rows if r[0] != BRANCH_DELETE_ID]
+    new = dict(rows)
+    new.update(dict(BRANCH_MERGE))
+    return sorted(new.items())
+
+
+def branch_check(tbl, kind: str, how: str) -> str:
+    """After the engine's write to BRANCH: the branch holds the written rows, main is unchanged."""
+    tbl = tbl.refresh()
+    ref = tbl.metadata.refs.get(BRANCH)
+    if ref is None:
+        raise NoOp(f"{how} returned success and the branch `{BRANCH}` is gone")
+    on_branch = sorted(
+        (r["id"], r["v"]) for r in tbl.scan(snapshot_id=ref.snapshot_id).to_arrow().to_pylist()
+    )
+    on_main = _table_rows(tbl)
+    if on_main != _stats_rows():
+        raise Refused(f"{how} changed main ({len(on_main)} rows), not only the branch")
+    want = branch_expected(kind)
+    if on_branch != want:
+        raise NoOp(
+            f"{how} returned success and the branch holds {len(on_branch)} rows, "
+            f"expected {len(want)}"
+        )
+    return f"{how}: the branch has the change, main is unchanged"
+
+
 def same_table(tbl, uuid, result: str) -> str:
     """A whole-table overwrite keeps the table and replaces its data: the same table uuid after.
     A drop and a fresh create is not an overwrite."""

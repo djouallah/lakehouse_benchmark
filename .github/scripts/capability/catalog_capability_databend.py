@@ -25,6 +25,9 @@ import sys
 
 from harness import (
     ADD_FILES_ROWS,
+    BRANCH,
+    BRANCH_DELETE_ID,
+    BRANCH_MERGE,
     BROKEN,
     EVOLVE_FIRST,
     EVOLVE_THEN,
@@ -55,9 +58,11 @@ from harness import (
     Skip,
     any_wanted,
     asked,
+    branch_check,
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    make_branch,
     merge_duplicates,
     merge_source,
     merge_without_files,
@@ -650,6 +655,34 @@ class DatabendCapability:
 
     # -- refs --------------------------------------------------------------------------------
 
+    def _branch(self, table: str) -> str:
+        """The branch as a write target, in Spark's form: Databend documents no branch write."""
+        return f'{self.t(table)}."branch_{BRANCH}"'
+
+    def _branch_table(self, what: str) -> str:
+        table = self._stats_table(what)
+        make_branch(self.iceberg(table))
+        return table
+
+    def branch_insert(self) -> str:
+        table = self._branch_table("brins")
+        self.sql(f"INSERT INTO {self._branch(table)} VALUES (4, 40)")
+        return branch_check(self.iceberg(table), "insert", "INSERT INTO the branch")
+
+    def branch_delete(self) -> str:
+        table = self._branch_table("brdel")
+        self.sql(f"DELETE FROM {self._branch(table)} WHERE id = {BRANCH_DELETE_ID}")
+        return branch_check(self.iceberg(table), "delete", "DELETE on the branch")
+
+    def branch_merge(self) -> str:
+        table = self._branch_table("brmrg")
+        self.sql(
+            f"MERGE INTO {self._branch(table)} AS t USING ({_select(BRANCH_MERGE)}) AS s "
+            "ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v "
+            "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
+        )
+        return branch_check(self.iceberg(table), "merge", "MERGE into the branch")
+
     def create_branch(self) -> str:
         table = self._fresh("branch")
         self.sql(f"ALTER TABLE {self.t(table)} CREATE BRANCH probe_branch")
@@ -862,6 +895,9 @@ PROBES = [
     ("write", "INSERT OVERWRITE of one day, partitioned table", "partition_overwrite"),
     ("refs", "ALTER TABLE CREATE BRANCH", "create_branch"),
     ("refs", "ALTER TABLE CREATE TAG", "create_tag"),
+    ("refs", "INSERT INTO a branch", "branch_insert"),
+    ("refs", "DELETE on a branch", "branch_delete"),
+    ("refs", "MERGE into a branch", "branch_merge"),
     ("maintenance", "OPTIMIZE TABLE PURGE (expire snapshots)", "expire_snapshots"),
     ("maintenance", "OPTIMIZE TABLE COMPACT (compaction)", "rewrite_data_files"),
     ("maintenance", "OPTIMIZE TABLE COMPACT SEGMENT (rewrite manifests)", "rewrite_manifests"),

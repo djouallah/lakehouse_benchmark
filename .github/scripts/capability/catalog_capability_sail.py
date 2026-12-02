@@ -22,6 +22,9 @@ import sys
 
 from harness import (
     ADD_FILES_ROWS,
+    BRANCH,
+    BRANCH_DELETE_ID,
+    BRANCH_MERGE,
     BROKEN,
     EVOLVE_FIRST,
     EVOLVE_THEN,
@@ -52,9 +55,11 @@ from harness import (
     Skip,
     any_wanted,
     asked,
+    branch_check,
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    make_branch,
     merge_duplicates,
     merge_source,
     merge_without_files,
@@ -706,6 +711,44 @@ class SailCapability:
 
     # -- refs --------------------------------------------------------------------------------
 
+    def _branch(self, table: str) -> str:
+        """The branch as a write target. Iceberg's branch identifier, `<table>.branch_<name>`, as
+        Spark."""
+        return f"{self.t(table)}.branch_{BRANCH}"
+
+    def _branch_table(self, what: str) -> str:
+        """Merge-on-read: Sail writes DELETE and MERGE only that way, and refuses copy-on-write."""
+        table = self._stats_table(what)
+        with self.iceberg(table).transaction() as tx:
+            tx.set_properties(
+                {
+                    "write.delete.mode": "merge-on-read",
+                    "write.update.mode": "merge-on-read",
+                    "write.merge.mode": "merge-on-read",
+                }
+            )
+        make_branch(self.iceberg(table))
+        return table
+
+    def branch_insert(self) -> str:
+        table = self._branch_table("brins")
+        self.sql(f"INSERT INTO {self._branch(table)} VALUES (4, 40)")
+        return branch_check(self.iceberg(table), "insert", "INSERT INTO the branch")
+
+    def branch_delete(self) -> str:
+        table = self._branch_table("brdel")
+        self.sql(f"DELETE FROM {self._branch(table)} WHERE id = {BRANCH_DELETE_ID}")
+        return branch_check(self.iceberg(table), "delete", "DELETE on the branch")
+
+    def branch_merge(self) -> str:
+        table = self._branch_table("brmrg")
+        self.sql(
+            f"MERGE INTO {self._branch(table)} t USING ({_select(BRANCH_MERGE)}) s "
+            "ON t.id = s.id WHEN MATCHED THEN UPDATE SET t.v = s.v "
+            "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
+        )
+        return branch_check(self.iceberg(table), "merge", "MERGE into the branch")
+
     def create_branch(self) -> str:
         table = self._fresh("branch")
         self.sql(f"ALTER TABLE {self.t(table)} CREATE BRANCH probe_branch")
@@ -921,6 +964,9 @@ PROBES = [
     ("write", "INSERT OVERWRITE of one day, partitioned table", "partition_overwrite"),
     ("refs", "ALTER TABLE ... CREATE BRANCH", "create_branch"),
     ("refs", "ALTER TABLE ... CREATE TAG", "create_tag"),
+    ("refs", "INSERT INTO a branch", "branch_insert"),
+    ("refs", "DELETE on a branch", "branch_delete"),
+    ("refs", "MERGE into a branch", "branch_merge"),
     ("maintenance", "CALL system.expire_snapshots", "expire_snapshots"),
     ("maintenance", "CALL system.rewrite_data_files (compaction)", "rewrite_data_files"),
     ("maintenance", "CALL system.rewrite_manifests", "rewrite_manifests"),

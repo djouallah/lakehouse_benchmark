@@ -212,6 +212,11 @@ ROWS = [
     ("Remove orphan files (VACUUM)", {e: ["remove_orphan_files"] for e in ENGINES}),
     ("Create branch", {e: ["create_branch"] for e in SQL}),
     ("Create tag", {e: ["create_tag"] for e in FULL_SQL}),
+    # Write-audit-publish: pyiceberg branches the table at its head, the engine writes to the
+    # branch only; the branch holds the change and main does not move (harness.branch_check).
+    ("Write to a branch: INSERT", {e: ["branch_insert"] for e in ENGINES}),
+    ("Write to a branch: DELETE", {e: ["branch_delete"] for e in ENGINES}),
+    ("Write to a branch: MERGE", {e: ["branch_merge"] for e in ENGINES}),
     (
         "Drop table with purge",
         {
@@ -357,6 +362,9 @@ GROUPS = {
         "Metadata tables",
         "Create branch",
         "Create tag",
+        "Write to a branch: INSERT",
+        "Write to a branch: DELETE",
+        "Write to a branch: MERGE",
     ],
     "Maintenance": [
         "Compaction",

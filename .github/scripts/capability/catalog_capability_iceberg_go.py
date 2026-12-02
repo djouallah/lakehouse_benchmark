@@ -458,6 +458,15 @@ class IcebergGoCapability(PyicebergCapability):
             raise NoOp(f"committed and the refs are {refs}")
         return f"refs now {refs}"
 
+    def branch_insert(self) -> str:
+        raise no_call("a write to a branch")
+
+    def branch_delete(self) -> str:
+        raise no_call("a write to a branch")
+
+    def branch_merge(self) -> str:
+        raise no_call("a write to a branch")
+
     def create_branch(self) -> str:
         return self._ref("branch")
 
@@ -641,6 +650,9 @@ PROBES = [
     ("write", "overwrite only the batch's partitions", "partition_overwrite"),
     ("refs", "set-snapshot-ref commit, branch", "create_branch"),
     ("refs", "set-snapshot-ref commit, tag", "create_tag"),
+    ("refs", "append to a branch", "branch_insert"),
+    ("refs", "delete on a branch", "branch_delete"),
+    ("refs", "upsert into a branch", "branch_merge"),
     ("maintenance", "compaction.Analyze + RewriteDataFiles", "rewrite_data_files"),
     ("maintenance", "RewriteManifests", "rewrite_manifests"),
     ("maintenance", "AddDataFilesByPath", "add_files"),

@@ -21,6 +21,10 @@ from datetime import UTC
 
 from harness import (
     ADD_FILES_ROWS,
+    BRANCH,
+    BRANCH_DELETE_ID,
+    BRANCH_INSERT,
+    BRANCH_MERGE,
     BROKEN,
     EVOLVE_FIRST,
     EVOLVE_THEN,
@@ -51,10 +55,12 @@ from harness import (
     Skip,
     any_wanted,
     asked,
+    branch_check,
     day_rows,
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    make_branch,
     merge_duplicates,
     merge_without_files,
     namespaces_listed,
@@ -613,6 +619,35 @@ class PyicebergCapability:
             raise NoOp(f"committed and the refs are {refs}")
         return f"refs now {refs}"
 
+    def _branch_table(self, what: str) -> str:
+        table = self._stats_table(what)
+        make_branch(self.iceberg(table))
+        return table
+
+    def branch_insert(self) -> str:
+        table = self._branch_table("brins")
+        self.call(
+            f"append({BRANCH_INSERT}, branch='{BRANCH}')",
+            lambda: self.iceberg(table).append(rows(BRANCH_INSERT), branch=BRANCH),
+        )
+        return branch_check(self.iceberg(table), "insert", "append(branch=...)")
+
+    def branch_delete(self) -> str:
+        table = self._branch_table("brdel")
+        self.call(
+            f"delete('id = {BRANCH_DELETE_ID}', branch='{BRANCH}')",
+            lambda: self.iceberg(table).delete(f"id = {BRANCH_DELETE_ID}", branch=BRANCH),
+        )
+        return branch_check(self.iceberg(table), "delete", "delete(branch=...)")
+
+    def branch_merge(self) -> str:
+        table = self._branch_table("brmrg")
+        self.call(
+            f"upsert({BRANCH_MERGE}, join_cols=['id'], branch='{BRANCH}')",
+            lambda: self.iceberg(table).upsert(rows(BRANCH_MERGE), join_cols=["id"], branch=BRANCH),
+        )
+        return branch_check(self.iceberg(table), "merge", "upsert(branch=...)")
+
     def create_branch(self) -> str:
         return self._ref("branch")
 
@@ -853,6 +888,9 @@ PROBES = [
     ("write", "dynamic_partition_overwrite, one day", "partition_overwrite"),
     ("refs", "manage_snapshots().create_branch", "create_branch"),
     ("refs", "manage_snapshots().create_tag", "create_tag"),
+    ("refs", "append(branch=...)", "branch_insert"),
+    ("refs", "delete(branch=...)", "branch_delete"),
+    ("refs", "upsert(branch=...)", "branch_merge"),
     ("maintenance", "compaction", "rewrite_data_files"),
     ("maintenance", "rewrite manifests", "rewrite_manifests"),
     ("maintenance", "add_files", "add_files"),
