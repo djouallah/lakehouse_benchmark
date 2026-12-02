@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE ... PROPERTIES (location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at `\u2026/Tables/_bench_capability/sr_46580141751_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at `\u2026/Tables/_bench_capability/sr_46791245802_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -386,9 +386,30 @@
    "question": "INSERT OVERWRITE of one day, partitioned table",
    "outcome": "supported",
    "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
+  },
+  {
+   "key": "branch_insert",
+   "group": "refs",
+   "question": "INSERT INTO a branch",
+   "outcome": "supported",
+   "detail": "INSERT INTO the branch: the branch has the change, main is unchanged"
+  },
+  {
+   "key": "branch_delete",
+   "group": "refs",
+   "question": "DELETE on a branch",
+   "outcome": "no",
+   "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 67. Detail message: Unexpected input 'FOR', the most similar input is {<EOF>, ';'}.\")"
+  },
+  {
+   "key": "branch_merge",
+   "group": "refs",
+   "question": "MERGE into a branch",
+   "outcome": "no",
+   "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
   }
  ],
- "run": "46580141751",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46580141751",
- "date": "2026-12-01"
+ "run": "46791245802",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46791245802",
+ "date": "2026-12-02"
 }

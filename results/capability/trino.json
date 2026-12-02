@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/tr_46580141751_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/tr_46791245802_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -379,9 +379,30 @@
    "question": "INSERT OVERWRITE of one day, partitioned table",
    "outcome": "no",
    "detail": "io.trino.sql.parser.ParsingException: line 1:8: mismatched input 'OVERWRITE'. Expecting: 'INTO' <- org.antlr.v4.runtime.InputMismatchException: None"
+  },
+  {
+   "key": "branch_insert",
+   "group": "refs",
+   "question": "INSERT INTO a branch",
+   "outcome": "no",
+   "detail": "io.trino.spi.TrinoException: Too many dots in table name: onelake._bench_capability.tr_46791245802_1_brins.branch_audit"
+  },
+  {
+   "key": "branch_delete",
+   "group": "refs",
+   "question": "DELETE on a branch",
+   "outcome": "no",
+   "detail": "io.trino.spi.TrinoException: Too many dots in table name: onelake._bench_capability.tr_46791245802_1_brdel.branch_audit"
+  },
+  {
+   "key": "branch_merge",
+   "group": "refs",
+   "question": "MERGE into a branch",
+   "outcome": "no",
+   "detail": "io.trino.spi.TrinoException: Too many dots in table name: onelake._bench_capability.tr_46791245802_1_brmrg.branch_audit"
   }
  ],
- "run": "46580141751",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46580141751",
- "date": "2026-12-01"
+ "run": "46791245802",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46791245802",
+ "date": "2026-12-02"
 }

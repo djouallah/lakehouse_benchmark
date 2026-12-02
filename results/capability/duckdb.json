@@ -21,7 +21,7 @@
    "group": "create",
    "question": "CREATE TABLE (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "created at the catalog's location `\u2026/Tables/_bench_capability/dk_46786396580_1_base`; field ids [1, 2], format-version 2"
+   "detail": "created at the catalog's location `\u2026/Tables/_bench_capability/dk_46791245802_1_base`; field ids [1, 2], format-version 2"
   },
   {
    "key": "create_if_not_exists",
@@ -421,9 +421,30 @@
    "question": "INSERT OVERWRITE of one day, partitioned table",
    "outcome": "supported",
    "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
+  },
+  {
+   "key": "branch_insert",
+   "group": "refs",
+   "question": "INSERT INTO a branch",
+   "outcome": "no",
+   "detail": "HTTP Error: GET request to endpoint 'https://onelake.table.fabric.microsoft.com/iceberg/v1/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/namespaces/_bench_capability%1Fdk_46791245802_1_brins' returned an error response (HTTP 400). BadRequestException: Malformed request"
+  },
+  {
+   "key": "branch_delete",
+   "group": "refs",
+   "question": "DELETE on a branch",
+   "outcome": "no",
+   "detail": "HTTP Error: GET request to endpoint 'https://onelake.table.fabric.microsoft.com/iceberg/v1/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/namespaces/_bench_capability%1Fdk_46791245802_1_brdel' returned an error response (HTTP 400). BadRequestException: Malformed request"
+  },
+  {
+   "key": "branch_merge",
+   "group": "refs",
+   "question": "MERGE into a branch",
+   "outcome": "no",
+   "detail": "HTTP Error: GET request to endpoint 'https://onelake.table.fabric.microsoft.com/iceberg/v1/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/namespaces/_bench_capability%1Fdk_46791245802_1_brmrg' returned an error response (HTTP 400). BadRequestException: Malformed request"
   }
  ],
- "run": "46786396580",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46786396580",
+ "run": "46791245802",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46791245802",
  "date": "2026-12-02"
 }

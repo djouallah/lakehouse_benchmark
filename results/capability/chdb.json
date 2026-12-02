@@ -400,9 +400,30 @@
    "question": "INSERT OVERWRITE of one day, partitioned table",
    "outcome": "no",
    "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_46567611052_1_povw` SELECT * FROM values('id Int64, v Int64, d Date', (22, 999, '2026-01-03'), (25, 250, '2026-01-03')). Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "branch_insert",
+   "group": "refs",
+   "question": "INSERT INTO a branch",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_46791245802_1_brins.branch_audit` does not exist. (UNKNOWN_TABLE)"
+  },
+  {
+   "key": "branch_delete",
+   "group": "refs",
+   "question": "DELETE on a branch",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_46791245802_1_brdel.branch_audit` does not exist. (UNKNOWN_TABLE)"
+  },
+  {
+   "key": "branch_merge",
+   "group": "refs",
+   "question": "MERGE into a branch",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46791245802_1_brmrg.branch_audit` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s ON t.id = s.id WHEN MAT... Expected end of query. (SYNTAX_ERROR)"
   }
  ],
- "run": "46580141751",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46580141751",
- "date": "2026-12-01"
+ "run": "46791245802",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46791245802",
+ "date": "2026-12-02"
 }

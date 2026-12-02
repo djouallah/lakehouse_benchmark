@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE ENGINE = ICEBERG (the catalog assigns the location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/db_46580141751_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/db_46791245802_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -379,9 +379,30 @@
    "question": "INSERT OVERWRITE of one day, partitioned table",
    "outcome": "no",
    "detail": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = INSERT OVERWRITE is not supported for the table '_bench_capability.db_46567611052_1_povw' which uses the 'iceberg' engine.\")"
+  },
+  {
+   "key": "branch_insert",
+   "group": "refs",
+   "question": "INSERT INTO a branch",
+   "outcome": "no",
+   "detail": "OperationalError: (1105, 'SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:65\\n |\\n1 | INSERT INTO onelake.\"_bench_capability\".\"db_46791245802_1_brins\".\"branch_audit\" VALUES (4, 40)\\n | ^ unexpected `.`, expecting `FROM`, `VALUES`, `(`, `WITH`, `UNION`, `EXCEPT`, `INTERSECT`, `SELECT`, `ORDER`, `LIMIT`, `OFFSET`, or `IGNORE_RESULT`\\n\\n.')"
+  },
+  {
+   "key": "branch_delete",
+   "group": "refs",
+   "question": "DELETE on a branch",
+   "outcome": "no",
+   "detail": "OperationalError: (1105, 'SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:65\\n |\\n1 | DELETE FROM onelake.\"_bench_capability\".\"db_46791245802_1_brdel\".\"branch_audit\" WHERE id = 1\\n | ^ unexpected `.`, expecting end of input\\n\\n.')"
+  },
+  {
+   "key": "branch_merge",
+   "group": "refs",
+   "question": "MERGE into a branch",
+   "outcome": "no",
+   "detail": "OperationalError: (1105, 'SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:64\\n |\\n1 | MERGE INTO onelake.\"_bench_capability\".\"db_46791245802_1_brmrg\".\"branch_audit\" AS t USING (SELECT CAST(1 AS BIGINT) AS id, CAST(777 AS BIGINT) AS v UNION ALL SELECT CAST(9 AS BIGINT) AS id, CAST(90 AS BIGINT) AS v) AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)\\n | ----- ^ unexpected `.`, expecting `USING`\\n | | \\n | while parsing `MERGE INTO <target_table> USING <source> ON <join_expr> { matchedClause | notMatchedClause } [ ... ]`\\n\\n.')"
   }
  ],
- "run": "46580141751",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46580141751",
- "date": "2026-12-01"
+ "run": "46791245802",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46791245802",
+ "date": "2026-12-02"
 }
