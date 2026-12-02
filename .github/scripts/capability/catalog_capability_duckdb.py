@@ -660,14 +660,14 @@ class DuckDBCapability:
 
     def metadata_snapshots(self) -> str:
         table = self._fresh("metasnap")
-        rows = self.sql(f"SELECT count(*) FROM iceberg_snapshots({self.t(table)})")
+        rows = self.sql(f"SELECT count(*) FROM iceberg_snapshots({self._name_arg(table)})")
         return f"iceberg_snapshots() reads {rows[0][0]} snapshot(s); pyiceberg sees " + str(
             len(self._snapshots(table))
         )
 
     def metadata_files(self) -> str:
         table = self._fresh("metafiles")
-        rows = self.sql(f"SELECT count(*) FROM iceberg_metadata({self.t(table)})")
+        rows = self.sql(f"SELECT count(*) FROM iceberg_metadata({self._name_arg(table)})")
         return f"iceberg_metadata() reads {rows[0][0]} manifest entr(ies)"
 
     def _stats_table(self, what: str, partitioned: bool = False):

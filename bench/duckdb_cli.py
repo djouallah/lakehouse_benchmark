@@ -159,14 +159,7 @@ class DuckDBCli:
     def sql(self, text: str) -> Result:
         """Run one statement (or several, `;`-separated) to completion; its rows, if any."""
         lines = self._send(_statement(text))
-        # The CLI prints warnings on stdout, before the result: read as a row, they gave
-        # "iceberg_snapshots() reads WARNING: snapshot(s)" (capability run 44687346765).
-        # Printed, not returned as a row.
-        for line in lines:
-            if line.startswith("WARNING:"):
-                print(f"duckdb {line}", flush=True)
-        rows = [line for line in lines if not line.startswith("WARNING:")]
-        return Result([tuple(row) for row in csv.reader(rows)])
+        return Result([tuple(row) for row in csv.reader(lines)])
 
     def extensions(self) -> str:
         """The loaded extensions and their builds, `iceberg=abc123, azure=def456`."""
