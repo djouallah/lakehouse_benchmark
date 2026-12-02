@@ -32,6 +32,7 @@ from harness import (
     BRANCH_DELETE_ID,
     BRANCH_MERGE,
     BROKEN,
+    COUNT_EXPECTED,
     EVOLVE_FIRST,
     EVOLVE_THEN,
     MAX_EXPECTED,
@@ -43,6 +44,10 @@ from harness import (
     MERGE_OK,
     MERGE_ONE,
     MERGE_ONE_KEEP,
+    MOR_DELETED,
+    MOR_PROPERTIES,
+    MOR_SEED,
+    MOR_TABLE,
     NAMESPACE,
     NESTED_TYPES,
     NOOP,
@@ -55,6 +60,10 @@ from harness import (
     SUPPORTED,
     TEMPORAL,
     TRANSFORM_ROWS,
+    TS_DAY,
+    TS_EXPECTED,
+    TS_FROM,
+    TS_TO,
     Broken,
     NoOp,
     Refused,
@@ -71,6 +80,8 @@ from harness import (
     merge_duplicates,
     merge_source,
     merge_without_files,
+    mor_fixture,
+    mor_read_check,
     namespaces_listed,
     orphan_check,
     partition_overwrite_check,
@@ -78,6 +89,7 @@ from harness import (
     promotion_check,
     read_without_files,
     remove_data_files,
+    remove_files_except_day,
     restage_aged,
     rows,
     same_table,
@@ -685,6 +697,44 @@ class SparkCapability:
             self.sql("SET spark.sql.sources.partitionOverwriteMode=static")
         return partition_overwrite_check(self.iceberg(table), "INSERT OVERWRITE")
 
+    def count_from_metadata(self) -> str:
+        table = self._stats_table("count")
+        gone = remove_data_files(self.iceberg(table))
+        return read_without_files(
+            "SELECT count(*)",
+            lambda: self.sql(f"SELECT count(*) FROM {self.t(table)}"),
+            COUNT_EXPECTED,
+            lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
+            gone,
+        )
+
+    def transform_pruning(self) -> str:
+        """day(ts) partitions and no column statistics: only the partition value can prune."""
+        table = self._stats_table("tsprune", "ts")
+        gone = remove_files_except_day(self.iceberg(table))
+        lo, hi = (f"TIMESTAMP_NTZ '{TS_FROM}'", f"TIMESTAMP_NTZ '{TS_TO}'")
+        return read_without_files(
+            f"SELECT sum(v) WHERE ts in day {TS_DAY}",
+            lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)} WHERE ts >= {lo} AND ts < {hi}"),
+            TS_EXPECTED,
+            lambda: self.sql(f"SELECT sum(v) FROM {self.t(table)}"),
+            gone,
+        )
+
+    def read_mor_deletes(self) -> str:
+        """Spark writes the table once (pyiceberg seeds it, a merge-on-read DELETE adds position
+        delete files) and keeps it; every engine then reads it."""
+        cat = self.pyiceberg()
+        if not cat.table_exists((self.ns, MOR_TABLE)):
+            tbl = cat.create_table(
+                (self.ns, MOR_TABLE), schema=iceberg_schema(), properties=MOR_PROPERTIES
+            )
+            tbl.append(rows(MOR_SEED))
+            ids = ", ".join(str(i) for i in MOR_DELETED)
+            self.sql(f"DELETE FROM {self.t(MOR_TABLE)} WHERE id IN ({ids})")
+        table = mor_fixture(cat, self.ns)
+        return mor_read_check(self.sql(f"SELECT id, v FROM {self.t(table)}"), "SELECT id, v")
+
     def max_from_metadata(self) -> str:
         table = self._stats_table("max")
         gone = remove_data_files(self.iceberg(table))
@@ -987,6 +1037,9 @@ PROBES = [
     ("read", "SELECT a table by its catalog name", "select_table"),
     ("read", "WHERE id = 22 with the other data files deleted (file pruning)", "file_pruning"),
     ("read", "max(id) with every data file deleted (min/max from metadata)", "max_from_metadata"),
+    ("read", "count(*) with every data file deleted (count from metadata)", "count_from_metadata"),
+    ("read", "WHERE on ts of a day(ts) table, no column statistics", "transform_pruning"),
+    ("read", "SELECT a table with Spark's position delete files", "read_mor_deletes"),
     ("read", "MERGE, keys in one data file, others deleted", "merge_pruning"),
     ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
     ("read", "MERGE into a date-partitioned table, one day", "merge_partition"),

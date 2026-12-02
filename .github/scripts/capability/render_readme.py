@@ -185,6 +185,15 @@ ROWS = [
     # storage and keeps the metadata. A right answer means the engine never opened them.
     ("File pruning from min/max in the metadata", {e: ["file_pruning"] for e in ENGINES}),
     ("MAX from the metadata, no data file read", {e: ["max_from_metadata"] for e in ENGINES}),
+    (
+        "COUNT(*) from the metadata, no data file read",
+        {e: ["count_from_metadata"] for e in ENGINES},
+    ),
+    # day(ts) partitions, files written with no column statistics: only the partition value can
+    # skip the other days' files, deleted first (harness.remove_files_except_day).
+    ("File pruning through a partition transform", {e: ["transform_pruning"] for e in ENGINES}),
+    # A table whose deletes are merge-on-read position delete files Spark wrote (harness.MOR_TABLE).
+    ("Read another engine's position deletes", {e: ["read_mor_deletes"] for e in ENGINES}),
     # An upsert after the data files its keys cannot match are deleted (harness.MERGE_ONE /
     # MERGE_GAP). The gap case is a daily file merged with a backlog: pruning by the batch's
     # min/max alone reads every file in between and fails.
@@ -353,6 +362,9 @@ GROUPS = {
     "Reads & history": [
         "File pruning from min/max in the metadata",
         "MAX from the metadata, no data file read",
+        "COUNT(*) from the metadata, no data file read",
+        "File pruning through a partition transform",
+        "Read another engine's position deletes",
         "MERGE pruning: keys in one data file",
         "MERGE pruning: keys with a gap",
         "MERGE pruning: partitioned table, one day",

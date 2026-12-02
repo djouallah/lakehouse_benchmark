@@ -26,6 +26,7 @@ from harness import (
     BRANCH_INSERT,
     BRANCH_MERGE,
     BROKEN,
+    COUNT_EXPECTED,
     EVOLVE_FIRST,
     EVOLVE_THEN,
     MAX_EXPECTED,
@@ -48,6 +49,10 @@ from harness import (
     SKIPPED,
     SUPPORTED,
     TEMPORAL,
+    TS_DAY,
+    TS_EXPECTED,
+    TS_FROM,
+    TS_TO,
     Broken,
     NoOp,
     Refused,
@@ -63,6 +68,8 @@ from harness import (
     make_branch,
     merge_duplicates,
     merge_without_files,
+    mor_fixture,
+    mor_read_check,
     namespaces_listed,
     orphan_check,
     partition_overwrite_check,
@@ -71,6 +78,7 @@ from harness import (
     promotion_schema,
     read_without_files,
     remove_data_files,
+    remove_files_except_day,
     rows,
     same_table,
     stage_orphan,
@@ -583,6 +591,47 @@ class PyicebergCapability:
         )
         return partition_overwrite_check(self.iceberg(table), "dynamic_partition_overwrite")
 
+    def count_from_metadata(self) -> str:
+        table = self._stats_table("count")
+        gone = remove_data_files(self.iceberg(table))
+        return read_without_files(
+            "scan().count()",
+            self._read(table, ("scan().count()", lambda t: [(t.scan().count(),)])),
+            COUNT_EXPECTED,
+            self._read(table, ("scan().to_arrow()", lambda t: t.scan().to_arrow().num_rows)),
+            gone,
+        )
+
+    def transform_pruning(self) -> str:
+        import pyarrow.compute as pc
+        from pyiceberg.expressions import And, GreaterThanOrEqual, LessThan
+
+        table = self._stats_table("tsprune", "ts")
+        gone = remove_files_except_day(self.iceberg(table))
+        lo, hi = TS_FROM.replace(" ", "T"), TS_TO.replace(" ", "T")
+        day = And(GreaterThanOrEqual("ts", lo), LessThan("ts", hi))
+        return read_without_files(
+            f"sum(v) of scan(ts in day {TS_DAY})",
+            self._read(
+                table,
+                (
+                    f"scan(row_filter=ts in {TS_DAY})",
+                    lambda t: [(pc.sum(t.scan(row_filter=day).to_arrow()["v"]).as_py(),)],
+                ),
+            ),
+            TS_EXPECTED,
+            self._read(table, ("scan()", lambda t: t.scan().to_arrow().num_rows)),
+            gone,
+        )
+
+    def read_mor_deletes(self) -> str:
+        table = mor_fixture(self.catalog, self.ns)
+        got = self.call(
+            "scan().to_arrow()",
+            lambda: [(r["id"], r["v"]) for r in self.iceberg(table).scan().to_arrow().to_pylist()],
+        )
+        return mor_read_check(got, "scan()")
+
     def max_from_metadata(self) -> str:
         """pyiceberg has no aggregate: max(id) is a scan of the column."""
         import pyarrow.compute as pc
@@ -879,6 +928,9 @@ PROBES = [
     ("read", "load_table by its catalog name, scan", "select_table"),
     ("read", "scan(row_filter=id == 22) with the other data files deleted", "file_pruning"),
     ("read", "max(id) with every data file deleted", "max_from_metadata"),
+    ("read", "scan().count() with every data file deleted", "count_from_metadata"),
+    ("read", "scan(row_filter=ts) on a day(ts) table", "transform_pruning"),
+    ("read", "scan() of a table with Spark's position deletes", "read_mor_deletes"),
     ("read", "MERGE, keys in one data file, others deleted", "merge_pruning"),
     ("read", "MERGE, keys in the first and last files", "merge_pruning_gap"),
     ("read", "MERGE into a date-partitioned table, one day", "merge_partition"),

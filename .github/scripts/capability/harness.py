@@ -705,14 +705,23 @@ MAX_EXPECTED = [(33,)]
 STATS_DAYS = ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]
 
 
-def stats_layout(partitioned: bool = False) -> dict:
-    """create_table's schema (and partition_spec) for the stats table."""
+def stats_layout(partitioned: bool | str = False) -> dict:
+    """create_table's schema (and partition_spec) for the stats table. partitioned=True: identity
+    on a DATE `d`; partitioned="ts": day(ts) on a TIMESTAMP `ts`, the hidden partitioning of an
+    event table."""
     if not partitioned:
         return {"schema": iceberg_schema()}
     from pyiceberg.partitioning import PartitionField, PartitionSpec
     from pyiceberg.schema import Schema
-    from pyiceberg.transforms import IdentityTransform
-    from pyiceberg.types import DateType, NestedField
+    from pyiceberg.transforms import DayTransform, IdentityTransform
+    from pyiceberg.types import DateType, NestedField, TimestampType
+
+    if partitioned == "ts":
+        schema = Schema(
+            *iceberg_schema().fields, NestedField(3, "ts", TimestampType(), required=False)
+        )
+        spec = PartitionSpec(PartitionField(3, 1000, DayTransform(), "ts_day"))
+        return {"schema": schema, "partition_spec": spec}
 
     schema = Schema(*iceberg_schema().fields, NestedField(3, "d", DateType(), required=False))
     spec = PartitionSpec(PartitionField(3, 1000, IdentityTransform(), "d"))
@@ -734,9 +743,29 @@ def day_rows(triples):
     )
 
 
-def write_stats_files(tbl, partitioned: bool = False) -> None:
+def write_stats_files(tbl, partitioned: bool | str = False) -> None:
     """STATS_FILES into an empty table, one append and one data file each; partitioned, file n
-    is all of day STATS_DAYS[n]."""
+    is all of day STATS_DAYS[n]. partitioned="ts": the files carry no column statistics
+    (write.metadata.metrics.default=none), so only the day(ts) partition value can prune them."""
+    if partitioned == "ts":
+        import datetime as dt
+
+        import pyarrow as pa
+
+        with tbl.transaction() as tx:
+            tx.set_properties({"write.metadata.metrics.default": "none"})
+        for day, pairs in zip(STATS_DAYS, STATS_FILES, strict=True):
+            at = dt.datetime.fromisoformat(f"{day}T12:00:00")
+            tbl.append(
+                pa.table(
+                    {
+                        "id": pa.array([i for i, _ in pairs], pa.int64()),
+                        "v": pa.array([v for _, v in pairs], pa.int64()),
+                        "ts": pa.array([at] * len(pairs), pa.timestamp("us")),
+                    }
+                )
+            )
+        return
     for day, pairs in zip(STATS_DAYS, STATS_FILES, strict=True):
         if partitioned:
             tbl.append(day_rows([(i, v, day) for i, v in pairs]))
@@ -904,6 +933,68 @@ def merge_duplicates(tbl, merge, valid) -> str:
         return f"refused, table unchanged: {message}"
     got = [r for r in _table_rows(tbl) if r[0] == 1]
     raise Refused(f"accepted two batch rows for id 1 and wrote {got}, picking one silently")
+
+
+# count(*) from the metadata: every data file deleted, the rows come from the record counts.
+COUNT_EXPECTED = [(12,)]
+
+# Pruning through a partition transform: the "ts" stats table, day(ts), no column statistics.
+# The other days' files are deleted; the engine sums v over 2026-01-03 by `ts` alone.
+TS_DAY = "2026-01-03"
+TS_FROM = "2026-01-03 00:00:00"
+TS_TO = "2026-01-04 00:00:00"
+TS_EXPECTED = [(660,)]  # v of ids 21, 22, 23
+
+
+def remove_files_except_day(tbl, day: str = TS_DAY) -> str:
+    """Delete every data file of the "ts" stats table but day's, picked by its partition value
+    (the files have no column statistics to pick them by)."""
+    import datetime as dt
+
+    want = (dt.date.fromisoformat(day) - dt.date(1970, 1, 1)).days
+    files = [task.file for task in tbl.scan().plan_files()]
+    keep = [f.file_path for f in files if f.partition[0] == want]
+    if len(files) != len(STATS_FILES) or len(keep) != 1:
+        raise Broken(
+            f"expected {len(STATS_FILES)} data files, one of day {day}; "
+            f"found {len(files)} and {len(keep)}"
+        )
+    gone = [f.file_path for f in files if f.file_path not in keep]
+    for path in gone:
+        tbl.io.delete(path)
+    return f"{len(gone)} of {len(files)} data files deleted, column statistics off"
+
+
+# Reading another engine's deletes: a table Spark keeps, whose deletes are merge-on-read position
+# delete files Spark wrote. Every engine must read the rows those files leave.
+MOR_TABLE = "mor_deletes_by_spark"
+MOR_SEED = [(i, i * 10) for i in range(1, 7)]
+MOR_DELETED = (2, 5)
+MOR_EXPECTED = [r for r in MOR_SEED if r[0] not in MOR_DELETED]
+MOR_PROPERTIES = {
+    "format-version": "2",
+    "write.delete.mode": "merge-on-read",
+    "write.update.mode": "merge-on-read",
+    "write.merge.mode": "merge-on-read",
+}
+
+
+def mor_fixture(catalog, ns: str) -> str:
+    """The table with Spark's position deletes; Skip until a Spark run has written them."""
+    if not catalog.table_exists((ns, MOR_TABLE)):
+        raise Skip(f"{MOR_TABLE} is written by the Spark job (its read_mor_deletes probe); not yet")
+    tbl = catalog.load_table((ns, MOR_TABLE))
+    deletes = sum(len(task.delete_files) for task in tbl.scan().plan_files())
+    if not deletes:
+        raise Broken(f"{MOR_TABLE} has no delete files to read")
+    return MOR_TABLE
+
+
+def mor_read_check(rows, how: str) -> str:
+    got = sorted((int(r[0]), int(r[1])) for r in rows)
+    if got != MOR_EXPECTED:
+        raise NoOp(f"{how} reads {got}, expected {MOR_EXPECTED} (ids {MOR_DELETED} deleted)")
+    return f"{how}: {len(got)} rows, ids {MOR_DELETED} deleted by Spark's position delete files"
 
 
 def merge_without_files(tbl, keep_ids, pairs, merge, control, intact) -> str:

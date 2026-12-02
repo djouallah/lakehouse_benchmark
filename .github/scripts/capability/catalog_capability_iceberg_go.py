@@ -26,6 +26,7 @@ from catalog_capability_pyiceberg import SEED, PyicebergCapability, _one_line, _
 from harness import (
     ADD_FILES_ROWS,
     BROKEN,
+    COUNT_EXPECTED,
     EVOLVE_FIRST,
     EVOLVE_THEN,
     MAX_EXPECTED,
@@ -47,6 +48,8 @@ from harness import (
     evolution_check,
     evolve_spec,
     iceberg_schema,
+    mor_fixture,
+    mor_read_check,
     namespaces_listed,
     orphan_check,
     partition_result,
@@ -426,6 +429,26 @@ class IcebergGoCapability(PyicebergCapability):
     def partition_overwrite(self) -> str:
         raise no_call("dynamic partition overwrite")
 
+    def count_from_metadata(self) -> str:
+        """iceberg-go has no aggregate: count(*) is a scan of the rows."""
+        table = self._stats_table("count")
+        gone = remove_data_files(self.iceberg(table))
+        return read_without_files(
+            "count of Scan(id)",
+            lambda: [(len(self.go_scan(table, "count of Scan(id)", columns=["id"])),)],
+            COUNT_EXPECTED,
+            lambda: self.go_scan(table, "Scan() of every row", columns=["v"]),
+            gone,
+        )
+
+    def transform_pruning(self) -> str:
+        raise Skip("the iceberg-go bridge passes only an id filter to a scan")
+
+    def read_mor_deletes(self) -> str:
+        table = mor_fixture(self.catalog, self.ns)
+        got = self.go_scan(table, "Scan(id, v)", columns=["id", "v"])
+        return mor_read_check(got, "Scan(id, v)")
+
     def max_from_metadata(self) -> str:
         """iceberg-go has no aggregate: max(id) is a scan of the column."""
         table = self._stats_table("max")
@@ -641,6 +664,9 @@ PROBES = [
     ("read", "LoadTable by its catalog name, Scan", "select_table"),
     ("read", "Scan(WithRowFilter(id == 22)) with the other data files deleted", "file_pruning"),
     ("read", "max(id) with every data file deleted", "max_from_metadata"),
+    ("read", "count of Scan() with every data file deleted", "count_from_metadata"),
+    ("read", "Scan with a ts filter on a day(ts) table", "transform_pruning"),
+    ("read", "Scan of a table with Spark's position deletes", "read_mor_deletes"),
     ("read", "upsert, keys in one data file (merge pruning)", "merge_pruning"),
     ("read", "upsert, keys in the first and last data files", "merge_pruning_gap"),
     ("read", "upsert into a date-partitioned table, one day", "merge_partition"),
