@@ -259,7 +259,7 @@
    "group": "maintenance",
    "question": "CALL system.remove_orphan_files",
    "outcome": "no",
-   "detail": "SQLInterfaceError: SQLInterfaceError: unknown procedure 'lake.system.remove_orphan_files' in CALL; supported: add_files, expire_snapshots, rewrite_data_files, rewrite_manifests In the SQL statement: CALL lake.system.remove_orphan_files(table => '_bench_capability.pl_46580141751_1_orphans', older_th..."
+   "detail": "SQLInterfaceError: SQLInterfaceError: unknown procedure 'lake.system.remove_orphan_files' in CALL; supported: add_files, expire_snapshots, rewrite_data_files, rewrite_manifests In the SQL statement: CALL lake.system.remove_orphan_files(table => '_bench_capability.pl_46795749608_1_orphans', older_th..."
   },
   {
    "key": "namespace_create",
@@ -329,7 +329,7 @@
    "group": "write",
    "question": "CREATE OR REPLACE TABLE ... AS",
    "outcome": "no",
-   "detail": "SQLInterfaceError: SQLInterfaceError: `CREATE OR REPLACE TABLE` is not supported for catalog tables In the SQL statement: CREATE OR REPLACE TABLE lake._bench_capability.pl_46550871989_1_replace AS SELECT * FROM (VALUES (7,..."
+   "detail": "CommitFailedException: CommitFailedException: CommitFailedException: One or more requirements failed. The client may retry."
   },
   {
    "key": "merge_pruning",
@@ -379,30 +379,9 @@
    "question": "INSERT OVERWRITE of one day, partitioned table",
    "outcome": "no-op",
    "detail": "INSERT OVERWRITE TABLE replaced the whole table, not only day 2026-01-03: 2 rows left"
-  },
-  {
-   "key": "branch_insert",
-   "group": "refs",
-   "question": "INSERT INTO a branch",
-   "outcome": "supported",
-   "detail": "INSERT INTO the branch: the branch has the change, main is unchanged"
-  },
-  {
-   "key": "branch_delete",
-   "group": "refs",
-   "question": "DELETE on a branch",
-   "outcome": "supported",
-   "detail": "DELETE on the branch: the branch has the change, main is unchanged"
-  },
-  {
-   "key": "branch_merge",
-   "group": "refs",
-   "question": "MERGE into a branch",
-   "outcome": "supported",
-   "detail": "MERGE into the branch: the branch has the change, main is unchanged"
   }
  ],
- "run": "46791245802",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46791245802",
+ "run": "46795749608",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46795749608",
  "date": "2026-12-02"
 }
