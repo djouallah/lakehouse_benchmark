@@ -167,6 +167,8 @@ jobs:
       contents: write
     env:
       PYTHONPATH: ${{ github.workspace }}
+      # merge_readings.py folds in only the probes this run asked.
+      CAPABILITY_PROBES: ${{ inputs.probes }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -182,7 +184,7 @@ jobs:
       - name: Write the site's grid
         run: |
           mkdir -p results/delta
-          cp parts/results/delta/*.json results/delta/ 2>/dev/null || true
+          python .github/scripts/capability/merge_readings.py parts/results/delta results/delta
           python .github/scripts/capability/render_delta.py
           python .github/scripts/capability_publish.py docs/data/delta.json
 
@@ -203,7 +205,7 @@ jobs:
             git fetch origin main
             git reset --hard FETCH_HEAD
             mkdir -p results/delta
-            cp parts/results/delta/*.json results/delta/ 2>/dev/null || true
+            python .github/scripts/capability/merge_readings.py parts/results/delta results/delta
             python .github/scripts/capability/render_delta.py
             python .github/scripts/capability_publish.py docs/data/delta.json
           done
