@@ -347,14 +347,14 @@ func removeOrphans(ctx context.Context, tbl *table.Table) (*orphanResult, error)
 	location := tbl.Location()
 	var mu sync.Mutex
 	kept := map[string]bool{}
-	guard := func(_ context.Context, path string) error {
+	guard := func(ctx context.Context, path string) error {
 		if keepOrphan(location, path) {
 			mu.Lock()
 			kept[path] = true
 			mu.Unlock()
 			return nil
 		}
-		return fs.Remove(path)
+		return fs.Remove(ctx, path)
 	}
 	res, err := maintenance.DeleteOrphanFiles(ctx, tbl,
 		maintenance.WithCleanupFilesOlderThan(days(orphanDays)),
