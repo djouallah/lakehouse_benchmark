@@ -20,7 +20,7 @@ jobs:
           python-version: "3.12"
       - run: |
           base=https://github.com/djouallah/lakehouse_benchmark/releases/download/polars-main-65322c27fe
-          pip install "pyiceberg[pyarrow,sql-sqlite]>=0.12.0" "duckdb==2.0.1" \
+          pip install "pyiceberg[pyarrow,sql-sqlite,pyiceberg-core]>=0.12.0" "duckdb==2.0.1" \
             "polars[iceberg] @ $base/polars-2.2.0-py3-none-any.whl" \
             "polars-runtime-32 @ $base/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
       - run: python .github/scripts/tmp/transform_pruning_repro.py
