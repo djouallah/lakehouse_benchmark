@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import os
 import sys
+from datetime import UTC, datetime
 
 from harness import (
     ADD_FILES_ROWS,
@@ -64,6 +65,8 @@ from harness import (
     Refused,
     Report,
     Skip,
+    aged_cutoff,
+    aged_orphan,
     any_wanted,
     asked,
     branch_check,
@@ -85,9 +88,9 @@ from harness import (
     read_without_files,
     remove_data_files,
     remove_files_except_day,
+    restage_aged,
     rows,
     same_table,
-    stage_orphan,
     stage_parquet,
     stats_layout,
     tables_listed,
@@ -713,14 +716,20 @@ class PolarsCapability:
         return f"history {before} -> {after} snapshot(s)"
 
     def remove_orphan_files(self) -> str:
-        """Delete a file no snapshot references (harness.stage_orphan); the rows stay."""
-        table = self._fresh("orphans")
-        path = stage_orphan(self.iceberg(table))
-        self.sql(
-            f"CALL {CATALOG}.system.remove_orphan_files(table => '{self.ns}.{table}', "
-            f"older_than => TIMESTAMP '{utc_now()}')"
-        )
-        return self._expect(table, SEED, orphan_check(self.iceberg(table), path))
+        """Delete a file no snapshot references; the rows stay. The procedure refuses an
+        `older_than` under 24 hours, as Iceberg Java's does, so the file is one an earlier run
+        staged (harness.aged_orphan)."""
+        table, path, age = aged_orphan(self.catalog, self.ns, "polars", SEED)
+        cutoff = aged_cutoff(datetime.now(UTC).replace(tzinfo=None), age)
+        try:
+            self.sql(
+                f"CALL {CATALOG}.system.remove_orphan_files(table => '{self.ns}.{table}', "
+                f"older_than => TIMESTAMP '{cutoff}')"
+            )
+            gone = orphan_check(self.iceberg(table), path)
+            return self._expect(table, SEED, f"{gone} ({age / 3600:.0f} h old)")
+        finally:
+            restage_aged(self.catalog, self.ns, table)
 
     def rewrite_manifests(self) -> str:
         table = self._fresh("manifests")
