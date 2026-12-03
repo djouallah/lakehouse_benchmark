@@ -1,13 +1,13 @@
 {
  "engine": "polars",
- "version": "main 9f5b16e7f5",
+ "version": "main 65322c27fe",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "Polars attaches the REST catalog with register_catalog",
    "outcome": "supported",
-   "detail": "polars main 9f5b16e7f5; the REST catalog attached as `lake`"
+   "detail": "polars main 65322c27fe; the REST catalog attached as `lake`"
   },
   {
    "key": "create_table",
@@ -400,9 +400,30 @@
    "question": "MERGE into a branch",
    "outcome": "supported",
    "detail": "MERGE into the branch: the branch has the change, main is unchanged"
+  },
+  {
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count(*) with every data file deleted (count from metadata)",
+   "outcome": "supported",
+   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "WHERE on ts of a day(ts) table, no column statistics",
+   "outcome": "no",
+   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 fails with 3 of 4 data files deleted, column statistics off, so it opens them: FileNotFoundError: FileNotFoundError: object-store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/pl_47000282380_1_tsprune/data/ts_day=2026-01-04/00000-0-de7e1bf6-d12f-4f4b-b8c0-764121cec268.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/pl_47000282380_1_tsprune/data/ts_day=2026-01-04/00000-0-de7e1bf6-d12f-4f4b-b8c0-764121cec268.parquet in 352.628937ms - Server returned non-2xx status code: 404 Not Found: \ufeff<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist. \u2026"
+  },
+  {
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "SELECT a table with Spark's position delete files",
+   "outcome": "supported",
+   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
   }
  ],
- "run": "46798147774",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46798147774",
- "date": "2026-12-02"
+ "run": "47000282380",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47000282380",
+ "date": "2026-12-03"
 }

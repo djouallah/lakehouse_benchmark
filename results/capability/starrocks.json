@@ -407,9 +407,30 @@
    "question": "MERGE into a branch",
    "outcome": "no",
    "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
+  },
+  {
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count(*) with every data file deleted (count from metadata)",
+   "outcome": "supported",
+   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "WHERE on ts of a day(ts) table, no column statistics",
+   "outcome": "supported",
+   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 returns [(660,)] with 3 of 4 data files deleted, column statistics off; a full scan fails, as it should"
+  },
+  {
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "SELECT a table with Spark's position delete files",
+   "outcome": "supported",
+   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
   }
  ],
- "run": "46993061577",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46993061577",
- "date": "2026-12-02"
+ "run": "47000282380",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47000282380",
+ "date": "2026-12-03"
 }

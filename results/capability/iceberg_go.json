@@ -400,9 +400,30 @@
    "question": "upsert into a branch",
    "outcome": "no",
    "detail": "iceberg-go has no a write to a branch call (its table API: Append, Overwrite, Delete)"
+  },
+  {
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count of Scan() with every data file deleted",
+   "outcome": "no",
+   "detail": "count of Scan(id) fails with 4 of 4 data files deleted, so it opens them: open abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/ig_47000282380_1_count/data/00000-0-bbf8e7d6-9952-4ed1-8147-877e5223e044.parquet: file does not exist"
+  },
+  {
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "Scan with a ts filter on a day(ts) table",
+   "outcome": "skipped",
+   "detail": "the iceberg-go bridge passes only an id filter to a scan"
+  },
+  {
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "Scan of a table with Spark's position deletes",
+   "outcome": "supported",
+   "detail": "Scan(id, v): 4 rows, ids (2, 5) deleted by Spark's position delete files"
   }
  ],
- "run": "46791245802",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46791245802",
- "date": "2026-12-02"
+ "run": "47000282380",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47000282380",
+ "date": "2026-12-03"
 }

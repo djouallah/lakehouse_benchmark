@@ -7,7 +7,7 @@
    "group": "session",
    "question": "DuckDB attaches the REST catalog",
    "outcome": "supported",
-   "detail": "DuckDB v2.0.1 (azure bf93a0af8f, httpfs f71cfdb4bf, iceberg 1909aa5826); 46 namespace(s), _bench_capability listed"
+   "detail": "DuckDB v2.0.1 (azure bf93a0af8f, httpfs f71cfdb4bf, iceberg d568c45a17); 46 namespace(s), _bench_capability listed"
   },
   {
    "key": "namespace_existing",
@@ -442,9 +442,30 @@
    "question": "MERGE into a branch",
    "outcome": "no",
    "detail": "HTTP Error: GET request to endpoint 'https://onelake.table.fabric.microsoft.com/iceberg/v1/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/namespaces/_bench_capability%1Fdk_46791245802_1_brmrg' returned an error response (HTTP 400). BadRequestException: Malformed request"
+  },
+  {
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count(*) with every data file deleted (count from metadata)",
+   "outcome": "supported",
+   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "WHERE on ts of a day(ts) table, no column statistics",
+   "outcome": "no",
+   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 fails with 3 of 4 data files deleted, column statistics off, so it opens them: IO Error: AzureBlobStorageFileSystem Read to 'abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/dk_47000282380_1_tsprune/data/ts_day=2026-01-04/00000-0-a4c30144-3102-4107-89c2-fce979a70ec6.parquet' failed with BlobNotFound Reason Phrase: The specified blob does not exist."
+  },
+  {
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "SELECT a table with Spark's position delete files",
+   "outcome": "supported",
+   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
   }
  ],
- "run": "46814170257",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46814170257",
- "date": "2026-12-02"
+ "run": "47000282380",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47000282380",
+ "date": "2026-12-03"
 }
