@@ -65,11 +65,12 @@ def main() -> None:
     cat = SqlCatalog("lake", uri=f"sqlite:///{WH}/cat.db", warehouse=f"file://{WH}")
     cat.create_namespace("db")
     con = duckdb.connect()
-    con.sql("FORCE INSTALL iceberg FROM core_nightly; LOAD iceberg")
+    con.execute("FORCE INSTALL iceberg FROM core_nightly")
+    con.execute("LOAD iceberg")
     print(
         "duckdb",
         duckdb.__version__,
-        con.sql(
+        con.execute(
             "SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'iceberg'"
         ).fetchone()[0],
         "| polars",
@@ -82,7 +83,7 @@ def main() -> None:
         print(f"day(ts) table, column statistics {state}, 3 of 4 day files deleted (sum(v) = 660):")
         ask(
             "DuckDB iceberg_scan WHERE ts in 2026-01-03",
-            lambda tbl=tbl: con.sql(
+            lambda tbl=tbl: con.execute(
                 f"SELECT sum(v) FROM iceberg_scan('{tbl.metadata_location}') "
                 "WHERE ts >= TIMESTAMP '2026-01-03' AND ts < TIMESTAMP '2026-01-04'"
             ).fetchone()[0],
