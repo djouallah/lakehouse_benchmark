@@ -449,9 +449,30 @@
    "question": "MERGE into a branch",
    "outcome": "supported",
    "detail": "MERGE into the branch: the branch has the change, main is unchanged"
+  },
+  {
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count(*) with every data file deleted (count from metadata)",
+   "outcome": "supported",
+   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "WHERE on ts of a day(ts) table, no column statistics",
+   "outcome": "supported",
+   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 returns [(660,)] with 3 of 4 data files deleted, column statistics off; a full scan fails, as it should"
+  },
+  {
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "SELECT a table with Spark's position delete files",
+   "outcome": "supported",
+   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
   }
  ],
- "run": "46992985803",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46992985803",
- "date": "2026-12-02"
+ "run": "46998174715",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/46998174715",
+ "date": "2026-12-03"
 }
