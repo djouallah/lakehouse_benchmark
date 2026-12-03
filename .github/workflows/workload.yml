@@ -27,8 +27,8 @@ on:
     # 100 failed the same way (46370095182), 6 GiB failed alike (46378593127), 12 GiB killed the runner (46380272367).
     # Failing 2026-11-29..12-01 at any batch (46383280229 at 50, 46434787941 at 25): a batch mixing a
     # newly landed file with backlog files spanned the table's whole key range, so delta-rs' merge
-    # skipped no file and hashed the whole table. A batch never mixes them now (polars_pending_files);
-    # passing since 46445615412.
+    # skipped no file and hashed the whole table. dbt-polars 0.6.1 (#76) puts the batch's `file` values
+    # (up to 100) in the merge predicate, so delta-rs reads only those files: keep the batch at <= 100.
     - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:
