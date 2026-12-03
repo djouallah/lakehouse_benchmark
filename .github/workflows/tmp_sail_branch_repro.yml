@@ -1,0 +1,31 @@
+name: temporary sail branch repro
+
+# TEMPORARY: Sail main writing to an Iceberg branch, on a local REST catalog
+# (apache/iceberg-rest-fixture). No OneLake. Deleted once the issue is filed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: REST catalog
+        run: |
+          mkdir -p /tmp/warehouse
+          docker run -d --name rest -p 8181:8181 -v /tmp/warehouse:/tmp/warehouse \
+            -e CATALOG_WAREHOUSE=/tmp/warehouse -e CATALOG_IO__IMPL=org.apache.iceberg.hadoop.HadoopFileIO \
+            apache/iceberg-rest-fixture
+          for i in $(seq 1 60); do curl -sf localhost:8181/v1/config && break; sleep 2; done
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install "pyiceberg[pyarrow]>=0.12.0" pyspark-client==4.2.0 \
+            "pysail @ https://github.com/djouallah/lakehouse_benchmark/releases/download/sail-main-87cfc94955/pysail-0.7.3%2Bmain87cfc94955-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+      - run: python .github/scripts/tmp/sail_branch_write_repro.py
