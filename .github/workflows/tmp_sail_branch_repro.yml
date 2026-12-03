@@ -18,7 +18,7 @@ jobs:
       - name: REST catalog
         run: |
           mkdir -p /tmp/warehouse && chmod 777 /tmp/warehouse
-          docker run -d --name rest --user "$(id -u):$(id -g)" -p 8181:8181 -v /tmp/warehouse:/tmp/warehouse \
+          docker run -d --name rest -p 8181:8181 -v /tmp/warehouse:/tmp/warehouse \
             -e CATALOG_WAREHOUSE=/tmp/warehouse -e CATALOG_IO__IMPL=org.apache.iceberg.hadoop.HadoopFileIO \
             apache/iceberg-rest-fixture
           for i in $(seq 1 60); do curl -sf localhost:8181/v1/config && break; sleep 2; done

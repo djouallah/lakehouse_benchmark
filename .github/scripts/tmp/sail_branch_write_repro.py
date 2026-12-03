@@ -21,6 +21,8 @@ def main() -> None:
     cat.create_namespace("ns")
     schema = Schema(NestedField(1, "id", LongType()), NestedField(2, "v", LongType()))
     t = cat.create_table("ns.t", schema=schema)
+    # The fixture writes as its own user; open the table folder to this host's writers.
+    os.system("sudo chmod -R a+rwX /tmp/warehouse")
     t.append(
         pa.table({"id": pa.array([1, 2, 3], pa.int64()), "v": pa.array([10, 20, 30], pa.int64())})
     )
