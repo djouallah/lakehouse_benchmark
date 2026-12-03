@@ -321,6 +321,7 @@ GROUPS = {
     "Writes": [
         "CREATE TABLE AS SELECT",
         "DELETE",
+        "Read another engine's position deletes",
         "UPDATE",
         "MERGE with two actions (UPDATE + INSERT)",
         "INSERT OVERWRITE, whole table",
@@ -364,7 +365,6 @@ GROUPS = {
         "MAX from the metadata, no data file read",
         "COUNT(*) from the metadata, no data file read",
         "File pruning through a partition transform",
-        "Read another engine's position deletes",
         "MERGE pruning: keys in one data file",
         "MERGE pruning: keys with a gap",
         "MERGE pruning: partitioned table, one day",
