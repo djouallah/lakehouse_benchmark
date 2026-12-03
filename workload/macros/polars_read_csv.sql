@@ -46,32 +46,12 @@
 {#-- The unprocessed files of one source_type, as base names, NEWEST FIRST and capped at
      process_limit: the DuckDB pre-hooks' query, run at parse time. `none` outside
      run/build/retry, which the caller treats as "there is work" (no filter), the same safe
-     default as every engine's guard.
-
-     On polars_delta a batch never MIXES files newer than the table with older ones: when
-     any pending file is newer than the table's newest, the batch is only those. delta-rs'
-     merge skips target files by the batch's key min/max; a mixed batch (a daily file that
-     landed during a backlog, plus backlog files) spans the whole table, skips no file, and the
-     whole table goes into the merge's hash join, which cannot spill (46296733869 to
-     46434787941, at any batch size or pool). --#}
+     default as every engine's guard. --#}
 {% macro polars_pending_files(source_type) %}
-  {%- set newest = none -%}
-  {%- if execute and flags.WHICH in ('run', 'build', 'retry') and target.name == 'polars_delta' and is_incremental() -%}
-    {%- set top = run_query('SELECT MAX(file) FROM ' ~ this).rows -%}
-    {%- set top = top[0][0] if top else none -%}
-    {%- if top is not none -%}
-      {%- set newer -%}
-        SELECT 1 FROM {{ source('landing', 'csv_raw_archive_log') }}
-        WHERE source_type = '{{ source_type }}' AND csv_filename > '{{ top }}' LIMIT 1
-      {%- endset -%}
-      {%- if run_query(newer).rows | length > 0 -%}{%- set newest = top -%}{%- endif -%}
-    {%- endif -%}
-  {%- endif -%}
   {%- set q -%}
     SELECT DISTINCT archive_path FROM {{ source('landing', 'csv_raw_archive_log') }}
     WHERE source_type = '{{ source_type }}'
     {%- if is_incremental() %} AND csv_filename NOT IN (SELECT DISTINCT file FROM {{ this }}){% endif %}
-    {%- if newest is not none %} AND csv_filename > '{{ newest }}'{% endif %}
     ORDER BY archive_path DESC LIMIT {{ env_var('process_limit', '1000') }}
   {%- endset -%}
   {%- if execute and flags.WHICH in ('run', 'build', 'retry') -%}

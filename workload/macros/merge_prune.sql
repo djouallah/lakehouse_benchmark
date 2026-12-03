@@ -15,9 +15,8 @@
 
      Wired into each adapter's merge (below). Polars is not here: dbt-polars refuses
      incremental_predicates on Iceberg, and its Iceberg merge already prunes data files on the
-     key values (one In() per key column) before it reads them. Its Delta merge does not: delta-rs
-     skips target files only by the batch's key min/max (datamindedbe/dbt-polars#76), hence
-     polars_pending_files() never mixes files newer and older than the table on polars_delta.
+     key values (one In() per key column) before it reads them; its Delta merge adds the same
+     `IN (...)` per key column with up to 100 values from 0.6.1 (datamindedbe/dbt-polars#76).
 
      AN EMPTY BATCH SKIPS THE MERGE. With no batch rows there are no values to bound the target,
      and the MERGE ran with no prune predicate at all: a join against the whole table to add
