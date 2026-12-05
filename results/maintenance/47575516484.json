@@ -1,0 +1,3268 @@
+{
+  "run_id": "47575516484",
+  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47575516484",
+  "started": "2026-12-05T23:18:01Z",
+  "finished": "2026-12-05T23:31:06Z",
+  "settings": {
+    "target_mb": 128,
+    "expire_days": 1.0,
+    "orphan_days": 3.0
+  },
+  "versions": {
+    "duckdb": {
+      "dbt-core": "1.12.8",
+      "dbt-duckdb": "1.11.1",
+      "duckdb": "2.0.1"
+    },
+    "gluten": {
+      "dbt-core": "1.12.8",
+      "dbt-spark": "1.11.1",
+      "pyspark": "4.1.1",
+      "spark": "4.1.1 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)"
+    },
+    "polars": {
+      "dbt-core": "1.12.8",
+      "dbt-polars": "0.6.1",
+      "dbt-polars-catalog-azure": "0.6.1",
+      "polars": "2.2.0",
+      "pyiceberg": "0.12.0"
+    },
+    "sail": {
+      "dbt-core": "1.12.8",
+      "dbt-spark": "1.11.1",
+      "pysail": "0.7.3+main87cfc94955",
+      "pyspark-client": "4.2.0"
+    },
+    "trino": {
+      "dbt-core": "1.12.8",
+      "dbt-trino": "1.12.0",
+      "trino": "0.340.0",
+      "trino-server": "484 (trinodb/trino:484)"
+    }
+  },
+  "how": {
+    "duckdb": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)",
+    "gluten": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)",
+    "polars": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)",
+    "sail": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)",
+    "trino": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)"
+  },
+  "tables": [
+    {
+      "engine": "duckdb",
+      "table": "dbt_duckdb_landing.fct_price",
+      "before": {
+        "snapshots": 2,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 729619389,
+        "rows": 4831685
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 1,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 729619389,
+        "rows": 4831685
+      },
+      "error": {
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+      },
+      "seconds": 23.393
+    },
+    {
+      "engine": "duckdb",
+      "table": "dbt_duckdb_landing.fct_price_today",
+      "before": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 569134,
+        "rows": 7770
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 569134,
+        "rows": 7770
+      },
+      "error": {
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+      },
+      "seconds": 12.285
+    },
+    {
+      "engine": "duckdb",
+      "table": "dbt_duckdb_landing.fct_scada",
+      "before": {
+        "snapshots": 1,
+        "data_files": 16,
+        "delete_files": 0,
+        "bytes": 8943522258,
+        "rows": 393377905
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 16,
+        "delete_files": 0,
+        "bytes": 8943522258,
+        "rows": 393377905
+      },
+      "error": {
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+      },
+      "seconds": 13.276
+    },
+    {
+      "engine": "duckdb",
+      "table": "dbt_duckdb_landing.fct_scada_today",
+      "before": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 2783958,
+        "rows": 466207
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 2783958,
+        "rows": 466207
+      },
+      "error": {
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+      },
+      "seconds": 10.906
+    },
+    {
+      "engine": "duckdb",
+      "table": "dbt_duckdb_mart.dim_duid",
+      "before": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 19317,
+        "rows": 691
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 19317,
+        "rows": 691
+      },
+      "error": {
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+      },
+      "seconds": 10.137
+    },
+    {
+      "engine": "duckdb",
+      "table": "dbt_duckdb_mart.fct_summary",
+      "before": {
+        "snapshots": 1,
+        "data_files": 6,
+        "delete_files": 4,
+        "bytes": 2099437131,
+        "rows": 153035853
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 6,
+        "delete_files": 4,
+        "bytes": 2099437131,
+        "rows": 153035853
+      },
+      "error": {
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+      },
+      "seconds": 10.71
+    },
+    {
+      "engine": "gluten",
+      "table": "dbt_gluten_landing.fct_price",
+      "before": {
+        "snapshots": 2,
+        "data_files": 5,
+        "delete_files": 0,
+        "bytes": 571951290,
+        "rows": 4833125
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 5,
+        "delete_files": 0,
+        "bytes": 571951290,
+        "rows": 4833125
+      },
+      "seconds": 34.944
+    },
+    {
+      "engine": "gluten",
+      "table": "dbt_gluten_landing.fct_price_today",
+      "before": {
+        "snapshots": 2,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 625518,
+        "rows": 8160
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 625518,
+        "rows": 8160
+      },
+      "seconds": 24.366
+    },
+    {
+      "engine": "gluten",
+      "table": "dbt_gluten_landing.fct_scada",
+      "before": {
+        "snapshots": 2,
+        "data_files": 56,
+        "delete_files": 0,
+        "bytes": 7550907582,
+        "rows": 393545809
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 56,
+        "delete_files": 0,
+        "bytes": 7550907582,
+        "rows": 393545809
+      },
+      "seconds": 21.164
+    },
+    {
+      "engine": "gluten",
+      "table": "dbt_gluten_landing.fct_scada_today",
+      "before": {
+        "snapshots": 2,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 3930541,
+        "rows": 489778
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 3930541,
+        "rows": 489778
+      },
+      "seconds": 23.583
+    },
+    {
+      "engine": "gluten",
+      "table": "dbt_gluten_mart.dim_duid",
+      "before": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 22466,
+        "rows": 691
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 22466,
+        "rows": 691
+      },
+      "seconds": 13.892
+    },
+    {
+      "engine": "gluten",
+      "table": "dbt_gluten_mart.fct_summary",
+      "before": {
+        "snapshots": 2,
+        "data_files": 13,
+        "delete_files": 0,
+        "bytes": 1773317867,
+        "rows": 152747069
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 13,
+        "delete_files": 0,
+        "bytes": 1773317867,
+        "rows": 152747069
+      },
+      "seconds": 20.29
+    },
+    {
+      "engine": "polars",
+      "table": "dbt_polars_landing.fct_price",
+      "before": {
+        "snapshots": 3,
+        "data_files": 7,
+        "delete_files": 0,
+        "bytes": 511943904,
+        "rows": 4833125
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 3,
+        "data_files": 7,
+        "delete_files": 0,
+        "bytes": 511943904,
+        "rows": 4833125
+      },
+      "error": {
+        "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_landing.fct_price', options => map('targ...",
+        "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_landing.fct_price', older_than => TIMESTAM...",
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_landing.fct_price', older_than => TIMES..."
+      },
+      "seconds": 10.688
+    },
+    {
+      "engine": "polars",
+      "table": "dbt_polars_landing.fct_price_today",
+      "before": {
+        "snapshots": 4,
+        "data_files": 4,
+        "delete_files": 0,
+        "bytes": 637256,
+        "rows": 8160
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 4,
+        "data_files": 4,
+        "delete_files": 0,
+        "bytes": 637256,
+        "rows": 8160
+      },
+      "error": {
+        "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_landing.fct_price_today', options => map...",
+        "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_landing.fct_price_today', older_than => TI...",
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_landing.fct_price_today', older_than =>..."
+      },
+      "seconds": 4.917
+    },
+    {
+      "engine": "polars",
+      "table": "dbt_polars_landing.fct_scada",
+      "before": {
+        "snapshots": 3,
+        "data_files": 25,
+        "delete_files": 0,
+        "bytes": 2671118137,
+        "rows": 393545809
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 3,
+        "data_files": 25,
+        "delete_files": 0,
+        "bytes": 2671118137,
+        "rows": 393545809
+      },
+      "error": {
+        "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_landing.fct_scada', options => map('targ...",
+        "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_landing.fct_scada', older_than => TIMESTAM...",
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_landing.fct_scada', older_than => TIMES..."
+      },
+      "seconds": 5.859
+    },
+    {
+      "engine": "polars",
+      "table": "dbt_polars_landing.fct_scada_today",
+      "before": {
+        "snapshots": 4,
+        "data_files": 4,
+        "delete_files": 0,
+        "bytes": 2483084,
+        "rows": 489778
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 4,
+        "data_files": 4,
+        "delete_files": 0,
+        "bytes": 2483084,
+        "rows": 489778
+      },
+      "error": {
+        "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_landing.fct_scada_today', options => map...",
+        "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_landing.fct_scada_today', older_than => TI...",
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_landing.fct_scada_today', older_than =>..."
+      },
+      "seconds": 3.436
+    },
+    {
+      "engine": "polars",
+      "table": "dbt_polars_mart.dim_duid",
+      "before": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 23372,
+        "rows": 691
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 23372,
+        "rows": 691
+      },
+      "error": {
+        "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_mart.dim_duid', options => map('target-f...",
+        "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_mart.dim_duid', older_than => TIMESTAMP '2...",
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_mart.dim_duid', older_than => TIMESTAMP..."
+      },
+      "seconds": 4.143
+    },
+    {
+      "engine": "polars",
+      "table": "dbt_polars_mart.fct_summary",
+      "before": {
+        "snapshots": 4,
+        "data_files": 17,
+        "delete_files": 0,
+        "bytes": 1165398860,
+        "rows": 152747069
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 4,
+        "data_files": 17,
+        "delete_files": 0,
+        "bytes": 1165398860,
+        "rows": 152747069
+      },
+      "error": {
+        "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_mart.fct_summary', options => map('targe...",
+        "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_mart.fct_summary', older_than => TIMESTAMP...",
+        "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_mart.fct_summary', older_than => TIMEST..."
+      },
+      "seconds": 2.982
+    },
+    {
+      "engine": "sail",
+      "table": "dbt_sail_landing.fct_price",
+      "before": {
+        "snapshots": 1,
+        "data_files": 9,
+        "delete_files": 0,
+        "bytes": 543547913,
+        "rows": 4833125
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 9,
+        "delete_files": 0,
+        "bytes": 543547913,
+        "rows": 4833125
+      },
+      "seconds": 11.65
+    },
+    {
+      "engine": "sail",
+      "table": "dbt_sail_landing.fct_price_today",
+      "before": {
+        "snapshots": 1,
+        "data_files": 3,
+        "delete_files": 0,
+        "bytes": 674202,
+        "rows": 8160
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 3,
+        "delete_files": 0,
+        "bytes": 674202,
+        "rows": 8160
+      },
+      "seconds": 4.849
+    },
+    {
+      "engine": "sail",
+      "table": "dbt_sail_landing.fct_scada",
+      "before": {
+        "snapshots": 2,
+        "data_files": 29,
+        "delete_files": 0,
+        "bytes": 3616324375,
+        "rows": 393545809
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 29,
+        "delete_files": 0,
+        "bytes": 3616324375,
+        "rows": 393545809
+      },
+      "seconds": 7.686
+    },
+    {
+      "engine": "sail",
+      "table": "dbt_sail_landing.fct_scada_today",
+      "before": {
+        "snapshots": 2,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 2903177,
+        "rows": 489778
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 1,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 2903177,
+        "rows": 489778
+      },
+      "seconds": 6.15
+    },
+    {
+      "engine": "sail",
+      "table": "dbt_sail_mart.dim_duid",
+      "before": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 23382,
+        "rows": 691
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 23382,
+        "rows": 691
+      },
+      "seconds": 5.915
+    },
+    {
+      "engine": "sail",
+      "table": "dbt_sail_mart.fct_summary",
+      "before": {
+        "snapshots": 3,
+        "data_files": 8,
+        "delete_files": 0,
+        "bytes": 1031320839,
+        "rows": 152747069
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 1,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 8,
+        "delete_files": 0,
+        "bytes": 1031320839,
+        "rows": 152747069
+      },
+      "seconds": 4.347
+    },
+    {
+      "engine": "trino",
+      "table": "dbt_trino_landing.fct_price",
+      "before": {
+        "snapshots": 2,
+        "data_files": 3,
+        "delete_files": 0,
+        "bytes": 528227346,
+        "rows": 4833125
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 3,
+        "delete_files": 0,
+        "bytes": 528227346,
+        "rows": 4833125
+      },
+      "seconds": 35.873
+    },
+    {
+      "engine": "trino",
+      "table": "dbt_trino_landing.fct_price_today",
+      "before": {
+        "snapshots": 3,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 570081,
+        "rows": 8160
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 1,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 570081,
+        "rows": 8160
+      },
+      "seconds": 16.057
+    },
+    {
+      "engine": "trino",
+      "table": "dbt_trino_landing.fct_scada",
+      "before": {
+        "snapshots": 2,
+        "data_files": 32,
+        "delete_files": 0,
+        "bytes": 6341136123,
+        "rows": 393545809
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 32,
+        "delete_files": 0,
+        "bytes": 6341136123,
+        "rows": 393545809
+      },
+      "seconds": 19.041
+    },
+    {
+      "engine": "trino",
+      "table": "dbt_trino_landing.fct_scada_today",
+      "before": {
+        "snapshots": 3,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 2695631,
+        "rows": 489778
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 1,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 2695631,
+        "rows": 489778
+      },
+      "seconds": 15.897
+    },
+    {
+      "engine": "trino",
+      "table": "dbt_trino_mart.dim_duid",
+      "before": {
+        "snapshots": 1,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 17866,
+        "rows": 691
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 0,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 1,
+        "data_files": 1,
+        "delete_files": 0,
+        "bytes": 17866,
+        "rows": 691
+      },
+      "seconds": 12.572
+    },
+    {
+      "engine": "trino",
+      "table": "dbt_trino_mart.fct_summary",
+      "before": {
+        "snapshots": 3,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 1309601873,
+        "rows": 152747069
+      },
+      "compact": {
+        "rewritten": 0,
+        "added": 0,
+        "rewritten_bytes": 0
+      },
+      "expired": 1,
+      "orphans": {
+        "deleted": 0,
+        "failed": 0,
+        "bytes": 0
+      },
+      "after": {
+        "snapshots": 2,
+        "data_files": 2,
+        "delete_files": 0,
+        "bytes": 1309601873,
+        "rows": 152747069
+      },
+      "seconds": 10.033
+    }
+  ],
+  "tests": {
+    "run_id": "47575516484",
+    "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47575516484",
+    "started": "2026-12-05T22:12:54Z",
+    "tester": {
+      "dbt-core": "1.12.8",
+      "dbt-spark": "1.11.1",
+      "pyspark": "4.1.4",
+      "spark": "4.1.4 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01) + delta-spark_4.1_2.13:4.4.1"
+    },
+    "legs": {
+      "duckdb_iceberg": {
+        "leg": "duckdb",
+        "seconds": 751.506,
+        "peak_rss_mb": 12364,
+        "peak_spill_mb": 6887,
+        "tests": 39,
+        "tests_ok": 39,
+        "nodes": [
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.5e3adbd90e",
+            "status": "pass",
+            "seconds": 6.204,
+            "message": "",
+            "peak_rss_mb": 1733,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_today_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.064032de1f",
+            "status": "pass",
+            "seconds": 0.973,
+            "message": "",
+            "peak_rss_mb": 1757,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_price",
+            "status": "warn",
+            "seconds": 4.577,
+            "message": "Got 2 results, configured to warn if != 0",
+            "peak_rss_mb": 1980,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_scada",
+            "status": "warn",
+            "seconds": 43.712,
+            "message": "Got 2 results, configured to warn if != 0",
+            "peak_rss_mb": 2867,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_price",
+            "status": "warn",
+            "seconds": 0.753,
+            "message": "Got 132 results, configured to warn if != 0",
+            "peak_rss_mb": 2878,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_scada",
+            "status": "warn",
+            "seconds": 1.191,
+            "message": "Got 132 results, configured to warn if != 0",
+            "peak_rss_mb": 2889,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_grain",
+            "status": "pass",
+            "seconds": 6.59,
+            "message": "",
+            "peak_rss_mb": 3397,
+            "spill_mb": 79
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_today_grain",
+            "status": "pass",
+            "seconds": 0.565,
+            "message": "",
+            "peak_rss_mb": 3412,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_grain",
+            "status": "pass",
+            "seconds": 234.207,
+            "message": "",
+            "peak_rss_mb": 12225,
+            "spill_mb": 6255
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_today_grain",
+            "status": "pass",
+            "seconds": 3.079,
+            "message": "",
+            "peak_rss_mb": 12229,
+            "spill_mb": 4
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_grain",
+            "status": "pass",
+            "seconds": 68.549,
+            "message": "",
+            "peak_rss_mb": 12321,
+            "spill_mb": 540
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_no_partial_dates",
+            "status": "pass",
+            "seconds": 186.232,
+            "message": "",
+            "peak_rss_mb": 12324,
+            "spill_mb": 32
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_covers_all_scada_days",
+            "status": "pass",
+            "seconds": 120.75,
+            "message": "",
+            "peak_rss_mb": 12326,
+            "spill_mb": 3
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_has_valid_joins",
+            "status": "pass",
+            "seconds": 0.121,
+            "message": "",
+            "peak_rss_mb": 12329,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_dim_duid_DUID.5458effe5a",
+            "status": "pass",
+            "seconds": 0.553,
+            "message": "",
+            "peak_rss_mb": 12330,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_REGIONID.eac52c204d",
+            "status": "pass",
+            "seconds": 0.082,
+            "message": "",
+            "peak_rss_mb": 12330,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_SETTLEMENTDATE.4840320576",
+            "status": "pass",
+            "seconds": 0.186,
+            "message": "",
+            "peak_rss_mb": 12331,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price__file_.e74c09e1fc",
+            "status": "pass",
+            "seconds": 0.071,
+            "message": "",
+            "peak_rss_mb": 12331,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_REGIONID.b4664b52c5",
+            "status": "pass",
+            "seconds": 0.088,
+            "message": "",
+            "peak_rss_mb": 12341,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_SETTLEMENTDATE.4dd56c94fe",
+            "status": "pass",
+            "seconds": 0.082,
+            "message": "",
+            "peak_rss_mb": 12342,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today__file_.09f72e757a",
+            "status": "pass",
+            "seconds": 0.079,
+            "message": "",
+            "peak_rss_mb": 12343,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_DUID.75341e3137",
+            "status": "pass",
+            "seconds": 0.083,
+            "message": "",
+            "peak_rss_mb": 12344,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_SETTLEMENTDATE.ab87e32308",
+            "status": "pass",
+            "seconds": 0.09,
+            "message": "",
+            "peak_rss_mb": 12344,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada__file_.ec24672ecd",
+            "status": "pass",
+            "seconds": 0.089,
+            "message": "",
+            "peak_rss_mb": 12346,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_DUID.69f1cc49f5",
+            "status": "pass",
+            "seconds": 0.083,
+            "message": "",
+            "peak_rss_mb": 12346,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_SETTLEMENTDATE.bcc6e53eb5",
+            "status": "pass",
+            "seconds": 0.077,
+            "message": "",
+            "peak_rss_mb": 12347,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today__file_.ebf0c27c96",
+            "status": "pass",
+            "seconds": 0.074,
+            "message": "",
+            "peak_rss_mb": 12347,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_DUID.61417c7b19",
+            "status": "pass",
+            "seconds": 0.232,
+            "message": "",
+            "peak_rss_mb": 12348,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_date.5991e42ae3",
+            "status": "pass",
+            "seconds": 0.101,
+            "message": "",
+            "peak_rss_mb": 12348,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_mw.5b0429d032",
+            "status": "pass",
+            "seconds": 0.088,
+            "message": "",
+            "peak_rss_mb": 12349,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_price.b5a47af7b3",
+            "status": "pass",
+            "seconds": 0.082,
+            "message": "",
+            "peak_rss_mb": 12349,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_DUID__DUID__ref_dim_duid_.8e69d0b6b7",
+            "status": "warn",
+            "seconds": 46.382,
+            "message": "Got 99679081 results, configured to warn if != 0",
+            "peak_rss_mb": 12359,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_today_DUID__DUID__ref_dim_duid_.6b2b03ca41",
+            "status": "warn",
+            "seconds": 0.846,
+            "message": "Got 71877 results, configured to warn if != 0",
+            "peak_rss_mb": 12360,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_summary_DUID__DUID__ref_dim_duid_.0aa312fefb",
+            "status": "pass",
+            "seconds": 10.269,
+            "message": "",
+            "peak_rss_mb": 12362,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_accepted_values_landing_csv_raw_archive_log_source_type__daily__scada_today__price_today__duid_data__duid_facilities__duid_wa_energy__duid_geo_data.b820aaf7e5",
+            "status": "pass",
+            "seconds": 0.314,
+            "message": "",
+            "peak_rss_mb": 12363,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_csv_filename.50caf03dc6",
+            "status": "pass",
+            "seconds": 0.21,
+            "message": "",
+            "peak_rss_mb": 12363,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_filename.790b4bce50",
+            "status": "pass",
+            "seconds": 0.192,
+            "message": "",
+            "peak_rss_mb": 12363,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_type.5ff44768a1",
+            "status": "pass",
+            "seconds": 0.193,
+            "message": "",
+            "peak_rss_mb": 12364,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.unique_dim_duid_DUID.aca8781a01",
+            "status": "pass",
+            "seconds": 0.545,
+            "message": "",
+            "peak_rss_mb": 12364,
+            "spill_mb": 0
+          }
+        ]
+      },
+      "polars_iceberg": {
+        "leg": "polars",
+        "seconds": 416.592,
+        "peak_rss_mb": 12369,
+        "peak_spill_mb": 5043,
+        "tests": 39,
+        "tests_ok": 39,
+        "nodes": [
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.5e3adbd90e",
+            "status": "pass",
+            "seconds": 2.469,
+            "message": "",
+            "peak_rss_mb": 12369,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_today_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.064032de1f",
+            "status": "pass",
+            "seconds": 1.473,
+            "message": "",
+            "peak_rss_mb": 12369,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_price",
+            "status": "warn",
+            "seconds": 1.154,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 11141,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_scada",
+            "status": "warn",
+            "seconds": 21.738,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 11141,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_price",
+            "status": "warn",
+            "seconds": 0.809,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 11126,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_scada",
+            "status": "warn",
+            "seconds": 1.236,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 10822,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_grain",
+            "status": "pass",
+            "seconds": 3.213,
+            "message": "",
+            "peak_rss_mb": 10824,
+            "spill_mb": 59
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_today_grain",
+            "status": "pass",
+            "seconds": 0.659,
+            "message": "",
+            "peak_rss_mb": 10825,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_grain",
+            "status": "pass",
+            "seconds": 190.446,
+            "message": "",
+            "peak_rss_mb": 11215,
+            "spill_mb": 5303
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_today_grain",
+            "status": "pass",
+            "seconds": 2.561,
+            "message": "",
+            "peak_rss_mb": 11207,
+            "spill_mb": 8
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_grain",
+            "status": "pass",
+            "seconds": 60.991,
+            "message": "",
+            "peak_rss_mb": 11209,
+            "spill_mb": 2215
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_no_partial_dates",
+            "status": "pass",
+            "seconds": 57.829,
+            "message": "",
+            "peak_rss_mb": 11232,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_covers_all_scada_days",
+            "status": "pass",
+            "seconds": 28.418,
+            "message": "",
+            "peak_rss_mb": 11233,
+            "spill_mb": 2
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_has_valid_joins",
+            "status": "pass",
+            "seconds": 0.096,
+            "message": "",
+            "peak_rss_mb": 11223,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_dim_duid_DUID.5458effe5a",
+            "status": "pass",
+            "seconds": 0.457,
+            "message": "",
+            "peak_rss_mb": 11223,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_REGIONID.eac52c204d",
+            "status": "pass",
+            "seconds": 0.066,
+            "message": "",
+            "peak_rss_mb": 11225,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_SETTLEMENTDATE.4840320576",
+            "status": "pass",
+            "seconds": 0.084,
+            "message": "",
+            "peak_rss_mb": 11229,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price__file_.e74c09e1fc",
+            "status": "pass",
+            "seconds": 0.076,
+            "message": "",
+            "peak_rss_mb": 11230,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_REGIONID.b4664b52c5",
+            "status": "pass",
+            "seconds": 0.071,
+            "message": "",
+            "peak_rss_mb": 11230,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_SETTLEMENTDATE.4dd56c94fe",
+            "status": "pass",
+            "seconds": 0.186,
+            "message": "",
+            "peak_rss_mb": 11232,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today__file_.09f72e757a",
+            "status": "pass",
+            "seconds": 0.064,
+            "message": "",
+            "peak_rss_mb": 11232,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_DUID.75341e3137",
+            "status": "pass",
+            "seconds": 0.069,
+            "message": "",
+            "peak_rss_mb": 11232,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_SETTLEMENTDATE.ab87e32308",
+            "status": "pass",
+            "seconds": 0.074,
+            "message": "",
+            "peak_rss_mb": 11232,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada__file_.ec24672ecd",
+            "status": "pass",
+            "seconds": 0.07,
+            "message": "",
+            "peak_rss_mb": 11233,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_DUID.69f1cc49f5",
+            "status": "pass",
+            "seconds": 0.094,
+            "message": "",
+            "peak_rss_mb": 11238,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_SETTLEMENTDATE.bcc6e53eb5",
+            "status": "pass",
+            "seconds": 0.082,
+            "message": "",
+            "peak_rss_mb": 11244,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today__file_.ebf0c27c96",
+            "status": "pass",
+            "seconds": 0.068,
+            "message": "",
+            "peak_rss_mb": 11244,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_DUID.61417c7b19",
+            "status": "pass",
+            "seconds": 0.078,
+            "message": "",
+            "peak_rss_mb": 11245,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_date.5991e42ae3",
+            "status": "pass",
+            "seconds": 0.081,
+            "message": "",
+            "peak_rss_mb": 11245,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_mw.5b0429d032",
+            "status": "pass",
+            "seconds": 0.082,
+            "message": "",
+            "peak_rss_mb": 11246,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_price.b5a47af7b3",
+            "status": "pass",
+            "seconds": 0.077,
+            "message": "",
+            "peak_rss_mb": 11246,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_DUID__DUID__ref_dim_duid_.8e69d0b6b7",
+            "status": "warn",
+            "seconds": 20.486,
+            "message": "Got 99734377 results, configured to warn if != 0",
+            "peak_rss_mb": 11248,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_today_DUID__DUID__ref_dim_duid_.6b2b03ca41",
+            "status": "warn",
+            "seconds": 1.054,
+            "message": "Got 75640 results, configured to warn if != 0",
+            "peak_rss_mb": 11249,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_summary_DUID__DUID__ref_dim_duid_.0aa312fefb",
+            "status": "pass",
+            "seconds": 11.39,
+            "message": "",
+            "peak_rss_mb": 11251,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_accepted_values_landing_csv_raw_archive_log_source_type__daily__scada_today__price_today__duid_data__duid_facilities__duid_wa_energy__duid_geo_data.b820aaf7e5",
+            "status": "pass",
+            "seconds": 0.229,
+            "message": "",
+            "peak_rss_mb": 11251,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_csv_filename.50caf03dc6",
+            "status": "pass",
+            "seconds": 0.238,
+            "message": "",
+            "peak_rss_mb": 11251,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_filename.790b4bce50",
+            "status": "pass",
+            "seconds": 0.23,
+            "message": "",
+            "peak_rss_mb": 11252,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_type.5ff44768a1",
+            "status": "pass",
+            "seconds": 0.197,
+            "message": "",
+            "peak_rss_mb": 11252,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.unique_dim_duid_DUID.aca8781a01",
+            "status": "pass",
+            "seconds": 0.376,
+            "message": "",
+            "peak_rss_mb": 11253,
+            "spill_mb": 0
+          }
+        ]
+      },
+      "pyspark_gluten_iceberg": {
+        "leg": "gluten",
+        "seconds": 505.136,
+        "peak_rss_mb": 11279,
+        "peak_spill_mb": 7811,
+        "tests": 39,
+        "tests_ok": 39,
+        "nodes": [
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.5e3adbd90e",
+            "status": "pass",
+            "seconds": 1.562,
+            "message": "",
+            "peak_rss_mb": 11256,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_today_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.064032de1f",
+            "status": "pass",
+            "seconds": 0.602,
+            "message": "",
+            "peak_rss_mb": 11257,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_price",
+            "status": "warn",
+            "seconds": 1.173,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 11258,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_scada",
+            "status": "warn",
+            "seconds": 25.859,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 11259,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_price",
+            "status": "warn",
+            "seconds": 0.465,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 11254,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_scada",
+            "status": "warn",
+            "seconds": 0.977,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 11255,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_grain",
+            "status": "pass",
+            "seconds": 3.661,
+            "message": "",
+            "peak_rss_mb": 11256,
+            "spill_mb": 57
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_today_grain",
+            "status": "pass",
+            "seconds": 0.258,
+            "message": "",
+            "peak_rss_mb": 11244,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_grain",
+            "status": "pass",
+            "seconds": 208.827,
+            "message": "",
+            "peak_rss_mb": 11255,
+            "spill_mb": 5308
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_today_grain",
+            "status": "pass",
+            "seconds": 2.059,
+            "message": "",
+            "peak_rss_mb": 11237,
+            "spill_mb": 8
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_grain",
+            "status": "pass",
+            "seconds": 64.53,
+            "message": "",
+            "peak_rss_mb": 11244,
+            "spill_mb": 2440
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_no_partial_dates",
+            "status": "pass",
+            "seconds": 103.834,
+            "message": "",
+            "peak_rss_mb": 11244,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_covers_all_scada_days",
+            "status": "pass",
+            "seconds": 38.91,
+            "message": "",
+            "peak_rss_mb": 11251,
+            "spill_mb": 3
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_has_valid_joins",
+            "status": "pass",
+            "seconds": 0.06,
+            "message": "",
+            "peak_rss_mb": 11251,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_dim_duid_DUID.5458effe5a",
+            "status": "pass",
+            "seconds": 0.425,
+            "message": "",
+            "peak_rss_mb": 11254,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_REGIONID.eac52c204d",
+            "status": "pass",
+            "seconds": 0.048,
+            "message": "",
+            "peak_rss_mb": 11254,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_SETTLEMENTDATE.4840320576",
+            "status": "pass",
+            "seconds": 0.049,
+            "message": "",
+            "peak_rss_mb": 11255,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price__file_.e74c09e1fc",
+            "status": "pass",
+            "seconds": 0.061,
+            "message": "",
+            "peak_rss_mb": 11257,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_REGIONID.b4664b52c5",
+            "status": "pass",
+            "seconds": 0.054,
+            "message": "",
+            "peak_rss_mb": 11261,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_SETTLEMENTDATE.4dd56c94fe",
+            "status": "pass",
+            "seconds": 0.048,
+            "message": "",
+            "peak_rss_mb": 11261,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today__file_.09f72e757a",
+            "status": "pass",
+            "seconds": 0.046,
+            "message": "",
+            "peak_rss_mb": 11261,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_DUID.75341e3137",
+            "status": "pass",
+            "seconds": 0.05,
+            "message": "",
+            "peak_rss_mb": 11262,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_SETTLEMENTDATE.ab87e32308",
+            "status": "pass",
+            "seconds": 0.057,
+            "message": "",
+            "peak_rss_mb": 11264,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada__file_.ec24672ecd",
+            "status": "pass",
+            "seconds": 0.05,
+            "message": "",
+            "peak_rss_mb": 11265,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_DUID.69f1cc49f5",
+            "status": "pass",
+            "seconds": 0.049,
+            "message": "",
+            "peak_rss_mb": 11265,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_SETTLEMENTDATE.bcc6e53eb5",
+            "status": "pass",
+            "seconds": 0.049,
+            "message": "",
+            "peak_rss_mb": 11266,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today__file_.ebf0c27c96",
+            "status": "pass",
+            "seconds": 0.05,
+            "message": "",
+            "peak_rss_mb": 11268,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_DUID.61417c7b19",
+            "status": "pass",
+            "seconds": 0.053,
+            "message": "",
+            "peak_rss_mb": 11275,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_date.5991e42ae3",
+            "status": "pass",
+            "seconds": 0.053,
+            "message": "",
+            "peak_rss_mb": 11276,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_mw.5b0429d032",
+            "status": "pass",
+            "seconds": 0.059,
+            "message": "",
+            "peak_rss_mb": 11278,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_price.b5a47af7b3",
+            "status": "pass",
+            "seconds": 0.157,
+            "message": "",
+            "peak_rss_mb": 11278,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_DUID__DUID__ref_dim_duid_.8e69d0b6b7",
+            "status": "warn",
+            "seconds": 30.562,
+            "message": "Got 99734377 results, configured to warn if != 0",
+            "peak_rss_mb": 11279,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_today_DUID__DUID__ref_dim_duid_.6b2b03ca41",
+            "status": "warn",
+            "seconds": 0.662,
+            "message": "Got 75640 results, configured to warn if != 0",
+            "peak_rss_mb": 11270,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_summary_DUID__DUID__ref_dim_duid_.0aa312fefb",
+            "status": "pass",
+            "seconds": 12.462,
+            "message": "",
+            "peak_rss_mb": 11270,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_accepted_values_landing_csv_raw_archive_log_source_type__daily__scada_today__price_today__duid_data__duid_facilities__duid_wa_energy__duid_geo_data.b820aaf7e5",
+            "status": "pass",
+            "seconds": 0.234,
+            "message": "",
+            "peak_rss_mb": 7708,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_csv_filename.50caf03dc6",
+            "status": "pass",
+            "seconds": 0.182,
+            "message": "",
+            "peak_rss_mb": 7708,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_filename.790b4bce50",
+            "status": "pass",
+            "seconds": 0.178,
+            "message": "",
+            "peak_rss_mb": 7708,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_type.5ff44768a1",
+            "status": "pass",
+            "seconds": 0.18,
+            "message": "",
+            "peak_rss_mb": 7705,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.unique_dim_duid_DUID.aca8781a01",
+            "status": "pass",
+            "seconds": 0.357,
+            "message": "",
+            "peak_rss_mb": 7705,
+            "spill_mb": 0
+          }
+        ]
+      },
+      "trino_iceberg": {
+        "leg": "trino",
+        "seconds": 409.22,
+        "peak_rss_mb": 12625,
+        "peak_spill_mb": 5799,
+        "tests": 39,
+        "tests_ok": 39,
+        "nodes": [
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.5e3adbd90e",
+            "status": "pass",
+            "seconds": 1.414,
+            "message": "",
+            "peak_rss_mb": 7709,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_today_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.064032de1f",
+            "status": "pass",
+            "seconds": 0.641,
+            "message": "",
+            "peak_rss_mb": 7710,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_price",
+            "status": "warn",
+            "seconds": 0.903,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 7719,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_scada",
+            "status": "warn",
+            "seconds": 15.385,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 7719,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_price",
+            "status": "warn",
+            "seconds": 0.414,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 7707,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_scada",
+            "status": "warn",
+            "seconds": 0.83,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 7708,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_grain",
+            "status": "pass",
+            "seconds": 2.553,
+            "message": "",
+            "peak_rss_mb": 7710,
+            "spill_mb": 61
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_today_grain",
+            "status": "pass",
+            "seconds": 0.24,
+            "message": "",
+            "peak_rss_mb": 7014,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_grain",
+            "status": "pass",
+            "seconds": 215.661,
+            "message": "",
+            "peak_rss_mb": 12617,
+            "spill_mb": 5729
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_today_grain",
+            "status": "pass",
+            "seconds": 2.223,
+            "message": "",
+            "peak_rss_mb": 12618,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_grain",
+            "status": "pass",
+            "seconds": 94.27,
+            "message": "",
+            "peak_rss_mb": 12625,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_no_partial_dates",
+            "status": "pass",
+            "seconds": 27.014,
+            "message": "",
+            "peak_rss_mb": 12624,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_covers_all_scada_days",
+            "status": "pass",
+            "seconds": 10.885,
+            "message": "",
+            "peak_rss_mb": 4420,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_has_valid_joins",
+            "status": "pass",
+            "seconds": 0.142,
+            "message": "",
+            "peak_rss_mb": 4420,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_dim_duid_DUID.5458effe5a",
+            "status": "pass",
+            "seconds": 0.396,
+            "message": "",
+            "peak_rss_mb": 4421,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_REGIONID.eac52c204d",
+            "status": "pass",
+            "seconds": 0.088,
+            "message": "",
+            "peak_rss_mb": 4421,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_SETTLEMENTDATE.4840320576",
+            "status": "pass",
+            "seconds": 0.092,
+            "message": "",
+            "peak_rss_mb": 4422,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price__file_.e74c09e1fc",
+            "status": "pass",
+            "seconds": 0.088,
+            "message": "",
+            "peak_rss_mb": 4422,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_REGIONID.b4664b52c5",
+            "status": "pass",
+            "seconds": 0.062,
+            "message": "",
+            "peak_rss_mb": 4423,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_SETTLEMENTDATE.4dd56c94fe",
+            "status": "pass",
+            "seconds": 0.053,
+            "message": "",
+            "peak_rss_mb": 4423,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today__file_.09f72e757a",
+            "status": "pass",
+            "seconds": 0.094,
+            "message": "",
+            "peak_rss_mb": 4423,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_DUID.75341e3137",
+            "status": "pass",
+            "seconds": 0.103,
+            "message": "",
+            "peak_rss_mb": 4424,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_SETTLEMENTDATE.ab87e32308",
+            "status": "pass",
+            "seconds": 0.114,
+            "message": "",
+            "peak_rss_mb": 4424,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada__file_.ec24672ecd",
+            "status": "pass",
+            "seconds": 0.113,
+            "message": "",
+            "peak_rss_mb": 4425,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_DUID.69f1cc49f5",
+            "status": "pass",
+            "seconds": 0.093,
+            "message": "",
+            "peak_rss_mb": 4425,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_SETTLEMENTDATE.bcc6e53eb5",
+            "status": "pass",
+            "seconds": 0.066,
+            "message": "",
+            "peak_rss_mb": 4426,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today__file_.ebf0c27c96",
+            "status": "pass",
+            "seconds": 0.054,
+            "message": "",
+            "peak_rss_mb": 4426,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_DUID.61417c7b19",
+            "status": "pass",
+            "seconds": 0.059,
+            "message": "",
+            "peak_rss_mb": 4427,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_date.5991e42ae3",
+            "status": "pass",
+            "seconds": 0.067,
+            "message": "",
+            "peak_rss_mb": 4427,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_mw.5b0429d032",
+            "status": "pass",
+            "seconds": 0.056,
+            "message": "",
+            "peak_rss_mb": 4428,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_price.b5a47af7b3",
+            "status": "pass",
+            "seconds": 0.056,
+            "message": "",
+            "peak_rss_mb": 4428,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_DUID__DUID__ref_dim_duid_.8e69d0b6b7",
+            "status": "warn",
+            "seconds": 18.164,
+            "message": "Got 99734377 results, configured to warn if != 0",
+            "peak_rss_mb": 4429,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_today_DUID__DUID__ref_dim_duid_.6b2b03ca41",
+            "status": "warn",
+            "seconds": 0.701,
+            "message": "Got 75640 results, configured to warn if != 0",
+            "peak_rss_mb": 3243,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_summary_DUID__DUID__ref_dim_duid_.0aa312fefb",
+            "status": "pass",
+            "seconds": 9.391,
+            "message": "",
+            "peak_rss_mb": 3244,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_accepted_values_landing_csv_raw_archive_log_source_type__daily__scada_today__price_today__duid_data__duid_facilities__duid_wa_energy__duid_geo_data.b820aaf7e5",
+            "status": "pass",
+            "seconds": 0.244,
+            "message": "",
+            "peak_rss_mb": 3244,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_csv_filename.50caf03dc6",
+            "status": "pass",
+            "seconds": 0.187,
+            "message": "",
+            "peak_rss_mb": 3245,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_filename.790b4bce50",
+            "status": "pass",
+            "seconds": 0.183,
+            "message": "",
+            "peak_rss_mb": 3245,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_type.5ff44768a1",
+            "status": "pass",
+            "seconds": 0.195,
+            "message": "",
+            "peak_rss_mb": 3245,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.unique_dim_duid_DUID.aca8781a01",
+            "status": "pass",
+            "seconds": 0.215,
+            "message": "",
+            "peak_rss_mb": 3246,
+            "spill_mb": 0
+          }
+        ]
+      },
+      "lakesail_iceberg": {
+        "leg": "sail",
+        "seconds": 544.193,
+        "peak_rss_mb": 11594,
+        "peak_spill_mb": 6994,
+        "tests": 39,
+        "tests_ok": 39,
+        "nodes": [
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.5e3adbd90e",
+            "status": "pass",
+            "seconds": 1.355,
+            "message": "",
+            "peak_rss_mb": 3230,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_today_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.064032de1f",
+            "status": "pass",
+            "seconds": 0.824,
+            "message": "",
+            "peak_rss_mb": 3230,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_price",
+            "status": "warn",
+            "seconds": 0.973,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 3236,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_scada",
+            "status": "warn",
+            "seconds": 23.1,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 3948,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_price",
+            "status": "warn",
+            "seconds": 0.625,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 3867,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_scada",
+            "status": "warn",
+            "seconds": 0.905,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 3867,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_grain",
+            "status": "pass",
+            "seconds": 3.332,
+            "message": "",
+            "peak_rss_mb": 3895,
+            "spill_mb": 62
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_today_grain",
+            "status": "pass",
+            "seconds": 0.577,
+            "message": "",
+            "peak_rss_mb": 3905,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_grain",
+            "status": "pass",
+            "seconds": 202.412,
+            "message": "",
+            "peak_rss_mb": 11257,
+            "spill_mb": 5697
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_today_grain",
+            "status": "pass",
+            "seconds": 1.961,
+            "message": "",
+            "peak_rss_mb": 11256,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_grain",
+            "status": "pass",
+            "seconds": 57.594,
+            "message": "",
+            "peak_rss_mb": 11257,
+            "spill_mb": 1287
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_no_partial_dates",
+            "status": "pass",
+            "seconds": 62.284,
+            "message": "",
+            "peak_rss_mb": 11594,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_covers_all_scada_days",
+            "status": "pass",
+            "seconds": 33.106,
+            "message": "",
+            "peak_rss_mb": 7119,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_has_valid_joins",
+            "status": "pass",
+            "seconds": 0.057,
+            "message": "",
+            "peak_rss_mb": 7109,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_dim_duid_DUID.5458effe5a",
+            "status": "pass",
+            "seconds": 0.377,
+            "message": "",
+            "peak_rss_mb": 7110,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_REGIONID.eac52c204d",
+            "status": "pass",
+            "seconds": 0.056,
+            "message": "",
+            "peak_rss_mb": 7110,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_SETTLEMENTDATE.4840320576",
+            "status": "pass",
+            "seconds": 0.474,
+            "message": "",
+            "peak_rss_mb": 7110,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price__file_.e74c09e1fc",
+            "status": "pass",
+            "seconds": 0.463,
+            "message": "",
+            "peak_rss_mb": 7110,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_REGIONID.b4664b52c5",
+            "status": "pass",
+            "seconds": 0.054,
+            "message": "",
+            "peak_rss_mb": 7110,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_SETTLEMENTDATE.4dd56c94fe",
+            "status": "pass",
+            "seconds": 0.056,
+            "message": "",
+            "peak_rss_mb": 7111,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today__file_.09f72e757a",
+            "status": "pass",
+            "seconds": 0.056,
+            "message": "",
+            "peak_rss_mb": 7111,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_DUID.75341e3137",
+            "status": "pass",
+            "seconds": 0.068,
+            "message": "",
+            "peak_rss_mb": 7111,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_SETTLEMENTDATE.ab87e32308",
+            "status": "pass",
+            "seconds": 0.067,
+            "message": "",
+            "peak_rss_mb": 7111,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada__file_.ec24672ecd",
+            "status": "pass",
+            "seconds": 0.07,
+            "message": "",
+            "peak_rss_mb": 7112,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_DUID.69f1cc49f5",
+            "status": "pass",
+            "seconds": 0.137,
+            "message": "",
+            "peak_rss_mb": 7112,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_SETTLEMENTDATE.bcc6e53eb5",
+            "status": "pass",
+            "seconds": 0.056,
+            "message": "",
+            "peak_rss_mb": 7112,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today__file_.ebf0c27c96",
+            "status": "pass",
+            "seconds": 0.055,
+            "message": "",
+            "peak_rss_mb": 7112,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_DUID.61417c7b19",
+            "status": "pass",
+            "seconds": 0.047,
+            "message": "",
+            "peak_rss_mb": 7113,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_date.5991e42ae3",
+            "status": "pass",
+            "seconds": 0.052,
+            "message": "",
+            "peak_rss_mb": 7113,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_mw.5b0429d032",
+            "status": "pass",
+            "seconds": 0.052,
+            "message": "",
+            "peak_rss_mb": 7113,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_price.b5a47af7b3",
+            "status": "pass",
+            "seconds": 0.049,
+            "message": "",
+            "peak_rss_mb": 7113,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_DUID__DUID__ref_dim_duid_.8e69d0b6b7",
+            "status": "warn",
+            "seconds": 20.2,
+            "message": "Got 99734377 results, configured to warn if != 0",
+            "peak_rss_mb": 7119,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_today_DUID__DUID__ref_dim_duid_.6b2b03ca41",
+            "status": "warn",
+            "seconds": 0.794,
+            "message": "Got 75640 results, configured to warn if != 0",
+            "peak_rss_mb": 3387,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_summary_DUID__DUID__ref_dim_duid_.0aa312fefb",
+            "status": "pass",
+            "seconds": 10.89,
+            "message": "",
+            "peak_rss_mb": 3403,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_accepted_values_landing_csv_raw_archive_log_source_type__daily__scada_today__price_today__duid_data__duid_facilities__duid_wa_energy__duid_geo_data.b820aaf7e5",
+            "status": "pass",
+            "seconds": 0.236,
+            "message": "",
+            "peak_rss_mb": 3255,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_csv_filename.50caf03dc6",
+            "status": "pass",
+            "seconds": 0.186,
+            "message": "",
+            "peak_rss_mb": 3255,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_filename.790b4bce50",
+            "status": "pass",
+            "seconds": 0.178,
+            "message": "",
+            "peak_rss_mb": 3255,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_type.5ff44768a1",
+            "status": "pass",
+            "seconds": 0.179,
+            "message": "",
+            "peak_rss_mb": 3255,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.unique_dim_duid_DUID.aca8781a01",
+            "status": "pass",
+            "seconds": 0.349,
+            "message": "",
+            "peak_rss_mb": 3256,
+            "spill_mb": 0
+          }
+        ]
+      },
+      "duckrun": {
+        "leg": "duckrun",
+        "seconds": 533.123,
+        "peak_rss_mb": 12995,
+        "peak_spill_mb": 6919,
+        "tests": 39,
+        "tests_ok": 39,
+        "nodes": [
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.5e3adbd90e",
+            "status": "pass",
+            "seconds": 7.879,
+            "message": "",
+            "peak_rss_mb": 3349,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_today_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.064032de1f",
+            "status": "pass",
+            "seconds": 4.553,
+            "message": "",
+            "peak_rss_mb": 3401,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_price",
+            "status": "warn",
+            "seconds": 4.75,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 4218,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_scada",
+            "status": "warn",
+            "seconds": 18.048,
+            "message": "Got 1 result, configured to warn if != 0",
+            "peak_rss_mb": 4642,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_price",
+            "status": "warn",
+            "seconds": 2.564,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 4649,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_scada",
+            "status": "warn",
+            "seconds": 4.625,
+            "message": "Got 54 results, configured to warn if != 0",
+            "peak_rss_mb": 4660,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_grain",
+            "status": "pass",
+            "seconds": 4.932,
+            "message": "",
+            "peak_rss_mb": 4808,
+            "spill_mb": 59
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_today_grain",
+            "status": "pass",
+            "seconds": 1.592,
+            "message": "",
+            "peak_rss_mb": 4914,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_grain",
+            "status": "pass",
+            "seconds": 268.978,
+            "message": "",
+            "peak_rss_mb": 12939,
+            "spill_mb": 4669
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_today_grain",
+            "status": "pass",
+            "seconds": 3.851,
+            "message": "",
+            "peak_rss_mb": 12938,
+            "spill_mb": 8
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_grain",
+            "status": "pass",
+            "seconds": 118.199,
+            "message": "",
+            "peak_rss_mb": 12939,
+            "spill_mb": 2251
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_no_partial_dates",
+            "status": "pass",
+            "seconds": 23.17,
+            "message": "",
+            "peak_rss_mb": 12985,
+            "spill_mb": 3
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_covers_all_scada_days",
+            "status": "pass",
+            "seconds": 15.614,
+            "message": "",
+            "peak_rss_mb": 12987,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_has_valid_joins",
+            "status": "pass",
+            "seconds": 0.548,
+            "message": "",
+            "peak_rss_mb": 12987,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_dim_duid_DUID.5458effe5a",
+            "status": "pass",
+            "seconds": 2.213,
+            "message": "",
+            "peak_rss_mb": 12989,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_REGIONID.eac52c204d",
+            "status": "pass",
+            "seconds": 0.498,
+            "message": "",
+            "peak_rss_mb": 12989,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_SETTLEMENTDATE.4840320576",
+            "status": "pass",
+            "seconds": 2.054,
+            "message": "",
+            "peak_rss_mb": 12990,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price__file_.e74c09e1fc",
+            "status": "pass",
+            "seconds": 1.89,
+            "message": "",
+            "peak_rss_mb": 12990,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_REGIONID.b4664b52c5",
+            "status": "pass",
+            "seconds": 0.589,
+            "message": "",
+            "peak_rss_mb": 12990,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_SETTLEMENTDATE.4dd56c94fe",
+            "status": "pass",
+            "seconds": 1.44,
+            "message": "",
+            "peak_rss_mb": 12990,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today__file_.09f72e757a",
+            "status": "pass",
+            "seconds": 1.405,
+            "message": "",
+            "peak_rss_mb": 12992,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_DUID.75341e3137",
+            "status": "pass",
+            "seconds": 0.632,
+            "message": "",
+            "peak_rss_mb": 12992,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_SETTLEMENTDATE.ab87e32308",
+            "status": "pass",
+            "seconds": 4.078,
+            "message": "",
+            "peak_rss_mb": 12992,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada__file_.ec24672ecd",
+            "status": "pass",
+            "seconds": 3.435,
+            "message": "",
+            "peak_rss_mb": 12992,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_DUID.69f1cc49f5",
+            "status": "pass",
+            "seconds": 0.737,
+            "message": "",
+            "peak_rss_mb": 12993,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_SETTLEMENTDATE.bcc6e53eb5",
+            "status": "pass",
+            "seconds": 0.381,
+            "message": "",
+            "peak_rss_mb": 12993,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today__file_.ebf0c27c96",
+            "status": "pass",
+            "seconds": 0.382,
+            "message": "",
+            "peak_rss_mb": 12993,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_DUID.61417c7b19",
+            "status": "pass",
+            "seconds": 0.422,
+            "message": "",
+            "peak_rss_mb": 12994,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_date.5991e42ae3",
+            "status": "pass",
+            "seconds": 0.365,
+            "message": "",
+            "peak_rss_mb": 12994,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_mw.5b0429d032",
+            "status": "pass",
+            "seconds": 0.41,
+            "message": "",
+            "peak_rss_mb": 12991,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_price.b5a47af7b3",
+            "status": "pass",
+            "seconds": 0.565,
+            "message": "",
+            "peak_rss_mb": 12992,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_DUID__DUID__ref_dim_duid_.8e69d0b6b7",
+            "status": "warn",
+            "seconds": 16.974,
+            "message": "Got 99734377 results, configured to warn if != 0",
+            "peak_rss_mb": 12993,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_today_DUID__DUID__ref_dim_duid_.6b2b03ca41",
+            "status": "warn",
+            "seconds": 2.111,
+            "message": "Got 75640 results, configured to warn if != 0",
+            "peak_rss_mb": 12993,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_summary_DUID__DUID__ref_dim_duid_.0aa312fefb",
+            "status": "pass",
+            "seconds": 9.329,
+            "message": "",
+            "peak_rss_mb": 12994,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_accepted_values_landing_csv_raw_archive_log_source_type__daily__scada_today__price_today__duid_data__duid_facilities__duid_wa_energy__duid_geo_data.b820aaf7e5",
+            "status": "pass",
+            "seconds": 0.245,
+            "message": "",
+            "peak_rss_mb": 12994,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_csv_filename.50caf03dc6",
+            "status": "pass",
+            "seconds": 0.175,
+            "message": "",
+            "peak_rss_mb": 12994,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_filename.790b4bce50",
+            "status": "pass",
+            "seconds": 0.199,
+            "message": "",
+            "peak_rss_mb": 12994,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_type.5ff44768a1",
+            "status": "pass",
+            "seconds": 0.177,
+            "message": "",
+            "peak_rss_mb": 12994,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.unique_dim_duid_DUID.aca8781a01",
+            "status": "pass",
+            "seconds": 0.53,
+            "message": "",
+            "peak_rss_mb": 12995,
+            "spill_mb": 0
+          }
+        ]
+      },
+      "polars_delta": {
+        "leg": "polars_delta",
+        "seconds": 599.749,
+        "peak_rss_mb": 12676,
+        "peak_spill_mb": 4869,
+        "tests": 39,
+        "tests_ok": 39,
+        "nodes": [
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.5e3adbd90e",
+            "status": "pass",
+            "seconds": 15.793,
+            "message": "",
+            "peak_rss_mb": 4158,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.accepted_values_fct_price_today_REGIONID__QLD1__NSW1__VIC1__SA1__TAS1__WA1.064032de1f",
+            "status": "pass",
+            "seconds": 11.533,
+            "message": "",
+            "peak_rss_mb": 4232,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_price",
+            "status": "pass",
+            "seconds": 5.011,
+            "message": "",
+            "peak_rss_mb": 4298,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_daily_files_processed_scada",
+            "status": "pass",
+            "seconds": 26.137,
+            "message": "",
+            "peak_rss_mb": 4337,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_price",
+            "status": "pass",
+            "seconds": 4.24,
+            "message": "",
+            "peak_rss_mb": 4334,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_all_today_files_processed_scada",
+            "status": "warn",
+            "seconds": 10.103,
+            "message": "Got 6 results, configured to warn if != 0",
+            "peak_rss_mb": 4347,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_grain",
+            "status": "pass",
+            "seconds": 7.042,
+            "message": "",
+            "peak_rss_mb": 5424,
+            "spill_mb": 66
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_price_today_grain",
+            "status": "pass",
+            "seconds": 3.414,
+            "message": "",
+            "peak_rss_mb": 5448,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_grain",
+            "status": "pass",
+            "seconds": 278.848,
+            "message": "",
+            "peak_rss_mb": 12674,
+            "spill_mb": 4867
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_scada_today_grain",
+            "status": "pass",
+            "seconds": 5.944,
+            "message": "",
+            "peak_rss_mb": 12676,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_grain",
+            "status": "pass",
+            "seconds": 76.999,
+            "message": "",
+            "peak_rss_mb": 12155,
+            "spill_mb": 2257
+          },
+          {
+            "node": "test.aemo_electricity.assert_fct_summary_no_partial_dates",
+            "status": "pass",
+            "seconds": 36.928,
+            "message": "",
+            "peak_rss_mb": 12401,
+            "spill_mb": 2
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_covers_all_scada_days",
+            "status": "pass",
+            "seconds": 46.17,
+            "message": "",
+            "peak_rss_mb": 8083,
+            "spill_mb": 1
+          },
+          {
+            "node": "test.aemo_electricity.assert_summary_has_valid_joins",
+            "status": "pass",
+            "seconds": 0.485,
+            "message": "",
+            "peak_rss_mb": 8086,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_dim_duid_DUID.5458effe5a",
+            "status": "pass",
+            "seconds": 2.374,
+            "message": "",
+            "peak_rss_mb": 8086,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_REGIONID.eac52c204d",
+            "status": "pass",
+            "seconds": 0.547,
+            "message": "",
+            "peak_rss_mb": 7869,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_SETTLEMENTDATE.4840320576",
+            "status": "pass",
+            "seconds": 3.914,
+            "message": "",
+            "peak_rss_mb": 7870,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price__file_.e74c09e1fc",
+            "status": "pass",
+            "seconds": 2.753,
+            "message": "",
+            "peak_rss_mb": 7870,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_REGIONID.b4664b52c5",
+            "status": "pass",
+            "seconds": 0.528,
+            "message": "",
+            "peak_rss_mb": 7871,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today_SETTLEMENTDATE.4dd56c94fe",
+            "status": "pass",
+            "seconds": 3.252,
+            "message": "",
+            "peak_rss_mb": 7874,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_price_today__file_.09f72e757a",
+            "status": "pass",
+            "seconds": 3.176,
+            "message": "",
+            "peak_rss_mb": 7874,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_DUID.75341e3137",
+            "status": "pass",
+            "seconds": 0.515,
+            "message": "",
+            "peak_rss_mb": 7874,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_SETTLEMENTDATE.ab87e32308",
+            "status": "pass",
+            "seconds": 0.574,
+            "message": "",
+            "peak_rss_mb": 7876,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada__file_.ec24672ecd",
+            "status": "pass",
+            "seconds": 0.506,
+            "message": "",
+            "peak_rss_mb": 7876,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_DUID.69f1cc49f5",
+            "status": "pass",
+            "seconds": 0.645,
+            "message": "",
+            "peak_rss_mb": 7877,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today_SETTLEMENTDATE.bcc6e53eb5",
+            "status": "pass",
+            "seconds": 0.435,
+            "message": "",
+            "peak_rss_mb": 7878,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_scada_today__file_.ebf0c27c96",
+            "status": "pass",
+            "seconds": 0.412,
+            "message": "",
+            "peak_rss_mb": 7878,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_DUID.61417c7b19",
+            "status": "pass",
+            "seconds": 0.41,
+            "message": "",
+            "peak_rss_mb": 7879,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_date.5991e42ae3",
+            "status": "pass",
+            "seconds": 0.522,
+            "message": "",
+            "peak_rss_mb": 7880,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_mw.5b0429d032",
+            "status": "pass",
+            "seconds": 0.425,
+            "message": "",
+            "peak_rss_mb": 7880,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.not_null_fct_summary_price.b5a47af7b3",
+            "status": "pass",
+            "seconds": 0.464,
+            "message": "",
+            "peak_rss_mb": 7883,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_DUID__DUID__ref_dim_duid_.8e69d0b6b7",
+            "status": "warn",
+            "seconds": 27.233,
+            "message": "Got 99789673 results, configured to warn if != 0",
+            "peak_rss_mb": 7883,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_scada_today_DUID__DUID__ref_dim_duid_.6b2b03ca41",
+            "status": "warn",
+            "seconds": 3.933,
+            "message": "Got 77815 results, configured to warn if != 0",
+            "peak_rss_mb": 3324,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.relationships_fct_summary_DUID__DUID__ref_dim_duid_.0aa312fefb",
+            "status": "pass",
+            "seconds": 13.056,
+            "message": "",
+            "peak_rss_mb": 3275,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_accepted_values_landing_csv_raw_archive_log_source_type__daily__scada_today__price_today__duid_data__duid_facilities__duid_wa_energy__duid_geo_data.b820aaf7e5",
+            "status": "pass",
+            "seconds": 0.255,
+            "message": "",
+            "peak_rss_mb": 3217,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_csv_filename.50caf03dc6",
+            "status": "pass",
+            "seconds": 0.181,
+            "message": "",
+            "peak_rss_mb": 3218,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_filename.790b4bce50",
+            "status": "pass",
+            "seconds": 0.18,
+            "message": "",
+            "peak_rss_mb": 3218,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.source_not_null_landing_csv_raw_archive_log_source_type.5ff44768a1",
+            "status": "pass",
+            "seconds": 0.179,
+            "message": "",
+            "peak_rss_mb": 3218,
+            "spill_mb": 0
+          },
+          {
+            "node": "test.aemo_electricity.unique_dim_duid_DUID.aca8781a01",
+            "status": "pass",
+            "seconds": 0.535,
+            "message": "",
+            "peak_rss_mb": 3218,
+            "spill_mb": 0
+          }
+        ]
+      }
+    },
+    "finished": "2026-12-05T23:16:43Z"
+  }
+}

@@ -1,32 +1,68 @@
 {
-  "run_id": "47435902411",
-  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47435902411",
-  "started": "2026-12-04T23:10:41Z",
-  "finished": "2026-12-04T23:15:59Z",
+  "run_id": "47575516484",
+  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47575516484",
+  "started": "2026-12-05T23:18:01Z",
+  "finished": "2026-12-05T23:31:06Z",
   "settings": {
-    "expire_days": 1,
-    "min_input_files": 5,
-    "orphan_days": 3,
-    "target_mb": 128
+    "target_mb": 128,
+    "expire_days": 1.0,
+    "orphan_days": 3.0
   },
   "versions": {
-    "iceberg-go": "v0.8.0"
+    "duckdb": {
+      "dbt-core": "1.12.8",
+      "dbt-duckdb": "1.11.1",
+      "duckdb": "2.0.1"
+    },
+    "gluten": {
+      "dbt-core": "1.12.8",
+      "dbt-spark": "1.11.1",
+      "pyspark": "4.1.1",
+      "spark": "4.1.1 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)"
+    },
+    "polars": {
+      "dbt-core": "1.12.8",
+      "dbt-polars": "0.6.1",
+      "dbt-polars-catalog-azure": "0.6.1",
+      "polars": "2.2.0",
+      "pyiceberg": "0.12.0"
+    },
+    "sail": {
+      "dbt-core": "1.12.8",
+      "dbt-spark": "1.11.1",
+      "pysail": "0.7.3+main87cfc94955",
+      "pyspark-client": "4.2.0"
+    },
+    "trino": {
+      "dbt-core": "1.12.8",
+      "dbt-trino": "1.12.0",
+      "trino": "0.340.0",
+      "trino-server": "484 (trinodb/trino:484)"
+    }
   },
+  "how": {
+    "duckdb": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)",
+    "gluten": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)",
+    "polars": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)",
+    "sail": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)",
+    "trino": "dbt run-operation maintain_table (workload/macros/maintain_table.sql)"
+  },
+  "leg_errors": {},
   "engines": {
     "duckdb_iceberg": {
       "totals": {
         "tables": 6,
-        "errors": 0,
+        "errors": 6,
         "skipped": 0,
-        "files_before": 50,
-        "files_after": 46,
-        "bytes_after": 11327812001,
-        "snapshots_before": 14,
-        "snapshots_after": 10,
-        "compacted": 5,
-        "compacted_into": 1,
-        "compacted_bytes": 68552447,
-        "expired": 5,
+        "files_before": 30,
+        "files_after": 30,
+        "bytes_after": 11775951187,
+        "snapshots_before": 7,
+        "snapshots_after": 6,
+        "compacted": 0,
+        "compacted_into": 0,
+        "compacted_bytes": 0,
+        "expired": 1,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -35,66 +71,10 @@
         "dbt_duckdb_landing.fct_price": {
           "before": {
             "snapshots": 2,
-            "data_files": 10,
-            "delete_files": 0,
-            "bytes": 573331729,
-            "rows": 4831685
-          },
-          "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 68552447
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 6,
-            "delete_files": 0,
-            "bytes": 573053873,
-            "rows": 4831685
-          },
-          "seconds": 20.698
-        },
-        "dbt_duckdb_landing.fct_price_today": {
-          "before": {
-            "snapshots": 3,
             "data_files": 2,
             "delete_files": 0,
-            "bytes": 569134,
-            "rows": 7770
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 569134,
-            "rows": 7770
-          },
-          "seconds": 5.158
-        },
-        "dbt_duckdb_landing.fct_scada": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 28,
-            "delete_files": 0,
-            "bytes": 8651948588,
-            "rows": 393377905
+            "bytes": 729619389,
+            "rows": 4831685
           },
           "compact": {
             "rewritten": 0,
@@ -109,16 +89,81 @@
           },
           "after": {
             "snapshots": 1,
-            "data_files": 28,
+            "data_files": 2,
             "delete_files": 0,
-            "bytes": 8651948588,
+            "bytes": 729619389,
+            "rows": 4831685
+          },
+          "error": {
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+          },
+          "seconds": 23.393
+        },
+        "dbt_duckdb_landing.fct_price_today": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 569134,
+            "rows": 7770
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 569134,
+            "rows": 7770
+          },
+          "error": {
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+          },
+          "seconds": 12.285
+        },
+        "dbt_duckdb_landing.fct_scada": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 16,
+            "delete_files": 0,
+            "bytes": 8943522258,
             "rows": 393377905
           },
-          "seconds": 6.959
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 16,
+            "delete_files": 0,
+            "bytes": 8943522258,
+            "rows": 393377905
+          },
+          "error": {
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+          },
+          "seconds": 13.276
         },
         "dbt_duckdb_landing.fct_scada_today": {
           "before": {
-            "snapshots": 3,
+            "snapshots": 1,
             "data_files": 2,
             "delete_files": 0,
             "bytes": 2783958,
@@ -129,20 +174,23 @@
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 2,
+            "snapshots": 1,
             "data_files": 2,
             "delete_files": 0,
             "bytes": 2783958,
             "rows": 466207
           },
-          "seconds": 4.938
+          "error": {
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+          },
+          "seconds": 10.906
         },
         "dbt_duckdb_mart.dim_duid": {
           "before": {
@@ -170,11 +218,14 @@
             "bytes": 19317,
             "rows": 691
           },
-          "seconds": 3.146
+          "error": {
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+          },
+          "seconds": 10.137
         },
         "dbt_duckdb_mart.fct_summary": {
           "before": {
-            "snapshots": 3,
+            "snapshots": 1,
             "data_files": 6,
             "delete_files": 4,
             "bytes": 2099437131,
@@ -185,37 +236,40 @@
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 2,
+            "snapshots": 1,
             "data_files": 6,
             "delete_files": 4,
             "bytes": 2099437131,
             "rows": 153035853
           },
-          "seconds": 5.194
+          "error": {
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Runtime Error Catalog Error: Table Function with name iceberg_remove_orphan_files does not exist! Did you mean \"iceberg_schema_properties\"?"
+          },
+          "seconds": 10.71
         }
       }
     },
     "polars_iceberg": {
       "totals": {
         "tables": 6,
-        "errors": 0,
+        "errors": 6,
         "skipped": 0,
-        "files_before": 62,
-        "files_after": 54,
-        "bytes_after": 4349171401,
-        "snapshots_before": 17,
-        "snapshots_after": 14,
-        "compacted": 10,
-        "compacted_into": 2,
-        "compacted_bytes": 62253625,
-        "expired": 5,
+        "files_before": 59,
+        "files_after": 59,
+        "bytes_after": 4351604613,
+        "snapshots_before": 19,
+        "snapshots_after": 19,
+        "compacted": 0,
+        "compacted_into": 0,
+        "compacted_bytes": 0,
+        "expired": 0,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -224,45 +278,83 @@
         "dbt_polars_landing.fct_price": {
           "before": {
             "snapshots": 3,
-            "data_files": 6,
+            "data_files": 7,
             "delete_files": 0,
-            "bytes": 511712338,
-            "rows": 4831685
+            "bytes": 511943904,
+            "rows": 4833125
           },
           "compact": {
             "rewritten": 0,
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 2,
-            "data_files": 6,
+            "snapshots": 3,
+            "data_files": 7,
             "delete_files": 0,
-            "bytes": 511712338,
-            "rows": 4831685
+            "bytes": 511943904,
+            "rows": 4833125
           },
-          "seconds": 5.523
+          "error": {
+            "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_landing.fct_price', options => map('targ...",
+            "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_landing.fct_price', older_than => TIMESTAM...",
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_landing.fct_price', older_than => TIMES..."
+          },
+          "seconds": 10.688
         },
         "dbt_polars_landing.fct_price_today": {
           "before": {
             "snapshots": 4,
-            "data_files": 3,
+            "data_files": 4,
             "delete_files": 0,
-            "bytes": 584446,
-            "rows": 7770
+            "bytes": 637256,
+            "rows": 8160
           },
           "compact": {
             "rewritten": 0,
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 4,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 637256,
+            "rows": 8160
+          },
+          "error": {
+            "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_landing.fct_price_today', options => map...",
+            "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_landing.fct_price_today', older_than => TI...",
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_landing.fct_price_today', older_than =>..."
+          },
+          "seconds": 4.917
+        },
+        "dbt_polars_landing.fct_scada": {
+          "before": {
+            "snapshots": 3,
+            "data_files": 25,
+            "delete_files": 0,
+            "bytes": 2671118137,
+            "rows": 393545809
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -270,68 +362,50 @@
           },
           "after": {
             "snapshots": 3,
-            "data_files": 3,
+            "data_files": 25,
             "delete_files": 0,
-            "bytes": 584446,
-            "rows": 7770
+            "bytes": 2671118137,
+            "rows": 393545809
           },
-          "seconds": 7.088
-        },
-        "dbt_polars_landing.fct_scada": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 28,
-            "delete_files": 0,
-            "bytes": 2670755039,
-            "rows": 393377905
+          "error": {
+            "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_landing.fct_scada', options => map('targ...",
+            "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_landing.fct_scada', older_than => TIMESTAM...",
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_landing.fct_scada', older_than => TIMES..."
           },
-          "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 50329939
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 24,
-            "delete_files": 0,
-            "bytes": 2669557018,
-            "rows": 393377905
-          },
-          "seconds": 20.898
+          "seconds": 5.859
         },
         "dbt_polars_landing.fct_scada_today": {
           "before": {
             "snapshots": 4,
-            "data_files": 3,
+            "data_files": 4,
             "delete_files": 0,
-            "bytes": 2329906,
-            "rows": 466207
+            "bytes": 2483084,
+            "rows": 489778
           },
           "compact": {
             "rewritten": 0,
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 3,
-            "data_files": 3,
+            "snapshots": 4,
+            "data_files": 4,
             "delete_files": 0,
-            "bytes": 2329906,
-            "rows": 466207
+            "bytes": 2483084,
+            "rows": 489778
           },
-          "seconds": 5.465
+          "error": {
+            "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_landing.fct_scada_today', options => map...",
+            "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_landing.fct_scada_today', older_than => TI...",
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_landing.fct_scada_today', older_than =>..."
+          },
+          "seconds": 3.436
         },
         "dbt_polars_mart.dim_duid": {
           "before": {
@@ -359,52 +433,62 @@
             "bytes": 23372,
             "rows": 691
           },
-          "seconds": 4.794
+          "error": {
+            "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_mart.dim_duid', options => map('target-f...",
+            "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_mart.dim_duid', older_than => TIMESTAMP '2...",
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_mart.dim_duid', older_than => TIMESTAMP..."
+          },
+          "seconds": 4.143
         },
         "dbt_polars_mart.fct_summary": {
           "before": {
-            "snapshots": 3,
-            "data_files": 20,
+            "snapshots": 4,
+            "data_files": 17,
             "delete_files": 0,
-            "bytes": 1165043599,
-            "rows": 152681860
+            "bytes": 1165398860,
+            "rows": 152747069
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 11923686
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 3,
-            "data_files": 16,
+            "snapshots": 4,
+            "data_files": 17,
             "delete_files": 0,
-            "bytes": 1164964321,
-            "rows": 152681860
+            "bytes": 1165398860,
+            "rows": 152747069
           },
-          "seconds": 12.667
+          "error": {
+            "compact": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.rewrite_data_files(table => 'dbt_polars_mart.fct_summary', options => map('targe...",
+            "expired": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.expire_snapshots(table => 'dbt_polars_mart.fct_summary', older_than => TIMESTAMP...",
+            "orphans": "[\u001b[31mERROR\u001b[0m]: Encountered an error while running operation: Database Error `CALL` statements are not supported In the SQL statement: CALL onelake.system.remove_orphan_files(table => 'dbt_polars_mart.fct_summary', older_than => TIMEST..."
+          },
+          "seconds": 2.982
         }
       }
     },
     "pyspark_gluten_iceberg": {
       "totals": {
         "tables": 6,
-        "errors": 5,
+        "errors": 0,
         "skipped": 0,
-        "files_before": 1225,
-        "files_after": 1225,
-        "bytes_after": 9689246106,
+        "files_before": 78,
+        "files_after": 78,
+        "bytes_after": 9900755264,
         "snapshots_before": 11,
-        "snapshots_after": 6,
+        "snapshots_after": 11,
         "compacted": 0,
         "compacted_into": 0,
         "compacted_bytes": 0,
-        "expired": 5,
+        "expired": 0,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -413,106 +497,114 @@
         "dbt_gluten_landing.fct_price": {
           "before": {
             "snapshots": 2,
-            "data_files": 136,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 651602475,
-            "rows": 4831685
+            "bytes": 571951290,
+            "rows": 4833125
           },
-          "expired": 1,
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 136,
+            "snapshots": 2,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 651602475,
-            "rows": 4831685
+            "bytes": 571951290,
+            "rows": 4833125
           },
-          "error": {
-            "compact": "write compacted files for group \"0:_\": error encountered during schema visitor: cannot resolve type: cannot promote timestamp to timestamptz"
-          },
-          "seconds": 26.621
+          "seconds": 34.944
         },
         "dbt_gluten_landing.fct_price_today": {
           "before": {
             "snapshots": 2,
-            "data_files": 89,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 2845155,
-            "rows": 7770
+            "bytes": 625518,
+            "rows": 8160
           },
-          "expired": 1,
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 89,
+            "snapshots": 2,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 2845155,
-            "rows": 7770
+            "bytes": 625518,
+            "rows": 8160
           },
-          "error": {
-            "compact": "write compacted files for group \"0:_\": error encountered during schema visitor: cannot resolve type: cannot promote timestamp to timestamptz"
-          },
-          "seconds": 32.637
+          "seconds": 24.366
         },
         "dbt_gluten_landing.fct_scada": {
           "before": {
             "snapshots": 2,
-            "data_files": 684,
+            "data_files": 56,
             "delete_files": 0,
-            "bytes": 7318244332,
-            "rows": 393377905
+            "bytes": 7550907582,
+            "rows": 393545809
           },
-          "expired": 1,
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 684,
+            "snapshots": 2,
+            "data_files": 56,
             "delete_files": 0,
-            "bytes": 7318244332,
-            "rows": 393377905
+            "bytes": 7550907582,
+            "rows": 393545809
           },
-          "error": {
-            "compact": "write compacted files for group \"0:_\": error encountered during schema visitor: cannot resolve type: cannot promote timestamp to timestamptz"
-          },
-          "seconds": 17.215
+          "seconds": 21.164
         },
         "dbt_gluten_landing.fct_scada_today": {
           "before": {
             "snapshots": 2,
-            "data_files": 88,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 3754339,
-            "rows": 466207
+            "bytes": 3930541,
+            "rows": 489778
           },
-          "expired": 1,
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 88,
+            "snapshots": 2,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 3754339,
-            "rows": 466207
+            "bytes": 3930541,
+            "rows": 489778
           },
-          "error": {
-            "compact": "write compacted files for group \"0:_\": error encountered during schema visitor: cannot resolve type: cannot promote timestamp to timestamptz"
-          },
-          "seconds": 19.89
+          "seconds": 23.583
         },
         "dbt_gluten_mart.dim_duid": {
           "before": {
@@ -540,33 +632,35 @@
             "bytes": 22466,
             "rows": 691
           },
-          "seconds": 3.078
+          "seconds": 13.892
         },
         "dbt_gluten_mart.fct_summary": {
           "before": {
             "snapshots": 2,
-            "data_files": 226,
+            "data_files": 13,
             "delete_files": 0,
-            "bytes": 1712777339,
-            "rows": 152681860
+            "bytes": 1773317867,
+            "rows": 152747069
           },
-          "expired": 1,
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 226,
+            "snapshots": 2,
+            "data_files": 13,
             "delete_files": 0,
-            "bytes": 1712777339,
-            "rows": 152681860
+            "bytes": 1773317867,
+            "rows": 152747069
           },
-          "error": {
-            "compact": "write compacted files for group \"0:_\": error encountered during schema visitor: cannot resolve type: cannot promote timestamp to timestamptz"
-          },
-          "seconds": 14.143
+          "seconds": 20.29
         }
       }
     },
@@ -575,15 +669,15 @@
         "tables": 6,
         "errors": 0,
         "skipped": 0,
-        "files_before": 108,
-        "files_after": 96,
-        "bytes_after": 16878568594,
-        "snapshots_before": 11,
-        "snapshots_after": 9,
-        "compacted": 15,
-        "compacted_into": 3,
-        "compacted_bytes": 22422138,
-        "expired": 5,
+        "files_before": 40,
+        "files_after": 40,
+        "bytes_after": 8182248920,
+        "snapshots_before": 14,
+        "snapshots_after": 11,
+        "compacted": 0,
+        "compacted_into": 0,
+        "compacted_bytes": 0,
+        "expired": 3,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -592,10 +686,38 @@
         "dbt_trino_landing.fct_price": {
           "before": {
             "snapshots": 2,
-            "data_files": 10,
+            "data_files": 3,
             "delete_files": 0,
-            "bytes": 820604950,
-            "rows": 7282730
+            "bytes": 528227346,
+            "rows": 4833125
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 528227346,
+            "rows": 4833125
+          },
+          "seconds": 35.873
+        },
+        "dbt_trino_landing.fct_price_today": {
+          "before": {
+            "snapshots": 3,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 570081,
+            "rows": 8160
           },
           "compact": {
             "rewritten": 0,
@@ -609,49 +731,49 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 10,
-            "delete_files": 0,
-            "bytes": 820604950,
-            "rows": 7282730
-          },
-          "seconds": 4.544
-        },
-        "dbt_trino_landing.fct_price_today": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 5,
-            "delete_files": 0,
-            "bytes": 641511,
-            "rows": 7770
-          },
-          "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 641511
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
             "snapshots": 2,
             "data_files": 1,
             "delete_files": 0,
-            "bytes": 566881,
-            "rows": 7770
+            "bytes": 570081,
+            "rows": 8160
           },
-          "seconds": 11.801
+          "seconds": 16.057
         },
         "dbt_trino_landing.fct_scada": {
           "before": {
             "snapshots": 2,
-            "data_files": 69,
+            "data_files": 32,
             "delete_files": 0,
-            "bytes": 12190194287,
-            "rows": 754255346
+            "bytes": 6341136123,
+            "rows": 393545809
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 32,
+            "delete_files": 0,
+            "bytes": 6341136123,
+            "rows": 393545809
+          },
+          "seconds": 19.041
+        },
+        "dbt_trino_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 3,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 2695631,
+            "rows": 489778
           },
           "compact": {
             "rewritten": 0,
@@ -665,48 +787,20 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 69,
-            "delete_files": 0,
-            "bytes": 12190194287,
-            "rows": 754255346
-          },
-          "seconds": 10.077
-        },
-        "dbt_trino_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 5,
-            "delete_files": 0,
-            "bytes": 2746392,
-            "rows": 466207
-          },
-          "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 2746392
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
             "snapshots": 2,
             "data_files": 1,
             "delete_files": 0,
-            "bytes": 2667118,
-            "rows": 466207
+            "bytes": 2695631,
+            "rows": 489778
           },
-          "seconds": 10.217
+          "seconds": 15.897
         },
         "dbt_trino_mart.dim_duid": {
           "before": {
             "snapshots": 1,
-            "data_files": 2,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 20161,
+            "bytes": 17866,
             "rows": 691
           },
           "compact": {
@@ -722,25 +816,25 @@
           },
           "after": {
             "snapshots": 1,
-            "data_files": 2,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 20161,
+            "bytes": 17866,
             "rows": 691
           },
-          "seconds": 3.234
+          "seconds": 12.572
         },
         "dbt_trino_mart.fct_summary": {
           "before": {
-            "snapshots": 2,
-            "data_files": 17,
-            "delete_files": 4,
-            "bytes": 3864091056,
-            "rows": 453091093
+            "snapshots": 3,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 1309601873,
+            "rows": 152747069
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 19034235
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
           "expired": 1,
           "orphans": {
@@ -750,12 +844,12 @@
           },
           "after": {
             "snapshots": 2,
-            "data_files": 13,
-            "delete_files": 4,
-            "bytes": 3864515197,
-            "rows": 453091093
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 1309601873,
+            "rows": 152747069
           },
-          "seconds": 12.211
+          "seconds": 10.033
         }
       }
     },
@@ -764,15 +858,15 @@
         "tables": 6,
         "errors": 0,
         "skipped": 0,
-        "files_before": 70,
-        "files_after": 62,
-        "bytes_after": 10251669844,
-        "snapshots_before": 14,
-        "snapshots_after": 9,
-        "compacted": 10,
-        "compacted_into": 2,
-        "compacted_bytes": 31908855,
-        "expired": 7,
+        "files_before": 53,
+        "files_after": 53,
+        "bytes_after": 5194793888,
+        "snapshots_before": 10,
+        "snapshots_after": 8,
+        "compacted": 0,
+        "compacted_into": 0,
+        "compacted_bytes": 0,
+        "expired": 2,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -780,18 +874,18 @@
       "tables": {
         "dbt_sail_landing.fct_price": {
           "before": {
-            "snapshots": 3,
-            "data_files": 8,
+            "snapshots": 1,
+            "data_files": 9,
             "delete_files": 0,
-            "bytes": 543313470,
-            "rows": 4831685
+            "bytes": 543547913,
+            "rows": 4833125
           },
           "compact": {
             "rewritten": 0,
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 2,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -799,27 +893,55 @@
           },
           "after": {
             "snapshots": 1,
-            "data_files": 8,
+            "data_files": 9,
             "delete_files": 0,
-            "bytes": 543313470,
-            "rows": 4831685
+            "bytes": 543547913,
+            "rows": 4833125
           },
-          "seconds": 4.301
+          "seconds": 11.65
         },
         "dbt_sail_landing.fct_price_today": {
           "before": {
-            "snapshots": 3,
-            "data_files": 2,
+            "snapshots": 1,
+            "data_files": 3,
             "delete_files": 0,
-            "bytes": 620549,
-            "rows": 7770
+            "bytes": 674202,
+            "rows": 8160
           },
           "compact": {
             "rewritten": 0,
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 674202,
+            "rows": 8160
+          },
+          "seconds": 4.849
+        },
+        "dbt_sail_landing.fct_scada": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 29,
+            "delete_files": 0,
+            "bytes": 3616324375,
+            "rows": 393545809
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -827,53 +949,25 @@
           },
           "after": {
             "snapshots": 2,
-            "data_files": 2,
+            "data_files": 29,
             "delete_files": 0,
-            "bytes": 620549,
-            "rows": 7770
+            "bytes": 3616324375,
+            "rows": 393545809
           },
-          "seconds": 5.151
-        },
-        "dbt_sail_landing.fct_scada": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 40,
-            "delete_files": 0,
-            "bytes": 5671644058,
-            "rows": 616320433
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 2,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 40,
-            "delete_files": 0,
-            "bytes": 5671644058,
-            "rows": 616320433
-          },
-          "seconds": 10.024
+          "seconds": 7.686
         },
         "dbt_sail_landing.fct_scada_today": {
           "before": {
             "snapshots": 2,
-            "data_files": 5,
+            "data_files": 2,
             "delete_files": 0,
-            "bytes": 2884542,
-            "rows": 466207
+            "bytes": 2903177,
+            "rows": 489778
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 2884542
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
           "expired": 1,
           "orphans": {
@@ -882,13 +976,13 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 2,
-            "data_files": 1,
+            "snapshots": 1,
+            "data_files": 2,
             "delete_files": 0,
-            "bytes": 2730620,
-            "rows": 466207
+            "bytes": 2903177,
+            "rows": 489778
           },
-          "seconds": 9.313
+          "seconds": 6.15
         },
         "dbt_sail_mart.dim_duid": {
           "before": {
@@ -916,20 +1010,20 @@
             "bytes": 23382,
             "rows": 691
           },
-          "seconds": 4.298
+          "seconds": 5.915
         },
         "dbt_sail_mart.fct_summary": {
           "before": {
-            "snapshots": 2,
-            "data_files": 13,
+            "snapshots": 3,
+            "data_files": 8,
             "delete_files": 0,
-            "bytes": 4033329609,
-            "rows": 596757313
+            "bytes": 1031320839,
+            "rows": 152747069
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 29024313
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
           "expired": 1,
           "orphans": {
@@ -939,60 +1033,60 @@
           },
           "after": {
             "snapshots": 2,
-            "data_files": 9,
+            "data_files": 8,
             "delete_files": 0,
-            "bytes": 4033337765,
-            "rows": 596757313
+            "bytes": 1031320839,
+            "rows": 152747069
           },
-          "seconds": 13.692
+          "seconds": 4.347
         }
       }
     }
   },
   "tests": {
-    "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47435902411",
-    "finished": "2026-12-04T23:08:52Z",
+    "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47575516484",
+    "finished": "2026-12-05T23:16:43Z",
     "legs": {
       "duckdb_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 529.471,
+        "seconds": 751.506,
         "not_passed": {}
       },
       "polars_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 387.144,
+        "seconds": 416.592,
         "not_passed": {}
       },
       "pyspark_gluten_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 498.718,
+        "seconds": 505.136,
         "not_passed": {}
       },
       "trino_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 417.704,
+        "seconds": 409.22,
         "not_passed": {}
       },
       "lakesail_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 442.905,
+        "seconds": 544.193,
         "not_passed": {}
       },
       "duckrun": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 548.796,
+        "seconds": 533.123,
         "not_passed": {}
       },
       "polars_delta": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 482.135,
+        "seconds": 599.749,
         "not_passed": {}
       }
     }
