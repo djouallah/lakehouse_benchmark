@@ -1,13 +1,13 @@
 {
  "engine": "iceberg_go",
- "version": "v0.8.0",
+ "version": "v0.8.1-0.20261205003523-43e3820a05ef",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "iceberg-go loads the REST catalog",
    "outcome": "supported",
-   "detail": "iceberg-go v0.8.0; the REST catalog lists 46 namespace(s)"
+   "detail": "iceberg-go v0.8.1-0.20261205003523-43e3820a05ef; the REST catalog lists 46 namespace(s)"
   },
   {
    "key": "create_table",
@@ -99,6 +99,13 @@
    "question": "Delete(filter)",
    "outcome": "supported",
    "detail": "Delete: the reloaded table reads [(2, 20), (3, 30)]"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "replace a table (CREATE OR REPLACE TABLE ... AS)",
+   "outcome": "no",
+   "detail": "iceberg-go has no replace-table call (its table API: Append, Overwrite, Delete)"
   },
   {
    "key": "update",
@@ -210,126 +217,28 @@
    "group": "read",
    "question": "max(id) with every data file deleted",
    "outcome": "no",
-   "detail": "max(id) of Scan(id) fails with 4 of 4 data files deleted, so it opens them: open abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/ig_45918631827_1_max/data/00000-0-ec2fb7b0-a84e-4253-8388-573f02dfab8d.parquet: file does not exist"
+   "detail": "max(id) of Scan(id) fails with 4 of 4 data files deleted, so it opens them: open abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/ig_47462340032_1_max/data/00000-0-06369cf2-07b1-443d-aa36-3de6a1ca3790.parquet: file does not exist"
   },
   {
-   "key": "create_branch",
-   "group": "refs",
-   "question": "set-snapshot-ref commit, branch",
-   "outcome": "supported",
-   "detail": "refs now ['main', 'probe_branch']"
-  },
-  {
-   "key": "create_tag",
-   "group": "refs",
-   "question": "set-snapshot-ref commit, tag",
-   "outcome": "supported",
-   "detail": "refs now ['main', 'probe_tag']"
-  },
-  {
-   "key": "rewrite_data_files",
-   "group": "maintenance",
-   "question": "compaction.Analyze + RewriteDataFiles",
-   "outcome": "supported",
-   "detail": "2 -> 1 data file(s), data kept: the reloaded table reads [(1, 10), (2, 20), (3, 30), (4, 40)]"
-  },
-  {
-   "key": "rewrite_manifests",
-   "group": "maintenance",
-   "question": "RewriteManifests",
-   "outcome": "supported",
-   "detail": "a new snapshot rewrote the manifests"
-  },
-  {
-   "key": "add_files",
-   "group": "maintenance",
-   "question": "AddDataFilesByPath",
-   "outcome": "supported",
-   "detail": "AddDataFilesByPath: the reloaded table reads [(1, 10), (2, 20), (3, 30), (7, 70), (8, 80)]"
-  },
-  {
-   "key": "expire_snapshots",
-   "group": "maintenance",
-   "question": "ExpireSnapshots",
-   "outcome": "supported",
-   "detail": "history 3 -> 1 snapshot(s)"
-  },
-  {
-   "key": "remove_orphan_files",
-   "group": "maintenance",
-   "question": "maintenance.DeleteOrphanFiles",
-   "outcome": "supported",
-   "detail": "the unreferenced file is gone from storage: the reloaded table reads [(1, 10), (2, 20), (3, 30)]"
-  },
-  {
-   "key": "namespace_create",
-   "group": "catalog",
-   "question": "catalog.CreateNamespace",
-   "outcome": "supported",
-   "detail": "`ig_45918631827_1_ns` created; list_namespaces has it"
-  },
-  {
-   "key": "namespace_drop",
-   "group": "catalog",
-   "question": "catalog.DropNamespace",
-   "outcome": "supported",
-   "detail": "the empty namespace is gone"
-  },
-  {
-   "key": "namespace_existing",
-   "group": "catalog",
-   "question": "CreateNamespace on an existing namespace (IF NOT EXISTS)",
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count of Scan() with every data file deleted",
    "outcome": "no",
-   "detail": "AlreadyExistsException: The given namespace already exists"
+   "detail": "count of Scan(id) fails with 4 of 4 data files deleted, so it opens them: open abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/ig_47462340032_1_count/data/00000-0-404c9965-5302-4046-8013-872e841145fd.parquet: file does not exist"
   },
   {
-   "key": "drop_purge",
-   "group": "catalog",
-   "question": "catalog.PurgeTable",
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "Scan with a ts filter on a day(ts) table",
+   "outcome": "skipped",
+   "detail": "the iceberg-go bridge passes only an id filter to a scan"
+  },
+  {
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "Scan of a table with Spark's position deletes",
    "outcome": "supported",
-   "detail": "gone from the catalog; 0 of 1 data file(s) still in storage"
-  },
-  {
-   "key": "race_append",
-   "group": "concurrency",
-   "question": "AppendTable; B appends between the read and the commit",
-   "outcome": "supported",
-   "detail": "retried: final [(1, 10), (2, 20), (3, 30), (4, 40), (5, 50)]; commits [409, 200]"
-  },
-  {
-   "key": "race_delete",
-   "group": "concurrency",
-   "question": "Delete id 1; B appends",
-   "outcome": "supported",
-   "detail": "retried: final [(2, 20), (3, 30), (4, 40)]; commits [409, 200]"
-  },
-  {
-   "key": "race_update",
-   "group": "concurrency",
-   "question": "update v + 1 on id 2; B appends",
-   "outcome": "no",
-   "detail": "iceberg-go has no row update or upsert call (its table API: Append, Overwrite, Delete)"
-  },
-  {
-   "key": "list_tables",
-   "group": "catalog",
-   "question": "list tables of a namespace in SQL",
-   "outcome": "supported",
-   "detail": "ListTables: `listed_by_every_engine` among 290 table(s)"
-  },
-  {
-   "key": "list_namespaces",
-   "group": "catalog",
-   "question": "list the catalog's namespaces in SQL",
-   "outcome": "supported",
-   "detail": "ListNamespaces: `_bench_capability` among 45 namespace(s)"
-  },
-  {
-   "key": "create_or_replace",
-   "group": "write",
-   "question": "replace a table (CREATE OR REPLACE TABLE ... AS)",
-   "outcome": "no",
-   "detail": "iceberg-go has no replace-table call (its table API: Append, Overwrite, Delete)"
+   "detail": "Scan(id, v): 4 rows, ids (2, 5) deleted by Spark's position delete files"
   },
   {
    "key": "merge_pruning",
@@ -381,6 +290,20 @@
    "detail": "iceberg-go has no dynamic partition overwrite call (its table API: Append, Overwrite, Delete)"
   },
   {
+   "key": "create_branch",
+   "group": "refs",
+   "question": "set-snapshot-ref commit, branch",
+   "outcome": "supported",
+   "detail": "refs now ['main', 'probe_branch']"
+  },
+  {
+   "key": "create_tag",
+   "group": "refs",
+   "question": "set-snapshot-ref commit, tag",
+   "outcome": "supported",
+   "detail": "refs now ['main', 'probe_tag']"
+  },
+  {
    "key": "branch_insert",
    "group": "refs",
    "question": "append to a branch",
@@ -402,28 +325,105 @@
    "detail": "iceberg-go has no a write to a branch call (its table API: Append, Overwrite, Delete)"
   },
   {
-   "key": "count_from_metadata",
-   "group": "read",
-   "question": "count of Scan() with every data file deleted",
-   "outcome": "no",
-   "detail": "count of Scan(id) fails with 4 of 4 data files deleted, so it opens them: open abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/ig_47000282380_1_count/data/00000-0-bbf8e7d6-9952-4ed1-8147-877e5223e044.parquet: file does not exist"
-  },
-  {
-   "key": "transform_pruning",
-   "group": "read",
-   "question": "Scan with a ts filter on a day(ts) table",
-   "outcome": "skipped",
-   "detail": "the iceberg-go bridge passes only an id filter to a scan"
-  },
-  {
-   "key": "read_mor_deletes",
-   "group": "read",
-   "question": "Scan of a table with Spark's position deletes",
+   "key": "rewrite_data_files",
+   "group": "maintenance",
+   "question": "compaction.Analyze + RewriteDataFiles",
    "outcome": "supported",
-   "detail": "Scan(id, v): 4 rows, ids (2, 5) deleted by Spark's position delete files"
+   "detail": "2 -> 1 data file(s), data kept: the reloaded table reads [(1, 10), (2, 20), (3, 30), (4, 40)]"
+  },
+  {
+   "key": "rewrite_manifests",
+   "group": "maintenance",
+   "question": "RewriteManifests",
+   "outcome": "supported",
+   "detail": "a new snapshot rewrote the manifests"
+  },
+  {
+   "key": "add_files",
+   "group": "maintenance",
+   "question": "AddDataFilesByPath",
+   "outcome": "supported",
+   "detail": "AddDataFilesByPath: the reloaded table reads [(1, 10), (2, 20), (3, 30), (7, 70), (8, 80)]"
+  },
+  {
+   "key": "expire_snapshots",
+   "group": "maintenance",
+   "question": "ExpireSnapshots",
+   "outcome": "supported",
+   "detail": "history 3 -> 1 snapshot(s)"
+  },
+  {
+   "key": "remove_orphan_files",
+   "group": "maintenance",
+   "question": "maintenance.DeleteOrphanFiles",
+   "outcome": "supported",
+   "detail": "the unreferenced file is gone from storage: the reloaded table reads [(1, 10), (2, 20), (3, 30)]"
+  },
+  {
+   "key": "namespace_create",
+   "group": "catalog",
+   "question": "catalog.CreateNamespace",
+   "outcome": "supported",
+   "detail": "`ig_47462340032_1_ns` created; list_namespaces has it"
+  },
+  {
+   "key": "namespace_drop",
+   "group": "catalog",
+   "question": "catalog.DropNamespace",
+   "outcome": "supported",
+   "detail": "the empty namespace is gone"
+  },
+  {
+   "key": "namespace_existing",
+   "group": "catalog",
+   "question": "CreateNamespace on an existing namespace (IF NOT EXISTS)",
+   "outcome": "no",
+   "detail": "AlreadyExistsException: The given namespace already exists"
+  },
+  {
+   "key": "list_tables",
+   "group": "catalog",
+   "question": "list tables of a namespace in SQL",
+   "outcome": "supported",
+   "detail": "ListTables: `listed_by_every_engine` among 339 table(s)"
+  },
+  {
+   "key": "list_namespaces",
+   "group": "catalog",
+   "question": "list the catalog's namespaces in SQL",
+   "outcome": "supported",
+   "detail": "ListNamespaces: `_bench_capability` among 47 namespace(s)"
+  },
+  {
+   "key": "drop_purge",
+   "group": "catalog",
+   "question": "catalog.PurgeTable",
+   "outcome": "supported",
+   "detail": "gone from the catalog; 0 of 1 data file(s) still in storage"
+  },
+  {
+   "key": "race_append",
+   "group": "concurrency",
+   "question": "AppendTable; B appends between the read and the commit",
+   "outcome": "supported",
+   "detail": "retried: final [(1, 10), (2, 20), (3, 30), (4, 40), (5, 50)]; commits [409, 200]"
+  },
+  {
+   "key": "race_delete",
+   "group": "concurrency",
+   "question": "Delete id 1; B appends",
+   "outcome": "supported",
+   "detail": "retried: final [(2, 20), (3, 30), (4, 40)]; commits [409, 200]"
+  },
+  {
+   "key": "race_update",
+   "group": "concurrency",
+   "question": "update v + 1 on id 2; B appends",
+   "outcome": "no",
+   "detail": "iceberg-go has no row update or upsert call (its table API: Append, Overwrite, Delete)"
   }
  ],
- "run": "47000282380",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47000282380",
- "date": "2026-12-03"
+ "run": "47462340032",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47462340032",
+ "date": "2026-12-05"
 }
