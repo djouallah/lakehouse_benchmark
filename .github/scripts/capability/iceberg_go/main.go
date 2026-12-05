@@ -298,7 +298,7 @@ func run(ctx context.Context, req request) (any, error) {
 	case "add_files":
 		err = tx.AddDataFilesByPath(ctx, []string{req.Path}, nil, false)
 	case "expire_snapshots":
-		err = tx.ExpireSnapshots(table.WithOlderThan(0), table.WithRetainLast(1))
+		err = tx.ExpireSnapshots(ctx, table.WithOlderThan(0), table.WithRetainLast(1))
 	case "remove_orphan_files":
 		res, err := maintenance.DeleteOrphanFiles(ctx, tbl, maintenance.WithCleanupFilesOlderThan(0))
 		if err != nil {

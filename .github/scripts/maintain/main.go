@@ -308,7 +308,7 @@ func expire(ctx context.Context, cat *rest.Catalog, ident table.Identifier) (int
 	}
 	before := len(tbl.Metadata().Snapshots())
 	tx := tbl.NewTransaction()
-	if err := tx.ExpireSnapshots(table.WithOlderThan(days(expireDays)), table.WithRetainLast(1)); err != nil {
+	if err := tx.ExpireSnapshots(ctx, table.WithOlderThan(days(expireDays)), table.WithRetainLast(1)); err != nil {
 		return 0, err
 	}
 	if _, err := tx.Commit(ctx); err != nil {
