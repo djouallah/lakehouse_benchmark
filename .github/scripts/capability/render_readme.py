@@ -22,7 +22,6 @@ from pathlib import Path
 # Every engine is asked in SQL, Polars included (its SQLContext with register_catalog): no engine is
 # credited for a library call beside its SQL. pyiceberg and iceberg-go are the libraries, columns
 # of their own, asked through their API (catalog_capability_pyiceberg.py and _iceberg_go.py).
-# iceberg-go is what table maintenance runs on (.github/scripts/maintain).
 ENGINES = (
     "spark",
     "sail",

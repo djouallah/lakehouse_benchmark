@@ -1,0 +1,325 @@
+"""Table maintenance for ONE workload leg, on that leg's own engine:
+`python workload_maintain_engine.py <parts dir>`.
+
+The engine is BENCH_ENGINE, one of the Iceberg legs: duckdb, polars, gluten, trino or sail. Each
+of its dbt_<engine>_{landing,mart} tables gets three steps, each a `dbt run-operation
+maintain_table` (workload/macros/maintain_table.sql), the SQL a user of that engine would write:
+
+    1. compact: data files to 128 MiB;
+    2. expire: snapshots older than EXPIRE_OLDER_THAN_DAYS, the current one kept;
+    3. orphans: files no snapshot references, older than ORPHAN_OLDER_THAN_DAYS.
+
+One step at a time, so a step the engine refuses is recorded with its error and the next still
+runs. What each step did is counted from the catalog (pyiceberg: snapshots, data files) and from
+the storage (the files under the table's location), before and after it -- never from what the
+engine returns. A file under a hidden path (_delta_log/, OneLake's Delta view of the table) that
+disappears is recorded as `hidden_deleted`.
+
+Writes parts/maintenance_<engine>.json in table_maintenance.yml's record shape;
+workload_maintain.py merge joins the legs' parts into one record.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from workload_run_engine import PROJECT, Dbt, start_gluten, start_sail, versions  # noqa: E402
+
+from bench import auth, onelake, scrub  # noqa: E402
+from bench.report import leak_check  # noqa: E402
+from bench.workload.config import WorkloadConfig  # noqa: E402
+
+LEGS = ("duckdb", "polars", "gluten", "trino", "sail")
+# dbt's own scratch relations (Spark's <model>__stage_<id>, Trino's <model>__dbt_tmp_<id>).
+SCRATCH = ("__stage", "__dbt_tmp")
+TARGET_MB = 128
+EXPIRE_DAYS = float(os.environ.get("EXPIRE_OLDER_THAN_DAYS") or 1)
+# A file younger than this may belong to a commit in flight, so it is never a candidate.
+ORPHAN_DAYS = float(os.environ.get("ORPHAN_OLDER_THAN_DAYS") or 3)
+# Stop starting new tables past this much wall clock, so the leg reports what it did.
+BUDGET_MINUTES = float(os.environ.get("MAINTAIN_BUDGET_MINUTES") or 25)
+
+
+def oneline(text: str, limit: int = 600) -> str:
+    text = " ".join(scrub.scrub(str(text)).split())
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def state(tbl) -> tuple[dict, dict[str, int]]:
+    """What the current snapshot holds, from its manifests, and its data files (path -> bytes)."""
+    files: dict[str, int] = {}
+    deletes: set[str] = set()
+    rows = 0
+    if tbl.current_snapshot() is not None:
+        for task in tbl.scan().plan_files():
+            files[task.file.file_path] = task.file.file_size_in_bytes
+            rows += task.file.record_count
+            deletes.update(d.file_path for d in task.delete_files)
+    return {
+        "snapshots": len(tbl.metadata.snapshots),
+        "data_files": len(files),
+        "delete_files": len(deletes),
+        "bytes": sum(files.values()),
+        "rows": rows,
+    }, files
+
+
+def stored(location: str) -> dict[str, int]:
+    """Every file under the table's location in the storage (path -> bytes)."""
+    url = urlparse(location)
+    container = url.netloc.split("@", 1)[0]
+    root = url.path.strip("/")
+    fs = onelake.service_client().get_file_system_client(container)
+    return {
+        p.name[len(root) :].lstrip("/"): p.content_length or 0
+        for p in fs.get_paths(path=root, recursive=True)
+        if not p.is_directory
+    }
+
+
+def hidden(path: str) -> bool:
+    return any(seg.startswith(("_", ".")) for seg in path.split("/"))
+
+
+class Leg:
+    def __init__(self, engine: str, cfg: WorkloadConfig):
+        self.engine = engine
+        self.cfg = cfg
+        self.dbt = Dbt(engine)
+        self.catalog = auth.catalog(cfg)
+        self.errors: list[str] = []
+
+    def _keep_errors(self, event) -> None:
+        if event.info.level == "error" and event.info.msg:
+            self.errors.append(event.info.msg)
+
+    def step(self, schema: str, table: str, step: str, older_than_days: float = 0) -> str | None:
+        """One maintenance step through dbt; the engine's error, or None."""
+        cutoff = datetime.now(UTC) - timedelta(days=older_than_days)
+        args = {
+            "schema": schema,
+            "table": table,
+            "step": step,
+            "older_than": cutoff.strftime("%Y-%m-%d %H:%M:%S"),
+            "retention": f"{older_than_days:g}d",
+        }
+        self.errors.clear()
+        ok, _ = self.dbt.run(
+            "run-operation",
+            "maintain_table",
+            "--args",
+            json.dumps(args),
+            callbacks=[self._keep_errors],
+        )
+        if ok:
+            return None
+        return oneline(" | ".join(self.errors) or self.dbt.last_error or "dbt run-operation failed")
+
+    def load(self, ident: str):
+        return self.catalog.load_table(ident)
+
+    def maintain(self, schema: str, table: str) -> dict:
+        ident = f"{schema}.{table}"
+        entry: dict = {"engine": self.engine, "table": ident}
+        error: dict[str, str] = {}
+
+        def fail(step: str, message: str) -> None:
+            error[step] = message
+            scrub.safe_print(f"  {step}: {message}")
+
+        try:
+            tbl = self.load(ident)
+            entry["before"], files = state(tbl)
+        except Exception as exc:  # noqa: BLE001 - recorded, the next table still runs
+            fail("load", oneline(scrub.scrub_exc(exc)))
+            entry["error"] = error
+            return entry
+
+        # 1. compact: the data files the step took out and the ones it wrote.
+        if message := self.step(schema, table, "compact"):
+            fail("compact", message)
+        tbl = self.load(ident)
+        _, after = state(tbl)
+        gone = set(files) - set(after)
+        entry["compact"] = {
+            "rewritten": len(gone),
+            "added": len(set(after) - set(files)),
+            "rewritten_bytes": sum(files[p] for p in gone),
+        }
+        scrub.safe_print(f"  compact: {len(gone)} -> {entry['compact']['added']} files")
+
+        # 2. expire: snapshots in the history before and after.
+        before = len(tbl.metadata.snapshots)
+        if message := self.step(schema, table, "expire", EXPIRE_DAYS):
+            fail("expired", message)
+        tbl = self.load(ident)
+        entry["expired"] = max(0, before - len(tbl.metadata.snapshots))
+        scrub.safe_print(f"  expired: {entry['expired']} snapshots")
+
+        # 3. orphans: the files under the table's location before and after.
+        try:
+            listed = stored(tbl.metadata.location)
+        except Exception as exc:  # noqa: BLE001
+            fail("orphans", "listing the table's files: " + oneline(scrub.scrub_exc(exc)))
+            listed = None
+        if message := self.step(schema, table, "orphans", ORPHAN_DAYS):
+            fail("orphans", message)
+        if listed is not None:
+            try:
+                now = stored(tbl.metadata.location)
+                deleted = set(listed) - set(now)
+                entry["orphans"] = {
+                    "deleted": len(deleted),
+                    "failed": 0,
+                    "bytes": sum(listed[p] for p in deleted),
+                }
+                lost = sorted(p for p in deleted if hidden(p))
+                if lost:
+                    entry["orphans"]["hidden_deleted"] = len(lost)
+                    entry["orphans"]["hidden_deleted_examples"] = lost[:3]
+                scrub.safe_print(f"  orphans: {len(deleted)} deleted, {len(lost)} hidden")
+            except Exception as exc:  # noqa: BLE001
+                fail("orphans", "listing the table's files: " + oneline(scrub.scrub_exc(exc)))
+
+        try:
+            entry["after"], _ = state(self.load(ident))
+            scrub.safe_print(
+                f"  now: {entry['after']['data_files']} data files, "
+                f"{entry['after']['snapshots']} snapshots"
+            )
+        except Exception as exc:  # noqa: BLE001
+            fail("after", oneline(scrub.scrub_exc(exc)))
+        if error:
+            entry["error"] = error
+        return entry
+
+
+def tables(catalog, engine: str) -> list[tuple[str, str]]:
+    pattern = re.compile(rf"^dbt_{engine}_(landing|mart)$")
+    out = []
+    for ns in catalog.list_namespaces():
+        schema = ".".join(ns)
+        if pattern.match(schema):
+            names = [i[-1] for i in catalog.list_tables(schema)]
+            out += [(schema, n) for n in sorted(names) if not any(s in n for s in SCRATCH)]
+    return out
+
+
+def start_trino(cfg: WorkloadConfig, token: str) -> str:
+    """bench's Trino container with the OneLake catalog, its procedures' minimum retention at the
+    job's ages: Trino refuses anything under 7 days by default."""
+    from bench import trino
+
+    trino.start()
+    conn = trino.connect()
+    try:
+        trino.attach(
+            conn,
+            cfg,
+            token,
+            extra={
+                "iceberg.expire-snapshots.min-retention": f"{EXPIRE_DAYS:g}d",
+                "iceberg.remove-orphan-files.min-retention": f"{ORPHAN_DAYS:g}d",
+            },
+        )
+        return f"{trino.version(conn)} ({trino.IMAGE})"
+    finally:
+        conn.close()
+
+
+def main(parts: Path) -> int:
+    cfg = WorkloadConfig.from_env()
+    engine = cfg.engine
+    if engine not in LEGS:
+        raise SystemExit(f"BENCH_ENGINE must be one of {LEGS}, not {engine!r}")
+    parts.mkdir(parents=True, exist_ok=True)
+    record = {
+        "run_id": cfg.run_id,
+        "run_url": cfg.run_url,
+        "started": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "settings": {
+            "target_mb": TARGET_MB,
+            "expire_days": EXPIRE_DAYS,
+            "orphan_days": ORPHAN_DAYS,
+        },
+        "versions": {engine: versions(engine)},
+        "how": {engine: "dbt run-operation maintain_table (workload/macros/maintain_table.sql)"},
+        "tables": [],
+    }
+    out = parts / f"maintenance_{engine}.json"
+
+    def save() -> None:
+        out.write_text(scrub.scrub(json.dumps(record, indent=2)) + "\n", encoding="utf-8")
+
+    token = auth.onelake_token(fresh=True)
+    os.environ.update(cfg.dbt_env(token))
+    os.environ.setdefault("DUCKDB_TEMP_DIR", "/tmp/duckdb_spill")
+    os.makedirs(os.environ["DUCKDB_TEMP_DIR"], exist_ok=True)
+    if engine == "polars":
+        os.environ["AZURE_STORAGE_TOKEN"] = token
+
+    spark = None
+    try:
+        if engine == "gluten":
+            spark = start_gluten(cfg)
+            record["versions"][engine]["spark"] = spark.version
+        if engine == "sail":
+            spark = start_sail(cfg)
+        if engine == "trino":
+            record["versions"][engine]["trino-server"] = start_trino(cfg, token)
+        os.chdir(PROJECT)
+        leg = Leg(engine, cfg)
+        todo = tables(leg.catalog, engine)
+        scrub.safe_print(
+            f"{engine}: {len(todo)} table(s): compact to {TARGET_MB} MiB, expire snapshots older "
+            f"than {EXPIRE_DAYS:g}d, orphan files older than {ORPHAN_DAYS:g}d; "
+            f"budget {BUDGET_MINUTES:g} min"
+        )
+        t_start = time.monotonic()
+        for i, (schema, table) in enumerate(todo, 1):
+            if (time.monotonic() - t_start) / 60 >= BUDGET_MINUTES:
+                record["tables"].append(
+                    {
+                        "engine": engine,
+                        "table": f"{schema}.{table}",
+                        "skipped": f"not attempted ({BUDGET_MINUTES:g} min budget spent)",
+                    }
+                )
+                continue
+            scrub.safe_print(f"[{i}/{len(todo)}] {schema}.{table} ...")
+            t0 = time.monotonic()
+            entry = leg.maintain(schema, table)
+            entry["seconds"] = round(time.monotonic() - t0, 3)
+            record["tables"].append(entry)
+            save()
+        attempted = [t for t in record["tables"] if "skipped" not in t]
+        return 1 if attempted and all("load" in t.get("error", {}) for t in attempted) else 0
+    except Exception as exc:  # noqa: BLE001 - the part is written either way
+        record["error"] = scrub.scrub_exc(exc)
+        scrub.safe_print(f"::error::{record['error']}")
+        return 1
+    finally:
+        record["finished"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        save()
+        leak_check([out])
+        if spark is not None:
+            spark.close()
+
+
+if __name__ == "__main__":
+    rc = main(Path(sys.argv[1] if len(sys.argv) > 1 else "parts").resolve())
+    if os.environ.get("BENCH_ENGINE") == "sail":
+        # Sail's gRPC server threads are not daemons: a process that returns hangs forever.
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(rc)
+    sys.exit(rc)

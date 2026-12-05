@@ -1,10 +1,12 @@
-"""The table maintenance record, published:
+"""The table maintenance record, merged and published:
+`workload_maintain.py merge <parts dir> <record>` and
 `workload_maintain.py publish <record> [--tests <tests record>] [--write]`.
 
-.github/scripts/maintain (apache/iceberg-go) does the maintenance and writes the record: per table,
-before/after counts and each step's result or its exact error. workload_test.py runs the dbt tests
-on every leg and writes the tests record; it goes into the same files under "tests". This prints
-the step summary, and with --write writes results/maintenance/<run_id>.json plus
+Each Iceberg leg maintains its own tables on its own engine (workload_maintain_engine.py, one
+parts/maintenance_<engine>.json per leg): per table, before/after counts and each step's result
+or its exact error. `merge` joins the legs' parts into one record. workload_test.py runs the dbt
+tests on every leg and writes the tests record; it goes into the same files under "tests". This
+prints the step summary, and with --write writes results/maintenance/<run_id>.json plus
 docs/data/maintenance.json, the In production tab's copy. table_maintenance.yml's commit loop
 re-runs it after every reset onto main.
 """
@@ -95,6 +97,8 @@ def page_data(record: dict) -> dict:
         "finished": record["finished"],
         "settings": record["settings"],
         "versions": record["versions"],
+        "how": record.get("how", {}),
+        "leg_errors": record.get("leg_errors", {}),
         "engines": engines,
         "tests": test_results(record.get("tests")),
     }
@@ -129,6 +133,32 @@ def summary(record: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def merge(parts: Path, record_path: Path) -> int:
+    """The legs' parts as one record: their tables, versions and SQL side by side. A leg whose
+    part is missing (its runner died) is simply absent."""
+    found = sorted(parts.glob("maintenance_*.json"))
+    if not found:
+        print("no maintenance parts")
+        return 1
+    legs = [json.loads(p.read_text(encoding="utf-8")) for p in found]
+    record = {
+        "run_id": legs[0]["run_id"],
+        "run_url": legs[0]["run_url"],
+        "started": min(leg["started"] for leg in legs),
+        "finished": max(leg.get("finished") or leg["started"] for leg in legs),
+        "settings": legs[0]["settings"],
+        "versions": {k: v for leg in legs for k, v in leg["versions"].items()},
+        "how": {k: v for leg in legs for k, v in leg.get("how", {}).items()},
+        "tables": [t for leg in legs for t in leg["tables"]],
+    }
+    errors = {k: leg["error"] for leg in legs if leg.get("error") for k in leg["versions"]}
+    if errors:
+        record["leg_errors"] = errors
+    record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    print(f"merged {len(found)} leg(s), {len(record['tables'])} table(s) into {record_path}")
+    return 0
+
+
 def publish(record_path: Path, write: bool, tests_path: Path | None = None) -> int:
     record = json.loads(record_path.read_text(encoding="utf-8"))
     if tests_path is not None and tests_path.exists():
@@ -149,6 +179,8 @@ def publish(record_path: Path, write: bool, tests_path: Path | None = None) -> i
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "merge":
+        sys.exit(merge(Path(sys.argv[2]), Path(sys.argv[3])))
     if len(sys.argv) < 3 or sys.argv[1] != "publish":
         sys.exit(__doc__)
     tests = Path(sys.argv[sys.argv.index("--tests") + 1]) if "--tests" in sys.argv else None

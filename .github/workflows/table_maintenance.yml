@@ -1,10 +1,14 @@
 name: table maintenance
 
-# THE WORKLOAD'S TABLE MAINTENANCE, once a day: every dbt_<engine>_{landing,mart} table the dbt
-# workload merges into is compacted to 128 MiB files, its snapshots older than a day are expired
-# and its orphan files older than 3 days deleted, all three by apache/iceberg-go
-# (.github/scripts/maintain). workload_maintain.py publish turns the record into the Real
-# workload tab's counts (docs/data/maintenance.json).
+# THE WORKLOAD'S TABLE MAINTENANCE, once a day, EACH LEG ON ITS OWN ENGINE: every
+# dbt_<engine>_{landing,mart} table the dbt workload merges into is compacted to 128 MiB files, its
+# snapshots older than a day are expired and its orphan files older than 3 days deleted, by the
+# engine that writes it, through the same dbt project (workload/macros/maintain_table.sql: Spark's
+# Iceberg procedures on Gluten and Sail, Trino's ALTER TABLE EXECUTE, duckdb-iceberg's functions,
+# Polars SQL's CALL) -- what a user of that stack would run. A step an engine can't do is a
+# finding, recorded with its error. workload_maintain_engine.py counts what each step did from the
+# catalog and the storage; workload_maintain.py merges the legs and publishes the Real workload
+# tab's counts (docs/data/maintenance.json).
 #
 # AND THE WORKLOAD'S dbt TESTS, here and nowhere else (the analytics-as-code pattern): the hourly
 # builds only build. Every hour they re-checked all history, and one grain test took 1,053 s of
@@ -91,21 +95,99 @@ jobs:
           path: workload_tests.json
           if-no-files-found: warn
 
-  compact:
-    name: 🧹 compact, expire, remove orphans
+  maintain:
+    name: 🧹 maintain ${{ matrix.engine }}
     # After the tests, which read the tables as the builds left them; a failed test still compacts.
     needs: dbt_test
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     permissions:
       id-token: write
-      contents: write
+      contents: read
+    strategy:
+      fail-fast: false
+      # One leg at a time: the legs share the catalog and the queue, as in workload.yml.
+      max-parallel: 1
+      matrix:
+        engine: [duckdb, polars, gluten, trino, sail]
     env:
+      BENCH_ENGINE: ${{ matrix.engine }}
       BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      COMPACT_BUDGET_MINUTES: "70"
+      MAINTAIN_BUDGET_MINUTES: "25"
       EXPIRE_OLDER_THAN_DAYS: "1"
       ORPHAN_OLDER_THAN_DAYS: "3"
+      AZURE_TRANSPORT_OPTION_TYPE: curl
+      CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
+      DUCKDB_TEMP_DIR: /mnt/duckdb_spill
+      SPARK_LOCAL_DIRS: /mnt/spark_spill
+      POLARS_TEMP_DIR: /mnt/polars_spill
+    steps:
+      - name: Spill directories
+        run: |
+          sudo mkdir -p /mnt/duckdb_spill /mnt/polars_spill /mnt/spark_spill /mnt/sail_spill
+          sudo chown "$USER" /mnt/duckdb_spill /mnt/polars_spill /mnt/spark_spill /mnt/sail_spill
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/workload_${{ matrix.engine }}.txt
+      # The leg's own stack, as the hourly build installs it, plus what the job counts with:
+      # pyiceberg reads the catalog, the ADLS client lists the files under each table.
+      - name: Install ${{ matrix.engine }}
+        run: |
+          pip install -r "requirements/workload_${BENCH_ENGINE}.txt" -r requirements/maintain_measure.txt
+          pip list --format=freeze | grep -Ei '^(dbt-|duckdb|polars|pyspark|pysail|pyiceberg|trino)' || true
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - uses: actions/setup-java@v5
+        if: matrix.engine == 'gluten'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        if: matrix.engine == 'gluten'
+        with:
+          path: |
+            ~/.ivy2
+            ~/.ivy2.5.2
+            ~/.m2/repository
+          key: ivy-spark41-iceberg111-v1
+      - name: Sail's spill on /mnt
+        if: matrix.engine == 'sail'
+        run: echo "TMPDIR=/mnt/sail_spill" >> "$GITHUB_ENV"
+      - name: Pull the Trino image
+        if: matrix.engine == 'trino'
+        run: docker pull "$(python -c 'from bench.trino import IMAGE; print(IMAGE)')"
+
+      # Its own timeout, under the job's, so the part still gets uploaded. dbt prints errors
+      # unscrubbed and a failing ATTACH can quote the bearer: redact JWT and SAS shapes.
+      - name: Maintain the ${{ matrix.engine }} tables
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          python .github/scripts/workload_maintain_engine.py parts 2>&1 \
+            | sed -uE 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g; s/sig=[A-Za-z0-9%+\/=]+/sig=***REDACTED***/g'
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: maintenance-${{ matrix.engine }}
+          path: parts/maintenance_*.json
+          if-no-files-found: warn
+
+  publish:
+    name: 📋 maintenance record
+    needs: maintain
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
       # Outside the checkout: the commit loop resets the tree onto main.
       RECORD: /tmp/maintenance.json
       TESTS: /tmp/workload_tests/workload_tests.json
@@ -114,36 +196,26 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: .github/scripts/maintain/go.mod
-          cache-dependency-path: .github/scripts/maintain/go.mod
-      - name: Build the maintenance job (iceberg-go)
-        working-directory: .github/scripts/maintain
-        run: go mod tidy && go build -o "$RUNNER_TEMP/maintain" .
-
-      # Its own timeout, under the job's, so the record of what was done still gets published.
-      # It mints its own bearer from the GitHub OIDC endpoint: redact JWT and SAS shapes anyway.
-      - name: Maintain the workload tables
-        timeout-minutes: 100
-        shell: bash
-        run: |
-          "$RUNNER_TEMP/maintain" "$RECORD" 2>&1 \
-            | sed -uE 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g; s/sig=[A-Za-z0-9%+\/=]+/sig=***REDACTED***/g'
-
       - uses: actions/download-artifact@v6
-        if: always()
+        continue-on-error: true
+        with:
+          pattern: maintenance-*
+          merge-multiple: true
+          path: /tmp/maintenance_parts
+      - uses: actions/download-artifact@v6
         continue-on-error: true
         with:
           name: workload-tests
           path: /tmp/workload_tests
 
+      - name: Merge the legs
+        run: python .github/scripts/workload_maintain.py merge /tmp/maintenance_parts "$RECORD" || echo "no parts"
+
       - name: Summarise
-        if: always()
         run: '[ -f "$RECORD" ] && python .github/scripts/workload_maintain.py publish "$RECORD" --tests "$TESTS" || echo "no record"'
 
       - name: Commit results/maintenance
-        if: always() && (inputs.publish || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
+        if: (inputs.publish || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
         run: |
           [ -f "$RECORD" ] || { echo "no record"; exit 0; }
           git config user.name  "github-actions[bot]"

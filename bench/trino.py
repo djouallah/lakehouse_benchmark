@@ -265,8 +265,9 @@ def create_catalog(conn, name: str, connector: str, properties: dict[str, str]) 
     sql(conn, f"CREATE CATALOG {name} USING {connector} WITH ({body})")
 
 
-def attach(conn, cfg: Config, token: str) -> None:
-    """(Re)create the OneLake catalog on `token`."""
+def attach(conn, cfg: Config, token: str, extra: dict[str, str] | None = None) -> None:
+    """(Re)create the OneLake catalog on `token`. `extra`: more catalog properties, e.g. table
+    maintenance's min-retention for expire_snapshots and remove_orphan_files."""
     create_catalog(
         conn,
         CATALOG,
@@ -287,6 +288,7 @@ def attach(conn, cfg: Config, token: str) -> None:
             ),
             **storage_properties(),
             **cache_properties(),
+            **(extra or {}),
         },
     )
 

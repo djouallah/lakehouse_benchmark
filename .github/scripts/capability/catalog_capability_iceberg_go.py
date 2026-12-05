@@ -1,6 +1,6 @@
 """What the OneLake Iceberg REST catalog lets apache/iceberg-go do, through its Go API.
 
-The library table maintenance runs on (.github/scripts/maintain, the same pinned version). Like
+A library for table maintenance outside any engine. Like
 pyiceberg it has no SQL, so each row is asked with the iceberg-go call that does what the SQL
 engines' statement does. The call itself runs in iceberg_go/ (a small Go program, one op per run;
 its error is the answer, in iceberg-go's own words). A row with no such call in iceberg-go (CTAS,
@@ -496,7 +496,7 @@ class IcebergGoCapability(PyicebergCapability):
     def create_tag(self) -> str:
         return self._ref("tag")
 
-    # -- maintenance: the calls .github/scripts/maintain makes ----------------------------------
+    # -- maintenance -------------------------------------------------------------------------
 
     def rewrite_data_files(self) -> str:
         table = self._fresh("compact")
