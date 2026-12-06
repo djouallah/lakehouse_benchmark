@@ -42,20 +42,18 @@ jobs:
       - run: pip install -r requirements/dev.txt -r requirements/layout.txt
       - run: python -m playwright install --with-deps chromium
       - run: pytest -q
-      # GitHub stars for the Orchestration tab's dbt adapters (DBT_ADAPTER_URL and DBT_FABRIC in
-      # docs/index.html), fetched at deploy so they stay current without a commit. A failed call
-      # leaves the repo out and its cell blank.
-      - name: GitHub stars
-        env:
-          GH_TOKEN: ${{ github.token }}
+      # Last month's PyPI downloads of the Orchestration tab's dbt adapters (DBT_ADAPTER_URL and
+      # DBT_FABRIC in docs/index.html), from pypistats.org at deploy so they stay current without a
+      # commit. A failed call leaves the package out and its cell blank.
+      - name: Adapter downloads
         run: |
-          echo '{}' > docs/data/stars.json
-          for repo in duckdb/dbt-duckdb datamindedbe/dbt-polars dbt-labs/dbt-adapters starburstdata/dbt-trino \
-                      djouallah/duckrun microsoft/dbt-fabric microsoft/dbt-fabricspark; do
-            n=$(gh api "repos/$repo" --jq .stargazers_count) || continue
-            jq --arg r "$repo" --argjson n "$n" '. + {($r): $n}' docs/data/stars.json > stars.tmp && mv stars.tmp docs/data/stars.json
+          echo '{}' > docs/data/downloads.json
+          for pkg in dbt-duckdb dbt-polars dbt-spark dbt-trino duckrun dbt-fabric dbt-fabricspark; do
+            n=$(curl -sf --retry 3 --retry-delay 5 "https://pypistats.org/api/packages/$pkg/recent" | jq .data.last_month) || continue
+            jq --arg p "$pkg" --argjson n "$n" '. + {($p): $n}' docs/data/downloads.json > dl.tmp && mv dl.tmp docs/data/downloads.json
+            sleep 2
           done
-          cat docs/data/stars.json
+          cat docs/data/downloads.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
