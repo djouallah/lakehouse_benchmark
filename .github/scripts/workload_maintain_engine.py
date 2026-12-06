@@ -304,7 +304,7 @@ class DeltaLeg:
         actions = pa.table(dt.get_add_actions(flatten=True)).to_pydict()
         files = dict(zip(actions["path"], actions["size_bytes"], strict=True))
         return {
-            "snapshots": len(dt.history()),
+            "snapshots": sum(1 for _ in dt.history()),  # a generator from deltalake 1.7.0
             "data_files": len(files),
             "delete_files": 0,
             "bytes": sum(files.values()),
