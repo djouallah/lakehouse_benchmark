@@ -139,6 +139,11 @@ jobs:
         run: |
           pip install -r "requirements/workload_${BENCH_ENGINE}.txt" -r requirements/maintain_measure.txt
           pip list --format=freeze | grep -Ei '^(dbt-|duckdb|polars|pyspark|pysail|pyiceberg|trino)' || true
+      # Polars main: expire_snapshots and remove_orphan_files are not in a release yet (#31147,
+      # #31155). Over the leg's 2.2.0, dbt-polars' pins untouched.
+      - name: Polars main
+        if: matrix.engine == 'polars'
+        run: pip install --no-deps --force-reinstall -r requirements/maintain_polars_main.txt
       - uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}

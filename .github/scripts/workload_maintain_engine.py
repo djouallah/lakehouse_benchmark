@@ -99,6 +99,26 @@ def hidden(path: str) -> bool:
     return any(seg.startswith(("_", ".")) for seg in path.split("/"))
 
 
+def polars_sql(schema: str, table: str, step: str, older_than: str) -> str:
+    """workload/macros/maintain_table.sql's polars__maintenance_sql, for the dbt-polars#79
+    workaround. Remove with it."""
+    name = f"'{schema}.{table}'"
+    if step == "compact":
+        return (
+            f"CALL onelake.system.rewrite_data_files(table => {name}, "
+            f"options => map('target-file-size-bytes', '{TARGET_MB * 2**20}'))"
+        )
+    if step == "expire":
+        return (
+            f"CALL onelake.system.expire_snapshots(table => {name}, "
+            f"older_than => TIMESTAMP '{older_than}', retain_last => 1)"
+        )
+    return (
+        f"CALL onelake.system.remove_orphan_files(table => {name}, "
+        f"older_than => TIMESTAMP '{older_than}')"
+    )
+
+
 class Leg:
     def __init__(self, engine: str, cfg: WorkloadConfig):
         self.engine = engine
@@ -106,6 +126,17 @@ class Leg:
         self.dbt = Dbt(engine)
         self.catalog = auth.catalog(cfg)
         self.errors: list[str] = []
+        self.polars = None
+        if engine == "polars":
+            # WORKAROUND, remove when datamindedbe/dbt-polars#79 is fixed: dbt-polars runs SQL in a
+            # SQLContext without the profile's Iceberg catalog registered, so Polars refuses CALL
+            # from `dbt run-operation`. Until then the same procedures go through Polars' SQL with
+            # the catalog registered (polars_sql, the macro's polars__maintenance_sql).
+            import polars as pl
+
+            self.polars = pl.SQLContext().register_catalog(
+                "onelake", self.catalog, storage_options={"bearer_token": auth.onelake_token()}
+            )
 
     def _keep_errors(self, event) -> None:
         if event.info.level == "error" and event.info.msg:
@@ -114,6 +145,14 @@ class Leg:
     def step(self, schema: str, table: str, step: str, older_than_days: float = 0) -> str | None:
         """One maintenance step through dbt; the engine's error, or None."""
         cutoff = datetime.now(UTC) - timedelta(days=older_than_days)
+        if self.polars is not None:  # dbt-polars#79 workaround, see __init__
+            statement = polars_sql(schema, table, step, cutoff.strftime("%Y-%m-%d %H:%M:%S"))
+            scrub.safe_print(f"  > {statement}")
+            try:
+                self.polars.execute(statement, eager=True)
+            except Exception as exc:  # noqa: BLE001 - Polars' refusal is the answer
+                return oneline(f"{type(exc).__name__}: {scrub.scrub_exc(exc)}")
+            return None
         args = {
             "schema": schema,
             "table": table,

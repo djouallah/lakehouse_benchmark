@@ -34,7 +34,9 @@
   {%- endif -%}
 {% endmacro %}
 
-{#-- Polars SQL: the same procedures, on the profile's catalog `onelake`. --#}
+{#-- Polars SQL: the same procedures, on the profile's catalog `onelake`. Not reached yet:
+     dbt-polars refuses CALL (datamindedbe/dbt-polars#79), so workload_maintain_engine.py sends
+     these statements through Polars' SQL until it is fixed. --#}
 {% macro polars__maintenance_sql(schema, table, step, older_than, retention) %}
   {%- set name = "'" ~ schema ~ "." ~ table ~ "'" -%}
   {%- if step == 'compact' -%}
