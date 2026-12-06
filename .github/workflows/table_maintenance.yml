@@ -29,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       engines:
-        description: Comma-separated legs to maintain (a trial of only what changed). Only a run of every leg publishes.
+        description: Comma-separated legs to maintain (e.g. only the ones that failed). Publishing updates only these legs.
         type: string
         default: duckdb,polars,gluten,trino,sail,duckrun,polars_delta
       tests:
@@ -265,8 +265,8 @@ jobs:
         run: '[ -f "$RECORD" ] && python .github/scripts/workload_maintain.py publish "$RECORD" --tests "$TESTS" || echo "no record"'
 
       - name: Commit results/maintenance
-        # Only a run of every leg: a trial of some legs would publish a page missing the others.
-        if: (inputs.publish || github.event_name == 'schedule') && needs.plan.outputs.all == 'true' && github.ref == 'refs/heads/main'
+        # A run of some legs updates only theirs on the page (workload_maintain.py keep_other_legs).
+        if: (inputs.publish || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
         run: |
           [ -f "$RECORD" ] || { echo "no record"; exit 0; }
           git config user.name  "github-actions[bot]"

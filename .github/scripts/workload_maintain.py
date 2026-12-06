@@ -193,6 +193,21 @@ def merge(parts: Path, record_path: Path) -> int:
     return 0
 
 
+def keep_other_legs(page: dict) -> dict:
+    """A run of some legs updates only those: the page keeps every other leg's last maintenance,
+    and the last tests when this run had none."""
+    if not PAGE_DATA.exists():
+        return page
+    old = json.loads(PAGE_DATA.read_text(encoding="utf-8"))
+    for key in ("engines", "tools", "leg_errors"):
+        kept = {k: v for k, v in (old.get(key) or {}).items() if k not in page["engines"]}
+        page[key] = {**kept, **page[key]}
+    page["versions"] = {**(old.get("versions") or {}), **page["versions"]}
+    if not page["tests"] and old.get("tests"):
+        page["tests"] = old["tests"]
+    return page
+
+
 def publish(record_path: Path, write: bool, tests_path: Path | None = None) -> int:
     record = json.loads(record_path.read_text(encoding="utf-8"))
     if tests_path is not None and tests_path.exists():
@@ -206,7 +221,8 @@ def publish(record_path: Path, write: bool, tests_path: Path | None = None) -> i
         RESULTS.mkdir(parents=True, exist_ok=True)
         out = RESULTS / f"{record['run_id']}.json"
         out.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-        PAGE_DATA.write_text(json.dumps(page_data(record), indent=2) + "\n", encoding="utf-8")
+        page = keep_other_legs(page_data(record))
+        PAGE_DATA.write_text(json.dumps(page, indent=2) + "\n", encoding="utf-8")
         leak_check([out, PAGE_DATA])
         print(f"wrote {out.relative_to(REPO)} and {PAGE_DATA.relative_to(REPO)}")
     return 0
