@@ -50,26 +50,36 @@ BUDGET_MINUTES = float(os.environ.get("MAINTAIN_BUDGET_MINUTES") or 25)
 
 
 def oneline(text: str, limit: int = 600) -> str:
-    text = " ".join(scrub.scrub(str(text)).split())
+    """One line of an error: no terminal colours, no dbt's "[ERROR]: Encountered an error while
+    running operation:" in front of the engine's own words."""
+    text = re.sub(r"\[[0-9;]*m", "", scrub.scrub(str(text)))
+    text = re.sub(
+        r"^\[ERROR\]:?\s*Encountered an error while running operation:\s*", "", text.strip()
+    )
+    text = " ".join(text.split())
     return text if len(text) <= limit else text[:limit] + "..."
 
 
 def state(tbl) -> tuple[dict, dict[str, int]]:
-    """What the current snapshot holds, from its manifests, and its data files (path -> bytes)."""
+    """What the current snapshot holds, from its manifests, and its data files (path -> bytes).
+
+    rows: the live rows, the data files' rows less the rows their position deletes remove (one
+    row per entry of a delete file). A compaction that applies the deletes keeps `rows` and drops
+    `delete_files` to 0; Trino's merges write such deletes (fct_summary: 4 files, 353,993 rows)."""
     files: dict[str, int] = {}
-    deletes: set[str] = set()
+    deletes: dict[str, int] = {}
     rows = 0
     if tbl.current_snapshot() is not None:
         for task in tbl.scan().plan_files():
             files[task.file.file_path] = task.file.file_size_in_bytes
             rows += task.file.record_count
-            deletes.update(d.file_path for d in task.delete_files)
+            deletes.update({d.file_path: d.record_count for d in task.delete_files})
     return {
         "snapshots": len(tbl.metadata.snapshots),
         "data_files": len(files),
         "delete_files": len(deletes),
         "bytes": sum(files.values()),
-        "rows": rows,
+        "rows": rows - sum(deletes.values()),
     }, files
 
 
