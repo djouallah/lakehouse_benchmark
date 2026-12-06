@@ -1271,15 +1271,18 @@ function renderRealWorkload() {
     const version = t.version && !Object.values(w.legs[e].versions).includes(t.version) ? ` <span class="sub">${esc(shown)}</span>` : "";
     return `${esc(name)}${version}${t.issues.length ? ` <span class="sub">(${t.issues.map(ghIssue).join(", ")})</span>` : ""}`;
   };
+  // How often each leg runs: workload.yml's schedules (daily; polars_delta alone every 2 hours).
+  const EVERY = { polars_delta: "every 2 h" };
+  const batch = (e, l) => l.process_limit ? `${l.process_limit} files <span class="sub">${EVERY[e] ?? "daily"}</span>` : "–";
   const lastRun = l => l.status === "success" ? "✔" : `<span class="err">${esc(l.error || l.status)}</span>`;
   const table = `<table class="stack"><thead><tr><th>Engine</th><th>Engine version</th><th>dbt adapter</th><th>Format</th>
-    <th>Maintenance</th><th>Peak memory</th><th>Files processed</th><th>Last run</th></tr></thead><tbody>${engines.map(e => {
+    <th>Maintenance</th><th>Batch</th><th>Peak memory</th><th>Files processed</th><th>Last run</th></tr></thead><tbody>${engines.map(e => {
     const l = w.legs[e];
     const mem = l.peak_rss_mb ? `<span class="track"><i style="width: ${Math.min(100, 100 * l.peak_rss_mb / 1024 / RUNNER_GB).toFixed(1)}%"></i></span>${gb(l.peak_rss_mb)} / ${RUNNER_GB} GB${l.peak_spill_mb >= 100 ? ` <span class="sub">spill ${gb(l.peak_spill_mb)} GB</span>` : ""}` : "–";
     const files = l.model_files?.fct_scada != null ? `${l.model_files.fct_scada.toLocaleString()}${l.files_behind != null ? ` <span class="sub">· ${l.files_behind.toLocaleString()} behind</span>` : ""}` : "–";
     return `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(wlName(e))}</td>
       <td>${esc(engineVersion(e, l.versions))}</td><td>${esc(l.adapter ?? "")}</td>
-      <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${maintenance(e)}</td>
+      <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${maintenance(e)}</td><td>${batch(e, l)}</td>
       <td>${mem}</td><td>${files}</td><td>${lastRun(l)}</td></tr>`;
   }).join("")}</tbody></table>`;
 
