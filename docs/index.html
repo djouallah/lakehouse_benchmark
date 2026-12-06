@@ -1257,7 +1257,7 @@ function renderRealWorkload() {
   const ghIssue = id => { const [repo, n] = id.split("#"); return `<a href="https://github.com/${repo}/issues/${n}">${esc(id)}</a>`; };
   const engineVersion = (e, v) => {
     const spark = /^([\d.]+) \+ iceberg Apache Iceberg ([\d.]+)/.exec(v.spark ?? "");
-    if (spark) return `Spark ${spark[1]}, Iceberg ${spark[2]}`;
+    if (spark) return `Spark ${spark[1]}${v.gluten ? `, Gluten ${v.gluten}` : ""}, Iceberg ${spark[2]}`;
     if (v["trino-server"]) return `Trino ${v["trino-server"].split(" ")[0]}`;
     const parts = [["duckdb", "duckdb"], ["polars", "polars"], ["pysail", "pysail"], ["deltalake", "deltalake"]]
       .filter(([k]) => v[k]).map(([k, n]) => `${n} ${v[k]}`);
@@ -1274,16 +1274,28 @@ function renderRealWorkload() {
     const version = t.version && !Object.values(w.legs[e].versions).includes(t.version) ? ` <span class="sub">${esc(shown)}</span>` : "";
     return `${esc(name)}${version}${t.issues.length ? ` <span class="sub">(${t.issues.map(ghIssue).join(", ")})</span>` : ""}`;
   };
+  // Stable release: a user can install this stack today and it works. Every part comes from the project's own
+  // published builds -- a release or its official nightly (Gluten's, DuckDB's core_nightly) -- not a wheel built
+  // here from main ("+main" for pysail, "main <sha>" for Polars), and no bug filed that blocks the leg is open
+  // (BLOCKERS, its state from data/reports.json: it turns "yes" by itself once GitHub says fixed).
+  const OUR_BUILD = /\+main|^main /;
+  const BLOCKERS = {
+    duckdb_iceberg: ["duckdb/duckdb-iceberg#1842"],  // orphan files are not deleted on Azure: maintenance runs on iceberg-go
+    polars_iceberg: ["datamindedbe/dbt-polars#79"],  // dbt-polars cannot run Polars' CALL procedures: no maintenance through dbt
+  };
+  const fixed = id => data.reports?.items.find(i => i.id === id)?.state === "fixed";
+  const stable = (e, l) => [...Object.values(l.versions), tools[e]?.version].some(v => OUR_BUILD.test(v || ""))
+    || (BLOCKERS[e] ?? []).some(id => !fixed(id)) ? "no" : "yes";
   const batch = l => l.process_limit ? `${l.process_limit} files` : "–";
   const lastRun = l => l.status === "success" ? "✔" : `<span class="err">${esc(l.error || l.status)}</span>`;
   const table = `<table class="stack"><thead><tr><th>Engine</th><th>Engine version</th><th>dbt adapter</th><th>Format</th>
-    <th>Maintenance</th><th>Files a run</th><th>Peak memory</th><th>Files processed</th><th>Last run</th></tr></thead><tbody>${engines.map(e => {
+    <th>Maintenance</th><th>Stable release</th><th>Files a run</th><th>Peak memory</th><th>Files processed</th><th>Last run</th></tr></thead><tbody>${engines.map(e => {
     const l = w.legs[e];
     const mem = l.peak_rss_mb ? `<span class="track"><i style="width: ${Math.min(100, 100 * l.peak_rss_mb / 1024 / RUNNER_GB).toFixed(1)}%"></i></span>${gb(l.peak_rss_mb)} / ${RUNNER_GB} GB${l.peak_spill_mb >= 100 ? ` <span class="sub">spill ${gb(l.peak_spill_mb)} GB</span>` : ""}` : "–";
     const files = l.model_files?.fct_scada != null ? `${l.model_files.fct_scada.toLocaleString()}${l.files_behind != null ? ` <span class="sub">· ${l.files_behind.toLocaleString()} behind</span>` : ""}` : "–";
     return `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(wlName(e))}</td>
       <td>${esc(engineVersion(e, l.versions))}</td><td>${esc(l.adapter ?? "")}</td>
-      <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${maintenance(e)}</td><td>${batch(l)}</td>
+      <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${maintenance(e)}</td><td>${stable(e, l)}</td><td>${batch(l)}</td>
       <td>${mem}</td><td>${files}</td><td>${lastRun(l)}</td></tr>`;
   }).join("")}</tbody></table>`;
 

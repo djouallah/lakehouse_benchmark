@@ -106,6 +106,13 @@ def start_gluten(cfg: WorkloadConfig):
     return engine
 
 
+def gluten_version(session) -> str:
+    """The Gluten bundle on the classpath, from its file name: e.g. 1.9.0-SNAPSHOT (a nightly)."""
+    path = session.sparkContext.getConf().get("spark.driver.extraClassPath", "")
+    found = re.search(r"linux_amd64-([0-9][\w.-]*)\.jar", path)
+    return found.group(1) if found else ""
+
+
 def start_sail(cfg: WorkloadConfig):
     """bench's Sail session, the one the Sail ETL writes with. Kept alive for the process.
 
@@ -417,6 +424,7 @@ def main(parts: Path) -> int:
         if engine == "gluten":
             spark = start_gluten(cfg)
             part["versions"]["spark"] = spark.version
+            part["versions"]["gluten"] = gluten_version(spark.session)
         if engine == "sail":
             spark = start_sail(cfg)
         if engine == "trino":
