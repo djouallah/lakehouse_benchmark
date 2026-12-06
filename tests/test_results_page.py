@@ -140,7 +140,8 @@ def test_complex_read_write_orchestration_then_in_production_are_the_last_top_ta
     bar = [line.strip() for line in rows("GROUPS").split("\n") if "bar: false" not in line]
     assert bar[-4].startswith('{ id: "read", title: "Complex read", subs: [SUITES[1]] },')
     assert bar[-3].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
-    assert bar[-2].startswith('{ id: "orchestration", title: "Orchestration", subs: [DBT] },')
+    orchestration = '{ id: "orchestration", title: "Orchestration", subs: [PROJECT, DBT] },'
+    assert bar[-2].startswith(orchestration)
     assert bar[-1].startswith('{ id: "summary", title: "In production", subs: [REAL_WORKLOAD] },')
 
 

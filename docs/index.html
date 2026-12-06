@@ -302,7 +302,7 @@ main .tiles > a { color: inherit; }
 .rw .stack .track { display: inline-block; width: 60px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 6px; }
 .rw .stack .track i { display: block; height: 100%; background: var(--c); }
 .rw .stack .err { color: var(--ink-2); white-space: normal; }
-.rw svg.dag { display: block; width: 100%; height: auto; max-height: calc(100vh - 635px); margin: 10px 0 0; }  /* the Orchestration page: as big as fits under the adapters table */
+.rw svg.dag { display: block; width: 100%; height: auto; max-height: calc(100vh - 250px); margin: 10px 0 0; }  /* the dbt project page: as big as fits under the pills and its one line */
 .rw .dag .edge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 6; animation: rwflow 1.4s linear infinite; }
 @keyframes rwflow { to { stroke-dashoffset: -22; } }
 @media (prefers-reduced-motion: reduce) { .rw .dag .edge { animation: none; } }
@@ -314,6 +314,7 @@ main .tiles > a { color: inherit; }
 .rw .dag .dot { stroke-width: 1.5; }
 .rw .dag .node { cursor: pointer; }
 .rw a, .rw-panel a { color: var(--accent); }
+.rw .intro { color: var(--ink-2); margin: 12px 0 0; }
 .rw-panel { position: fixed; z-index: 40; width: min(600px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto;
   padding: 14px 16px; border: 1px solid var(--grid); border-radius: 12px; background: var(--raised); color: var(--ink);
   box-shadow: 0 10px 32px rgba(0, 0, 0, .18); font-size: 13px; }
@@ -513,6 +514,7 @@ main .tiles > a { color: inherit; }
       <a href="https://github.com/djouallah/lakehouse_benchmark">repo</a>.</p>
   </section>
   <section class="cap rows" id="engines" hidden></section>
+  <section class="rw" id="project" hidden></section>
   <section class="cap rows" id="dbt" hidden></section>
 
 </main>
@@ -629,9 +631,10 @@ const OVERVIEW = { id: "overview", title: "Overview" };
 const REAL_WORKLOAD = { id: "workload", title: "In production", json: "data/workload.json" };
 const MAINTENANCE = { json: "data/maintenance.json" };  // table_maintenance.yml: the daily dbt test count on the In production tab
 const PRUNING = { id: "pruning", title: "File pruning" };
-const DBT = { id: "dbt", title: "dbt" };  // the adapters the In production legs run, from workload.json
+const DBT = { id: "dbt", title: "dbt adapters" };  // the adapters the In production legs run, from workload.json
+const PROJECT = { id: "project", title: "dbt project" };  // the project's DAG, from workload.json
 const REPORTS = { id: "reports", title: "Bug reports", json: "data/reports.json" };
-const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, DBT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, DELTA, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
+const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, DBT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, DELTA, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
 // The top tabs and their pill sub-tabs, in the order of the story: the premise (any engine, one catalog) and how
 // a lake table works and how an engine does less work, what it supports; then the complex reads, the writes (CSVs
 // into one table, then dbt, the way it is done in practice) and the real write (the dbt workload). Bug reports and
@@ -642,7 +645,7 @@ const GROUPS = [
   { id: "features", title: "Table format support", subs: [CAPABILITY, DELTA] },  // one grid per format, same groups
   { id: "read", title: "Complex read", subs: [SUITES[1]] },  // TPC-DS-like
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
-  { id: "orchestration", title: "Orchestration", subs: [DBT] },  // the dbt adapters and the project behind In production
+  { id: "orchestration", title: "Orchestration", subs: [PROJECT, DBT] },  // the dbt project behind In production, then its adapters
   { id: "summary", title: "In production", subs: [REAL_WORKLOAD] },  // last
   { id: "about", title: "About", subs: [ABOUT], bar: false },  // a header link, not a tab
   { id: "bugs", title: "Bug reports", subs: [REPORTS], bar: false },  // a header link, next to About
@@ -692,6 +695,7 @@ function render() {
   if (page === TIMELINE) { renderTimeline(); return; }
   if (page === OVERVIEW) { renderOverview(); return; }
   if (page === REAL_WORKLOAD) { renderRealWorkload(); return; }
+  if (page === PROJECT) { renderProject(); return; }
   if (page === DBT) { renderDbt(); return; }
   if (page === ARCH) { renderArch(); return; }
   if (page === ANATOMY) { renderAnatomy(); return; }
@@ -968,7 +972,6 @@ function renderDbt() {
       </tr>`).join("")}</tbody></table></div>
     <p class="d">In bold, the strategy the bench's project uses. The packages an adapter brings with it, duckrun's
       dbt-duckdb and dbt-polars' storage catalogs, are not listed.</p>`;
-  dagSection($("dbt"), data.workload);
 }
 
 // THE LAKEHOUSE TAB'S TIMELINE: how we got here, as in the talk. Three lines that run side by side to today, not
@@ -1287,7 +1290,18 @@ function renderRealWorkload() {
   sec.innerHTML = table;
 }
 
-// THE dbt PROJECT'S DAG, on the Orchestration tab under the adapters: one box per model, a dot per engine
+// THE dbt PROJECT TAB: one line on the project, then its DAG as big as the screen allows.
+function renderProject() {
+  const sec = $(PROJECT.id), w = data.workload;
+  if (!w?.dag) { sec.innerHTML = `<div class="empty">${loaded ? "No run yet." : "Loading results…"}</div>`; return; }
+  const models = Object.values(w.dag).filter(d => d.materialized !== "source").length;
+  sec.innerHTML = `<p class="intro">One dbt project, <a href="${WORKLOAD_CODE}">in this repo</a>: AEMO CSV files in OneLake,
+    ${models} models, incremental with <code>MERGE</code>, built by ${Object.keys(w.legs).length} engines once a day, each into its own tables.
+    Hover a model for each engine's rows; click it for how each builds it.</p>`;
+  dagSection(sec, w);
+}
+
+// THE dbt PROJECT'S DAG, on the Orchestration tab: one box per model, a dot per engine
 // (filled when it has the model's table), the furthest engine's row count; hover for each engine's rows, click
 // for how each builds it.
 function dagSection(sec, w) {
