@@ -29,6 +29,8 @@ on:
     # newly landed file with backlog files spanned the table's whole key range, so delta-rs' merge
     # skipped no file and hashed the whole table. dbt-polars 0.6.1 (#76) puts the batch's `file` values
     # (up to 100) in the merge predicate, so delta-rs reads only those files: keep the batch at <= 100.
+    # 100 files a run since 2026-12-06: at 50 the peak stayed at 6.2 GB through the backlog
+    # (47154989721 ... 47521168239).
     - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:
@@ -174,7 +176,7 @@ jobs:
     env:
       BENCH_ENGINE: ${{ matrix.engine }}
       BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      process_limit: ${{ inputs.process_limit || (github.event.schedule == '41 */2 * * *' && '50') || '360' }}
+      process_limit: ${{ inputs.process_limit || (github.event.schedule == '41 */2 * * *' && '100') || '360' }}
       # THE SAME BATCH FOR EVERY ENGINE since 2026-10-24: 360 files a run, once a day (~288 land
       # a day). Before, each engine had its own proven batch: Spark and DuckDB 360, Trino, Polars and
       # Sail 100 (Trino's 9 GB per-query cap failed 360, run 39403578519; Sail spilled 57.3 GB of
