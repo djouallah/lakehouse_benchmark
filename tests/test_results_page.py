@@ -135,11 +135,12 @@ def test_file_pruning_and_query_plans_are_under_lakehouse():
     assert 'id: "work"' not in rows("GROUPS")
 
 
-def test_complex_read_write_then_in_production_are_the_last_top_tabs():
-    """Write: the simple write first, then dbt, the way writes run in practice."""
+def test_complex_read_write_orchestration_then_in_production_are_the_last_top_tabs():
+    """The simple write, then dbt (Orchestration), the way writes run in practice, then the result."""
     bar = [line.strip() for line in rows("GROUPS").split("\n") if "bar: false" not in line]
-    assert bar[-3].startswith('{ id: "read", title: "Complex read", subs: [SUITES[1]] },')
-    assert bar[-2].startswith('{ id: "write", title: "Write", subs: [SUITES[0], DBT] },')
+    assert bar[-4].startswith('{ id: "read", title: "Complex read", subs: [SUITES[1]] },')
+    assert bar[-3].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
+    assert bar[-2].startswith('{ id: "orchestration", title: "Orchestration", subs: [DBT] },')
     assert bar[-1].startswith('{ id: "summary", title: "In production", subs: [REAL_WORKLOAD] },')
 
 
