@@ -136,7 +136,7 @@ def test_file_pruning_and_query_plans_are_under_lakehouse():
 
 
 def test_complex_read_write_orchestration_then_in_production_are_the_last_top_tabs():
-    """The simple write, then dbt (Orchestration), the way writes run in practice, then the result."""
+    """The simple write, then dbt (Orchestration), the way writes run in practice, then results."""
     bar = [line.strip() for line in rows("GROUPS").split("\n") if "bar: false" not in line]
     assert bar[-4].startswith('{ id: "read", title: "Complex read", subs: [SUITES[1]] },')
     assert bar[-3].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
