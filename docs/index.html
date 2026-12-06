@@ -302,7 +302,7 @@ main .tiles > a { color: inherit; }
 .rw .stack .track { display: inline-block; width: 60px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 6px; }
 .rw .stack .track i { display: block; height: 100%; background: var(--c); }
 .rw .stack .err { color: var(--ink-2); white-space: normal; }
-.rw svg.dag { display: block; width: 100%; height: auto; max-height: calc(100vh - 560px); margin: 14px 0 6px; }  /* the page: as big as fits under the stack table (seven legs) */
+.rw svg.dag { display: block; width: 100%; height: auto; max-height: calc(100vh - 635px); margin: 10px 0 0; }  /* the Orchestration page: as big as fits under the adapters table */
 .rw .dag .edge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 6; animation: rwflow 1.4s linear infinite; }
 @keyframes rwflow { to { stroke-dashoffset: -22; } }
 @media (prefers-reduced-motion: reduce) { .rw .dag .edge { animation: none; } }
@@ -641,7 +641,8 @@ const GROUPS = [
   { id: "lakehouse", title: "Lakehouse", subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },  // the state is in the catalog; skip files, then a good join order
   { id: "features", title: "Table format support", subs: [CAPABILITY, DELTA] },  // one grid per format, same groups
   { id: "read", title: "Complex read", subs: [SUITES[1]] },  // TPC-DS-like
-  { id: "write", title: "Write", subs: [SUITES[0], DBT] },  // CSVs into one Iceberg table, then the dbt adapters behind In production
+  { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
+  { id: "orchestration", title: "Orchestration", subs: [DBT] },  // the dbt adapters and the project behind In production
   { id: "summary", title: "In production", subs: [REAL_WORKLOAD] },  // last
   { id: "about", title: "About", subs: [ABOUT], bar: false },  // a header link, not a tab
   { id: "bugs", title: "Bug reports", subs: [REPORTS], bar: false },  // a header link, next to About
@@ -967,6 +968,7 @@ function renderDbt() {
       </tr>`).join("")}</tbody></table></div>
     <p class="d">In bold, the strategy the bench's project uses. The packages an adapter brings with it, duckrun's
       dbt-duckdb and dbt-polars' storage catalogs, are not listed.</p>`;
+  dagSection($("dbt"), data.workload);
 }
 
 // THE LAKEHOUSE TAB'S TIMELINE: how we got here, as in the talk. Three lines that run side by side to today, not
@@ -1245,8 +1247,6 @@ function renderRealWorkload() {
   if (!w) { sec.innerHTML = `<div class="empty">No run yet.</div>`; return; }
   const rank = e => { const i = WORKLOAD_ORDER.indexOf(e); return i < 0 ? 99 : i; };
   const engines = Object.keys(w.legs).sort((a, b) => rank(a) - rank(b));
-  // Every leg whose tables were counted, failed or not: one failed model hides nothing else.
-  const runs = engines.filter(e => Object.keys(w.legs[e].model_rows || {}).length);
   const gb = mb => (mb / 1024).toFixed(1);
   // One row per leg: what it runs on, who maintains its tables (and the issue why, when that is not
   // the engine itself), its peak memory against the runner, files processed, and its last run.
@@ -1284,6 +1284,17 @@ function renderRealWorkload() {
       <td>${mem}</td><td>${files}</td><td>${lastRun(l)}</td></tr>`;
   }).join("")}</tbody></table>`;
 
+  sec.innerHTML = table;
+}
+
+// THE dbt PROJECT'S DAG, on the Orchestration tab under the adapters: one box per model, a dot per engine
+// (filled when it has the model's table), the furthest engine's row count; hover for each engine's rows, click
+// for how each builds it.
+function dagSection(sec, w) {
+  const rank = e => { const i = WORKLOAD_ORDER.indexOf(e); return i < 0 ? 99 : i; };
+  const engines = Object.keys(w.legs).sort((a, b) => rank(a) - rank(b));
+  // Every leg whose tables were counted, failed or not: one failed model hides nothing else.
+  const runs = engines.filter(e => Object.keys(w.legs[e].model_rows || {}).length);
   let dag = "";
   if (w.dag && Object.keys(w.dag).length) {
     const { W, H, NW, NH, pos } = dagLayout(w.dag);
@@ -1312,29 +1323,16 @@ function renderRealWorkload() {
     dag = `<svg class="dag" viewBox="-4 -4 ${W + 8} ${H + 8}" role="img" aria-label="The dbt project's DAG">${edges}${nodes}</svg>`;
   }
 
-  sec.innerHTML = `${table}${dag}`;
-
+  sec.insertAdjacentHTML("beforeend", `<div class="rw">${dag}</div>`);
   for (const el of sec.querySelectorAll(".node")) {
     el.onmouseenter = () => {
-      const e = el.dataset.tip, m = el.dataset.model;
-      if (e) {
-        const l = w.legs[e];
-        tip.style.setProperty("--c", `var(--${e}, var(--ink-3))`);
-        tip.innerHTML = `<div class="t"><span class="sw"></span>${esc(wlName(e))}</div>
-          <div class="k">Adapter</div><div>${esc(l.adapter ?? "")}</div>
-          ${l.peak_rss_mb ? `<div class="k">Memory</div><div>peak RSS ${gb(l.peak_rss_mb)} GB of ${RUNNER_GB}${l.peak_spill_mb != null
-            ? `; ${l.peak_spill_mb >= 100 ? `spilled ${gb(l.peak_spill_mb)} GB to disk` : "no spill to disk"}` : ""}</div>` : ""}
-          ${l.process_limit ? `<div class="k">Files</div><div>${l.process_limit} a run${l.model_files?.fct_scada != null
-            ? `, ${l.model_files.fct_scada.toLocaleString()} daily files processed` : ""}</div>` : ""}
-          <div class="k">Stack</div><div>${Object.entries(l.versions).filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(", ")}</div>`;
-      } else {
-        tip.style.setProperty("--c", "var(--ink-3)");
-        tip.innerHTML = `<div class="t">${esc(m)}</div>` + runs.map(x => {
-          const rows = w.legs[x].model_rows?.[m];
-          return `<div class="k"><span class="sw" style="background: var(--${x})"></span>${esc(wlName(x))}</div>
-            <div>${rows != null ? `${rows.toLocaleString()} rows` : "–"}</div>`;
-        }).join("") + `<div class="k"></div><div>Click for how each engine builds it.</div>`;
-      }
+      const m = el.dataset.model;
+      tip.style.setProperty("--c", "var(--ink-3)");
+      tip.innerHTML = `<div class="t">${esc(m)}</div>` + runs.map(x => {
+        const rows = w.legs[x].model_rows?.[m];
+        return `<div class="k"><span class="sw" style="background: var(--${x})"></span>${esc(wlName(x))}</div>
+          <div>${rows != null ? `${rows.toLocaleString()} rows` : "–"}</div>`;
+      }).join("") + `<div class="k"></div><div>Click for how each engine builds it.</div>`;
       const r = el.getBoundingClientRect();
       moveTip(r.left + r.width / 2, r.top);
       tip.classList.add("on");
