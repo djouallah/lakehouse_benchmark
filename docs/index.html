@@ -934,11 +934,6 @@ const DBT_MEDALLION = "https://github.com/djouallah/fabric-medallion-dbt";
 // that it exists. Every adapter is a pip package, so the numbers compare like with like.
 const DOWNLOADS = { json: "data/downloads.json" };
 const downloads = pkg => { const n = data.downloads?.[pkg]; return n == null ? "" : n.toLocaleString("en-US"); };
-// Who publishes each adapter: the owner of its repo.
-const DBT_MAINTAINER = {
-  "dbt-duckdb": "DuckDB", "dbt-polars": "Dataminded", "dbt-spark": "dbt Labs", "dbt-trino": "Starburst",
-  "duckrun": "djouallah", "dbt-fabric": "Microsoft", "dbt-fabricspark": "Microsoft",
-};
 const DELTA_LEGS = new Set(["duckrun", "polars_delta"]);  // every other leg writes Iceberg
 const DBT_ENGINE = { duckrun: "DuckDB", polars_delta: "Polars" };  // the engine under the Delta legs' adapters
 function renderDbt() {
@@ -962,10 +957,9 @@ function renderDbt() {
     <p class="intro">In practice, writes run as a dbt project. dbt does not write: it turns each model into the engine's
       SQL, here a <b>merge</b> on a unique key, and the engine writes. dbt-polars and duckrun are the exception: Python
       adapters that write the table themselves, through Polars, pyiceberg or delta-rs.</p>
-    <div class="wrap"><table><thead><tr><th>Adapter</th><th>Maintained by</th><th>Monthly downloads</th><th>Version</th><th>Engine</th><th>Table format</th><th>Incremental strategies</th><th>dbt-core</th></tr></thead><tbody>${[...byAdapter.values()].map(r => `
+    <div class="wrap"><table><thead><tr><th>Adapter</th><th>Monthly downloads</th><th>Version</th><th>Engine</th><th>Table format</th><th>Incremental strategies</th><th>dbt-core</th></tr></thead><tbody>${[...byAdapter.values()].map(r => `
       <tr style="--c: var(--${r.engines[0]}, var(--ink-3))">
         <td class="e"><i class="sw"></i>${DBT_ADAPTER_URL[r.pkg] ? `<a href="${DBT_ADAPTER_URL[r.pkg]}">${esc(r.pkg)}</a>` : esc(r.pkg)}</td>
-        <td class="n">${esc(DBT_MAINTAINER[r.pkg] ?? "")}</td>
         <td class="n">${downloads(r.pkg)}</td>
         <td class="n">${list(r.versions)}</td>
         <td class="n">${[...new Set(r.engines.map(e => DBT_ENGINE[e] ?? LABEL[e] ?? e))].map(esc).join(", ")}</td>
@@ -973,10 +967,9 @@ function renderDbt() {
         <td class="n">${strategies(r)}</td>
         <td class="n">${list(r.core)}</td>
       </tr>`).join("")}</tbody>
-      <tbody class="ref"><tr><th colspan="8">Not in the bench: Microsoft's Fabric adapters, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
+      <tbody class="ref"><tr><th colspan="7">Not in the bench: Microsoft's Fabric adapters, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
       <tr style="--c: var(--ink-3)">
         <td class="e"><i class="sw"></i><a href="${r.url}">${esc(r.pkg)}</a></td>
-        <td class="n">${esc(DBT_MAINTAINER[r.pkg] ?? "")}</td>
         <td class="n">${downloads(r.pkg)}</td>
         <td class="n">${esc(r.version)}</td>
         <td class="n">${esc(r.engine)}</td>
