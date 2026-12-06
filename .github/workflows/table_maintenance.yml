@@ -28,6 +28,14 @@ on:
     - cron: "5 22 * * *"
   workflow_dispatch:
     inputs:
+      engines:
+        description: Comma-separated legs to maintain (a trial of only what changed). Only a run of every leg publishes.
+        type: string
+        default: duckdb,polars,gluten,trino,sail,duckrun,polars_delta
+      tests:
+        description: Run every leg's dbt tests first. Off for a maintenance-only trial.
+        type: boolean
+        default: true
       publish:
         description: Commit results/maintenance/<run>.json and the In production tab's data (docs/data/maintenance.json). Scheduled runs always publish.
         type: boolean
@@ -46,8 +54,27 @@ env:
   AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
 
 jobs:
+  plan:
+    name: 📋 legs
+    runs-on: ubuntu-latest
+    outputs:
+      engines: ${{ steps.plan.outputs.engines }}
+      all: ${{ steps.plan.outputs.all }}
+    steps:
+      # The schedule maintains every leg; a dispatch only the legs it names.
+      - id: plan
+        env:
+          ENGINES: ${{ inputs.engines }}
+        run: |
+          ALL=duckdb,polars,gluten,trino,sail,duckrun,polars_delta
+          ENGINES=$(printf '%s' "${ENGINES:-$ALL}" | tr -d ' ')
+          echo "engines=$(printf '%s' "$ENGINES" | jq -Rc 'split(",") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
+          if [ "$ENGINES" = "$ALL" ]; then echo "all=true"; else echo "all=false"; fi >> "$GITHUB_OUTPUT"
+          echo "legs: $ENGINES"
+
   dbt_test:
     name: 🧪 dbt tests, every leg
+    if: github.event_name == 'schedule' || inputs.tests
     runs-on: ubuntu-latest
     # Seven legs; the grain tests group ~390M rows each on Spark's local[4].
     timeout-minutes: 120
@@ -98,8 +125,8 @@ jobs:
   maintain:
     name: 🧹 maintain ${{ matrix.engine }}
     # After the tests, which read the tables as the builds left them; a failed test still compacts.
-    needs: dbt_test
-    if: ${{ !cancelled() }}
+    needs: [plan, dbt_test]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -112,7 +139,7 @@ jobs:
       matrix:
         # DuckDB's tables: iceberg-go (duckdb-iceberg can't delete orphan files on Azure,
         # duckdb/duckdb-iceberg#1842). The Delta legs: deltalake, the library they write with.
-        engine: [duckdb, polars, gluten, trino, sail, duckrun, polars_delta]
+        engine: ${{ fromJSON(needs.plan.outputs.engines) }}
     env:
       BENCH_ENGINE: ${{ matrix.engine }}
       BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -204,7 +231,7 @@ jobs:
 
   publish:
     name: 📋 maintenance record
-    needs: maintain
+    needs: [plan, maintain]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -238,7 +265,8 @@ jobs:
         run: '[ -f "$RECORD" ] && python .github/scripts/workload_maintain.py publish "$RECORD" --tests "$TESTS" || echo "no record"'
 
       - name: Commit results/maintenance
-        if: (inputs.publish || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
+        # Only a run of every leg: a trial of some legs would publish a page missing the others.
+        if: (inputs.publish || github.event_name == 'schedule') && needs.plan.outputs.all == 'true' && github.ref == 'refs/heads/main'
         run: |
           [ -f "$RECORD" ] || { echo "no record"; exit 0; }
           git config user.name  "github-actions[bot]"

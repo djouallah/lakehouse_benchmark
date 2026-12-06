@@ -286,10 +286,10 @@ def test_table_maintenance_is_one_scheduled_job_in_the_workload_queue():
     group = workload["concurrency"]["group"]
     assert wf["concurrency"] == {"group": group, "cancel-in-progress": False}
     assert wf[True]["schedule"], "no schedule"
-    assert list(wf["jobs"]) == ["dbt_test", "maintain", "publish"]
-    assert wf["jobs"]["maintain"]["needs"] == "dbt_test"
+    assert list(wf["jobs"]) == ["plan", "dbt_test", "maintain", "publish"]
+    assert wf["jobs"]["maintain"]["needs"] == ["plan", "dbt_test"]
     assert wf["jobs"]["maintain"]["strategy"]["max-parallel"] == 1
-    assert wf["jobs"]["publish"]["needs"] == "maintain"
+    assert wf["jobs"]["publish"]["needs"] == ["plan", "maintain"]
     assert wf["name"] in (workflows / "pages.yml").read_text("utf-8")
 
 
@@ -406,8 +406,9 @@ def test_the_reset_skips_the_delta_legs_and_maintenance_covers_every_leg():
     import yaml
 
     wf = (ROOT / ".github" / "workflows" / "table_maintenance.yml").read_text(encoding="utf-8")
-    legs = yaml.safe_load(wf)["jobs"]["maintain"]["strategy"]["matrix"]["engine"]
-    assert sorted(legs) == sorted(ENGINES)
+    legs = yaml.safe_load(wf)[True]["workflow_dispatch"]["inputs"]["engines"]["default"]
+    assert sorted(legs.split(",")) == sorted(ENGINES)
+    assert "ALL=" + legs in wf, "the schedule's legs are the dispatch default"
     scripts = ROOT / ".github" / "scripts"
     go = (scripts / "maintain" / "main.go").read_text(encoding="utf-8")
     assert 'os.Getenv("MAINTAIN_LEG")' in go and "MAINTAIN_LEG=duckdb" in wf
