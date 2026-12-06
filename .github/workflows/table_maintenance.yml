@@ -1,14 +1,14 @@
 name: table maintenance
 
-# THE WORKLOAD'S TABLE MAINTENANCE, once a day, EACH LEG ON ITS OWN ENGINE: every
+# THE WORKLOAD'S TABLE MAINTENANCE, once a day, EACH LEG WITH WHAT ITS STACK OFFERS: every
 # dbt_<engine>_{landing,mart} table the dbt workload merges into is compacted to 128 MiB files, its
-# snapshots older than a day are expired and its orphan files older than 3 days deleted, by the
-# engine that writes it, through the same dbt project (workload/macros/maintain_table.sql: Spark's
-# Iceberg procedures on Gluten and Sail, Trino's ALTER TABLE EXECUTE, duckdb-iceberg's functions,
-# Polars SQL's CALL) -- what a user of that stack would run. A step an engine can't do is a
-# finding, recorded with its error. workload_maintain_engine.py counts what each step did from the
-# catalog and the storage; workload_maintain.py merges the legs and publishes the Real workload
-# tab's counts (docs/data/maintenance.json).
+# old snapshots expired and its orphan files older than 3 days deleted. Polars, Gluten, Trino and
+# Sail do it themselves (workload/macros/maintain_table.sql through dbt; Polars through its own SQL
+# until datamindedbe/dbt-polars#79); DuckDB's tables by iceberg-go (.github/scripts/maintain), as
+# duckdb-iceberg can't delete orphan files on Azure (duckdb/duckdb-iceberg#1842); the Delta legs by
+# deltalake. A step a tool can't do is a finding, recorded with its error. Each leg's counts come
+# from the catalog or the Delta log and the storage; workload_maintain.py merges the legs and
+# publishes the In production tab's data (docs/data/maintenance.json).
 #
 # AND THE WORKLOAD'S dbt TESTS, here and nowhere else (the analytics-as-code pattern): the hourly
 # builds only build. Every hour they re-checked all history, and one grain test took 1,053 s of
@@ -110,11 +110,14 @@ jobs:
       # One leg at a time: the legs share the catalog and the queue, as in workload.yml.
       max-parallel: 1
       matrix:
-        engine: [duckdb, polars, gluten, trino, sail]
+        # DuckDB's tables: iceberg-go (duckdb-iceberg can't delete orphan files on Azure,
+        # duckdb/duckdb-iceberg#1842). The Delta legs: deltalake, the library they write with.
+        engine: [duckdb, polars, gluten, trino, sail, duckrun, polars_delta]
     env:
       BENCH_ENGINE: ${{ matrix.engine }}
       BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       MAINTAIN_BUDGET_MINUTES: "25"
+      COMPACT_BUDGET_MINUTES: "25"
       EXPIRE_OLDER_THAN_DAYS: "1"
       ORPHAN_OLDER_THAN_DAYS: "3"
       AZURE_TRANSPORT_OPTION_TYPE: curl
@@ -133,9 +136,19 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements/workload_${{ matrix.engine }}.txt
+      - uses: actions/setup-go@v6
+        if: matrix.engine == 'duckdb'
+        with:
+          go-version-file: .github/scripts/maintain/go.mod
+          cache-dependency-path: .github/scripts/maintain/go.mod
+      - name: Build iceberg-go's maintenance
+        if: matrix.engine == 'duckdb'
+        working-directory: .github/scripts/maintain
+        run: go mod tidy && go build -o "$RUNNER_TEMP/maintain" .
       # The leg's own stack, as the hourly build installs it, plus what the job counts with:
       # pyiceberg reads the catalog, the ADLS client lists the files under each table.
       - name: Install ${{ matrix.engine }}
+        if: matrix.engine != 'duckdb'
         run: |
           pip install -r "requirements/workload_${BENCH_ENGINE}.txt" -r requirements/maintain_measure.txt
           pip list --format=freeze | grep -Ei '^(dbt-|duckdb|polars|pyspark|pysail|pyiceberg|trino)' || true
@@ -162,12 +175,6 @@ jobs:
             ~/.ivy2.5.2
             ~/.m2/repository
           key: ivy-spark41-iceberg111-v1
-      # duckdb-iceberg main, as every other DuckDB job runs it (.github/actions/duckdb-cli): the
-      # release's extension has no iceberg_remove_orphan_files. Built for the wheel's release and
-      # published to core_nightly on every merge; dbt-duckdb loads the installed one.
-      - name: DuckDB's iceberg extension from core_nightly
-        if: matrix.engine == 'duckdb'
-        run: python -c "import duckdb; duckdb.sql('FORCE INSTALL iceberg FROM core_nightly')"
       - name: Sail's spill on /mnt
         if: matrix.engine == 'sail'
         run: echo "TMPDIR=/mnt/sail_spill" >> "$GITHUB_ENV"
@@ -181,7 +188,12 @@ jobs:
         timeout-minutes: 35
         shell: bash
         run: |
-          python .github/scripts/workload_maintain_engine.py parts 2>&1 \
+          if [ "$BENCH_ENGINE" = duckdb ]; then
+            mkdir -p parts && cmd=(env MAINTAIN_LEG=duckdb "$RUNNER_TEMP/maintain" parts/maintenance_duckdb.json)
+          else
+            cmd=(python .github/scripts/workload_maintain_engine.py parts)
+          fi
+          "${cmd[@]}" 2>&1 \
             | sed -uE 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g; s/sig=[A-Za-z0-9%+\/=]+/sig=***REDACTED***/g'
       - uses: actions/upload-artifact@v6
         if: always()

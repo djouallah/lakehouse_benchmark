@@ -1,19 +1,24 @@
 """Table maintenance for ONE workload leg, on that leg's own engine:
 `python workload_maintain_engine.py <parts dir>`.
 
-The engine is BENCH_ENGINE, one of the Iceberg legs: duckdb, polars, gluten, trino or sail. Each
-of its dbt_<engine>_{landing,mart} tables gets three steps, each a `dbt run-operation
-maintain_table` (workload/macros/maintain_table.sql), the SQL a user of that engine would write:
+The engine is BENCH_ENGINE. An Iceberg leg (polars, gluten, trino, sail) gets three steps on each
+of its dbt_<engine>_{landing,mart} tables, each a `dbt run-operation maintain_table`
+(workload/macros/maintain_table.sql), the SQL a user of that engine would write:
 
     1. compact: data files to 128 MiB;
     2. expire: snapshots older than EXPIRE_OLDER_THAN_DAYS, the current one kept;
     3. orphans: files no snapshot references, older than ORPHAN_OLDER_THAN_DAYS.
 
+A Delta leg (duckrun, polars_delta) is maintained by deltalake, the library it writes with:
+optimize.compact to 128 MiB, then vacuum of files no version within ORPHAN_OLDER_THAN_DAYS needs.
+The DuckDB leg is not here: duckdb-iceberg can't delete orphan files on Azure
+(duckdb/duckdb-iceberg#1842), so iceberg-go maintains it (.github/scripts/maintain).
+
 One step at a time, so a step the engine refuses is recorded with its error and the next still
-runs. What each step did is counted from the catalog (pyiceberg: snapshots, data files) and from
-the storage (the files under the table's location), before and after it -- never from what the
-engine returns. A file under a hidden path (_delta_log/, OneLake's Delta view of the table) that
-disappears is recorded as `hidden_deleted`.
+runs. What each step did is counted from the catalog or the Delta log and from the storage (the
+files under the table's location), before and after it -- never from what the engine returns. A
+file under a hidden path (_delta_log/, OneLake's Delta view of the table) that disappears is
+recorded as `hidden_deleted`.
 
 Writes parts/maintenance_<engine>.json in table_maintenance.yml's record shape;
 workload_maintain.py merge joins the legs' parts into one record.
@@ -36,8 +41,10 @@ from workload_run_engine import PROJECT, Dbt, start_gluten, start_sail, versions
 
 from bench import auth, onelake, scrub  # noqa: E402
 from bench.report import leak_check  # noqa: E402
-from bench.workload.config import ICEBERG_ENGINES, WorkloadConfig  # noqa: E402
+from bench.workload.config import DELTA_ENGINES, ICEBERG_ENGINES, WorkloadConfig  # noqa: E402
 
+# The legs this runs: every Iceberg leg but DuckDB's (iceberg-go), and the Delta legs.
+LEGS = tuple(e for e in ICEBERG_ENGINES if e != "duckdb") + tuple(DELTA_ENGINES)
 # dbt's own scratch relations (Spark's <model>__stage_<id>, Trino's <model>__dbt_tmp_<id>).
 SCRATCH = ("__stage", "__dbt_tmp")
 TARGET_MB = 128
@@ -175,6 +182,9 @@ class Leg:
     def load(self, ident: str):
         return self.catalog.load_table(ident)
 
+    def tables(self) -> list[tuple[str, str]]:
+        return tables(self.catalog, self.engine)
+
     def maintain(self, schema: str, table: str) -> dict:
         ident = f"{schema}.{table}"
         entry: dict = {"engine": self.engine, "table": ident}
@@ -251,6 +261,132 @@ class Leg:
         return entry
 
 
+# Vacuum deletes what the Delta log does not reference; OneLake may keep its own files in a Delta
+# table's folder (an Iceberg view's metadata/). Only these are ever data files of the table.
+DATA_FILE = re.compile(r"\.parquet$")
+
+
+class DeltaLeg:
+    """A Delta leg's tables, maintained by deltalake: Tables/dbt_<engine>_{landing,mart}/<model>."""
+
+    def __init__(self, engine: str, cfg: WorkloadConfig):
+        self.engine = engine
+        self.cfg = cfg
+        self.storage = {
+            "bearer_token": auth.onelake_token(),
+            "use_fabric_endpoint": "true",
+        }
+
+    def tables(self) -> list[tuple[str, str]]:
+        fs = onelake.file_system(self.cfg)
+        out = []
+        for layer in ("landing", "mart"):
+            schema = f"dbt_{self.engine}_{layer}"
+            root = f"{self.cfg.lakehouse_id}/Tables/{schema}"
+            try:
+                names = [
+                    p.name.rsplit("/", 1)[-1]
+                    for p in fs.get_paths(path=root, recursive=False)
+                    if p.is_directory
+                ]
+            except Exception as exc:  # noqa: BLE001 - a layer not built yet
+                scrub.safe_print(f"  {schema}: {oneline(scrub.scrub_exc(exc), 200)}")
+                continue
+            out += [(schema, n) for n in sorted(names) if not any(s in n for s in SCRATCH)]
+        return out
+
+    def _uri(self, schema: str, table: str) -> str:
+        return f"{self.cfg.tables_abfss}/{schema}/{table}"
+
+    def _state(self, dt) -> tuple[dict, dict[str, int]]:
+        import pyarrow as pa
+
+        actions = pa.table(dt.get_add_actions(flatten=True)).to_pydict()
+        files = dict(zip(actions["path"], actions["size_bytes"], strict=True))
+        return {
+            "snapshots": len(dt.history()),
+            "data_files": len(files),
+            "delete_files": 0,
+            "bytes": sum(files.values()),
+            "rows": sum(actions.get("num_records") or [0]),
+        }, files
+
+    def maintain(self, schema: str, table: str) -> dict:
+        from deltalake import DeltaTable
+
+        uri = self._uri(schema, table)
+        entry: dict = {"engine": self.engine, "table": f"{schema}.{table}"}
+        error: dict[str, str] = {}
+
+        def fail(step: str, message: str) -> None:
+            error[step] = message
+            scrub.safe_print(f"  {step}: {message}")
+
+        def load():
+            return DeltaTable(uri, storage_options=self.storage)
+
+        try:
+            dt = load()
+            entry["before"], files = self._state(dt)
+        except Exception as exc:  # noqa: BLE001
+            fail("load", oneline(scrub.scrub_exc(exc)))
+            entry["error"] = error
+            return entry
+
+        # 1. compact: the files the log took out and the ones it added.
+        try:
+            dt.optimize.compact(target_size=TARGET_MB * 2**20)
+        except Exception as exc:  # noqa: BLE001
+            fail("compact", oneline(f"{type(exc).__name__}: {scrub.scrub_exc(exc)}"))
+        dt = load()
+        _, after = self._state(dt)
+        gone = set(files) - set(after)
+        entry["compact"] = {
+            "rewritten": len(gone),
+            "added": len(set(after) - set(files)),
+            "rewritten_bytes": sum(files[p] for p in gone),
+        }
+        scrub.safe_print(f"  compact: {len(gone)} -> {entry['compact']['added']} files")
+
+        # 2. vacuum: files no version within the retention needs, counted from the storage. A dry
+        # run first: anything it would delete that is not a data file stops it.
+        try:
+            hours = int(ORPHAN_DAYS * 24)
+            would = dt.vacuum(retention_hours=hours, enforce_retention_duration=False, dry_run=True)
+            foreign = [p for p in would if not DATA_FILE.search(p)]
+            if foreign:
+                fail(
+                    "orphans",
+                    f"vacuum not run: it would delete {len(foreign)} non-data "
+                    f"file(s), e.g. {', '.join(sorted(foreign)[:3])}",
+                )
+            else:
+                listed = stored(uri)
+                dt.vacuum(retention_hours=hours, enforce_retention_duration=False, dry_run=False)
+                now = stored(uri)
+                deleted = set(listed) - set(now)
+                entry["orphans"] = {
+                    "deleted": len(deleted),
+                    "failed": 0,
+                    "bytes": sum(listed[p] for p in deleted),
+                }
+                lost = sorted(p for p in deleted if hidden(p))
+                if lost:
+                    entry["orphans"]["hidden_deleted"] = len(lost)
+                    entry["orphans"]["hidden_deleted_examples"] = lost[:3]
+                scrub.safe_print(f"  vacuum: {len(deleted)} deleted, {len(lost)} hidden")
+        except Exception as exc:  # noqa: BLE001
+            fail("orphans", oneline(f"{type(exc).__name__}: {scrub.scrub_exc(exc)}"))
+
+        try:
+            entry["after"], _ = self._state(load())
+        except Exception as exc:  # noqa: BLE001
+            fail("after", oneline(scrub.scrub_exc(exc)))
+        if error:
+            entry["error"] = error
+        return entry
+
+
 def tables(catalog, engine: str) -> list[tuple[str, str]]:
     pattern = re.compile(rf"^dbt_{engine}_(landing|mart)$")
     out = []
@@ -287,8 +423,8 @@ def start_trino(cfg: WorkloadConfig, token: str) -> str:
 def main(parts: Path) -> int:
     cfg = WorkloadConfig.from_env()
     engine = cfg.engine
-    if engine not in ICEBERG_ENGINES:
-        raise SystemExit(f"BENCH_ENGINE must be one of {ICEBERG_ENGINES}, not {engine!r}")
+    if engine not in LEGS:
+        raise SystemExit(f"BENCH_ENGINE must be one of {LEGS}, not {engine!r}")
     parts.mkdir(parents=True, exist_ok=True)
     record = {
         "run_id": cfg.run_id,
@@ -300,7 +436,7 @@ def main(parts: Path) -> int:
             "orphan_days": ORPHAN_DAYS,
         },
         "versions": {engine: versions(engine)},
-        "how": {engine: "dbt run-operation maintain_table (workload/macros/maintain_table.sql)"},
+        "how": {engine: "deltalake" if engine in DELTA_ENGINES else engine},
         "tables": [],
     }
     out = parts / f"maintenance_{engine}.json"
@@ -322,18 +458,11 @@ def main(parts: Path) -> int:
             record["versions"][engine]["spark"] = spark.version
         if engine == "sail":
             spark = start_sail(cfg)
-        if engine == "duckdb":
-            import duckdb
-
-            record["versions"][engine]["iceberg-extension"] = duckdb.sql(
-                "LOAD iceberg; SELECT extension_version FROM duckdb_extensions() "
-                "WHERE extension_name = 'iceberg'"
-            ).fetchone()[0]
         if engine == "trino":
             record["versions"][engine]["trino-server"] = start_trino(cfg, token)
         os.chdir(PROJECT)
-        leg = Leg(engine, cfg)
-        todo = tables(leg.catalog, engine)
+        leg = DeltaLeg(engine, cfg) if engine in DELTA_ENGINES else Leg(engine, cfg)
+        todo = leg.tables()
         scrub.safe_print(
             f"{engine}: {len(todo)} table(s): compact to {TARGET_MB} MiB, expire snapshots older "
             f"than {EXPIRE_DAYS:g}d, orphan files older than {ORPHAN_DAYS:g}d; "

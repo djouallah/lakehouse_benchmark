@@ -293,13 +293,16 @@ main .tiles > a { color: inherit; }
 .tiles a:hover, .tiles a:focus-visible { border-color: var(--accent); outline: none; }
 .tiles b { flex: none; font-size: clamp(24px, 3vw, 30px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .tiles span { color: var(--ink-2); font-size: 13px; }
-.rw .eng { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 14px 0 0; }
-.rw .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--c) 40%, var(--grid)); border-radius: 999px; background: color-mix(in srgb, var(--c) 8%, var(--raised)); font-size: 14px; font-variant-numeric: tabular-nums; cursor: default; }
-.rw .chip .nm { font-weight: 700; }
-.rw .chip .track { width: 60px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-.rw .chip .track i { display: block; height: 100%; background: var(--c); }
-.rw .chip .gb { color: var(--ink-2); font-size: 13px; }
-.rw svg.dag { display: block; width: 100%; height: auto; max-height: calc(100vh - 440px); margin: 18px 0 6px; }  /* the page: as big as fits under two rows of engine chips (seven legs), the maintenance row under it */
+.rw table.stack { width: 100%; border-collapse: collapse; margin: 14px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rw .stack th { text-align: left; font-weight: 600; color: var(--ink-3); font-size: 12px; padding: 0 10px 4px 0; border-bottom: 1px solid var(--grid); }
+.rw .stack td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--track); vertical-align: middle; white-space: nowrap; }
+.rw .stack td.nm { font-weight: 700; }
+.rw .stack .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 8px; }
+.rw .stack .sub { color: var(--ink-3); font-size: 12px; }
+.rw .stack .track { display: inline-block; width: 60px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 6px; }
+.rw .stack .track i { display: block; height: 100%; background: var(--c); }
+.rw .stack .err { color: var(--ink-2); white-space: normal; }
+.rw svg.dag { display: block; width: 100%; height: auto; max-height: calc(100vh - 560px); margin: 14px 0 6px; }  /* the page: as big as fits under the stack table (seven legs) */
 .rw .dag .edge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 6; animation: rwflow 1.4s linear infinite; }
 @keyframes rwflow { to { stroke-dashoffset: -22; } }
 @media (prefers-reduced-motion: reduce) { .rw .dag .edge { animation: none; } }
@@ -1199,8 +1202,9 @@ function stopOverview() { clearInterval(ov.timer); clearTimeout(ov.commit); ov.t
 // by dbt, and it has to work. One real dbt project (fabric-dbt-examples' AEMO pipeline, vendored as workload/)
 // runs on every engine with a leg in workload.yml, and this tab reads the latest run, docs/data/workload.json
 // (.github/scripts/workload_publish.py). The DAG as dbt itself published it (target/manifest.json) is the page:
-// each model's rows, and a dot per engine, filled when that engine built it. Above it, a chip per engine: it runs
-// or not, and its peak RSS against the 16 GB machine; hover for spill, files, versions and errors. Never time.
+// each model's rows, and a dot per engine, filled when that engine built it. Above it, a row per engine: its
+// versions, what maintains its tables (docs/data/maintenance.json: the tool, and the upstream issue when that is
+// not the engine itself), its peak RSS against the 16 GB machine, files processed, its last run. Never time.
 // The project and the run are in the source node's panel. An engine without a leg is not shown.
 const RUNNER_GB = 16;
 let loaded = false;  // the CSVs and JSON files have been fetched, or failed to
@@ -1244,14 +1248,40 @@ function renderRealWorkload() {
   // Every leg whose tables were counted, failed or not: one failed model hides nothing else.
   const runs = engines.filter(e => Object.keys(w.legs[e].model_rows || {}).length);
   const gb = mb => (mb / 1024).toFixed(1);
-  const chips = engines.map(e => {
+  // One row per leg: what it runs on, who maintains its tables (and the issue why, when that is not
+  // the engine itself), its peak memory against the runner, files processed, and its last run.
+  const tools = data.maintenance?.tools ?? {};
+  const ghIssue = id => { const [repo, n] = id.split("#"); return `<a href="https://github.com/${repo}/issues/${n}">${esc(id)}</a>`; };
+  const engineVersion = (e, v) => {
+    const spark = /^([\d.]+) \+ iceberg Apache Iceberg ([\d.]+)/.exec(v.spark ?? "");
+    if (spark) return `Spark ${spark[1]}, Iceberg ${spark[2]}`;
+    if (v["trino-server"]) return `Trino ${v["trino-server"].split(" ")[0]}`;
+    const parts = [["duckdb", "duckdb"], ["polars", "polars"], ["pysail", "pysail"], ["deltalake", "deltalake"]]
+      .filter(([k]) => v[k]).map(([k, n]) => `${n} ${v[k]}`);
+    return parts.join(", ");
+  };
+  const TOOL_NAME = { "iceberg-go": "iceberg-go", deltalake: "deltalake", polars: "Polars", gluten: "Gluten", sail: "LakeSail", trino: "Trino" };
+  const maintenance = e => {
+    const t = tools[e];
+    if (!t) return `<span class="sub">–</span>`;
+    const name = TOOL_NAME[t.tool] ?? t.tool;
+    // Its version only when the build does not run the same one; a Go pseudo-version as the commit it is.
+    const pseudo = /\d{14}-([0-9a-f]{12})$/.exec(t.version || "");
+    const shown = pseudo ? `main ${pseudo[1].slice(0, 10)}` : t.version;
+    const version = t.version && !Object.values(w.legs[e].versions).includes(t.version) ? ` <span class="sub">${esc(shown)}</span>` : "";
+    return `${esc(name)}${version}${t.issues.length ? ` <span class="sub">(${t.issues.map(ghIssue).join(", ")})</span>` : ""}`;
+  };
+  const lastRun = l => l.status === "success" ? "✔" : `<span class="err">${esc(l.error || l.status)}</span>`;
+  const table = `<table class="stack"><thead><tr><th>Engine</th><th>Engine version</th><th>dbt adapter</th><th>Format</th>
+    <th>Maintenance</th><th>Peak memory</th><th>Files processed</th><th>Last run</th></tr></thead><tbody>${engines.map(e => {
     const l = w.legs[e];
-    return `<span class="chip" style="--c: var(--${e}, var(--ink-3))" data-tip="${e}">
-      <span class="nm">${esc(wlName(e))}</span>
-      ${l.peak_rss_mb ? `<span class="track"><i style="width: ${Math.min(100, 100 * l.peak_rss_mb / 1024 / RUNNER_GB).toFixed(1)}%"></i></span>
-        <span class="gb">${gb(l.peak_rss_mb)} / ${RUNNER_GB} GB</span>` : ""}
-      ${l.model_files?.fct_scada != null ? `<span class="gb">${l.model_files.fct_scada.toLocaleString()} files processed</span>` : ""}</span>`;
-  }).join("");
+    const mem = l.peak_rss_mb ? `<span class="track"><i style="width: ${Math.min(100, 100 * l.peak_rss_mb / 1024 / RUNNER_GB).toFixed(1)}%"></i></span>${gb(l.peak_rss_mb)} / ${RUNNER_GB} GB${l.peak_spill_mb >= 100 ? ` <span class="sub">spill ${gb(l.peak_spill_mb)} GB</span>` : ""}` : "–";
+    const files = l.model_files?.fct_scada != null ? `${l.model_files.fct_scada.toLocaleString()}${l.files_behind != null ? ` <span class="sub">· ${l.files_behind.toLocaleString()} behind</span>` : ""}` : "–";
+    return `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(wlName(e))}</td>
+      <td>${esc(engineVersion(e, l.versions))}</td><td>${esc(l.adapter ?? "")}</td>
+      <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${maintenance(e)}</td>
+      <td>${mem}</td><td>${files}</td><td>${lastRun(l)}</td></tr>`;
+  }).join("")}</tbody></table>`;
 
   let dag = "";
   if (w.dag && Object.keys(w.dag).length) {
@@ -1281,9 +1311,9 @@ function renderRealWorkload() {
     dag = `<svg class="dag" viewBox="-4 -4 ${W + 8} ${H + 8}" role="img" aria-label="The dbt project's DAG">${edges}${nodes}</svg>`;
   }
 
-  sec.innerHTML = `<div class="eng">${chips}</div>${dag}`;
+  sec.innerHTML = `${table}${dag}`;
 
-  for (const el of sec.querySelectorAll(".chip[data-tip], .node")) {
+  for (const el of sec.querySelectorAll(".node")) {
     el.onmouseenter = () => {
       const e = el.dataset.tip, m = el.dataset.model;
       if (e) {

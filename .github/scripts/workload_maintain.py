@@ -77,6 +77,40 @@ def test_results(tests: dict | None) -> dict:
     }
 
 
+# Why a leg's tables are maintained by something other than its own engine, or by a build it does
+# not run: the upstream issue that, fixed and released, takes it back. The In production tab shows
+# them in the Maintenance column.
+MAINTENANCE_ISSUES = {
+    "duckdb": ["duckdb/duckdb-iceberg#1842"],
+    "polars": ["datamindedbe/dbt-polars#79"],
+}
+
+# The package that names each tool's version in a leg's maintenance versions.
+TOOL_PACKAGE = {
+    "iceberg-go": "iceberg-go",
+    "deltalake": "deltalake",
+    "polars": "polars",
+    "gluten": "spark",
+    "sail": "pysail",
+    "trino": "trino-server",
+}
+
+
+def tools(record: dict) -> dict:
+    """Per bench engine id: what maintains the leg's tables, its version, and the issues why."""
+    out = {}
+    for leg, tool in (record.get("how") or {}).items():
+        if leg not in BENCH_ENGINE:
+            continue
+        version = (record.get("versions") or {}).get(leg, {}).get(TOOL_PACKAGE.get(tool, tool), "")
+        out[BENCH_ENGINE[leg]] = {
+            "tool": tool,
+            "version": version,
+            "issues": MAINTENANCE_ISSUES.get(leg, []),
+        }
+    return out
+
+
 def page_data(record: dict) -> dict:
     """The latest run as the In production tab reads it, keyed by bench engine id."""
     engines = {}
@@ -97,7 +131,7 @@ def page_data(record: dict) -> dict:
         "finished": record["finished"],
         "settings": record["settings"],
         "versions": record["versions"],
-        "how": record.get("how", {}),
+        "tools": tools(record),
         "leg_errors": record.get("leg_errors", {}),
         "engines": engines,
         "tests": test_results(record.get("tests")),

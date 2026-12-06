@@ -395,9 +395,10 @@ def test_the_builds_do_not_test_and_maintenance_publishes_the_tests():
     assert maintain.test_results(None) == {}
 
 
-def test_the_catalog_jobs_skip_the_delta_legs():
-    """Reset and table maintenance go through the Iceberg REST catalog; the Delta legs' tables are
-    folders under Tables/ that those jobs must not touch."""
+def test_the_reset_skips_the_delta_legs_and_maintenance_covers_every_leg():
+    """Reset goes through the Iceberg REST catalog; the Delta legs' tables are folders under Tables/
+    it must not touch. Maintenance covers every leg: DuckDB's by iceberg-go (one leg only), the
+    Delta legs by deltalake, the rest by their own engine."""
     from bench.workload.config import DELTA_ENGINES, ICEBERG_ENGINES
 
     assert set(ICEBERG_ENGINES) | set(DELTA_ENGINES) == set(ENGINES)
@@ -406,10 +407,13 @@ def test_the_catalog_jobs_skip_the_delta_legs():
 
     wf = (ROOT / ".github" / "workflows" / "table_maintenance.yml").read_text(encoding="utf-8")
     legs = yaml.safe_load(wf)["jobs"]["maintain"]["strategy"]["matrix"]["engine"]
-    assert sorted(legs) == sorted(ICEBERG_ENGINES)
-    runner = (ROOT / ".github" / "scripts" / "workload_maintain_engine.py").read_text("utf-8")
-    assert "ICEBERG_ENGINES" in runner
-    text = (ROOT / ".github" / "scripts" / "workload_reset.py").read_text(encoding="utf-8")
+    assert sorted(legs) == sorted(ENGINES)
+    scripts = ROOT / ".github" / "scripts"
+    go = (scripts / "maintain" / "main.go").read_text(encoding="utf-8")
+    assert 'os.Getenv("MAINTAIN_LEG")' in go and "MAINTAIN_LEG=duckdb" in wf
+    runner = (scripts / "workload_maintain_engine.py").read_text("utf-8")
+    assert "DeltaLeg" in runner
+    text = (scripts / "workload_reset.py").read_text(encoding="utf-8")
     assert "ICEBERG_ENGINES" in text
 
 
