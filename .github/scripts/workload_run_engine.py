@@ -435,8 +435,23 @@ def main(parts: Path) -> int:
         part["build_seconds"] = 0.0
         part["nodes"] = []
 
-        def step(command: str) -> bool:
-            ok, seconds = dbt.run(command, callbacks=[rss.on_event])
+        logged: list[str] = []
+
+        def keep_log(event) -> None:
+            if event.info.name.startswith("JinjaLog"):
+                logged.append(event.info.msg)
+
+        def files_behind() -> int | None:
+            """Daily files fct_scada and fct_price have not folded yet (macros/files_behind.sql)."""
+            logged.clear()
+            if dbt.run("run-operation", "files_behind", callbacks=[keep_log])[0]:
+                found = [m for m in logged if m.lstrip().startswith('{"files_behind"')]
+                if found:
+                    return json.loads(found[-1])["files_behind"]
+            return None
+
+        def step(*command: str) -> bool:
+            ok, seconds = dbt.run(*command, callbacks=[rss.on_event])
             part["build_seconds"] = round(part["build_seconds"] + seconds, 3)
             part["nodes"] += node_timings(rss.nodes)
             if not ok and (PROJECT / "target" / "run_results.json").exists():
@@ -450,8 +465,15 @@ def main(parts: Path) -> int:
         # build: assert_fct_scada_grain alone, a GROUP BY over all of fct_scada, took 1,053 s of
         # Trino's 1,431 s (run 40050741886), every hour, re-checking history no run had touched.
         # They run once a day now, in table maintenance (workload_test.py).
+        # Polars on Delta: no new daily file, no merge of the daily facts. dbt-polars merges an
+        # empty batch with no key filter, so delta-rs reads the whole table and the runner dies
+        # (datamindedbe/dbt-polars#80). Remove once it is fixed.
+        command = ["run"]
+        if engine == "polars_delta" and files_behind() == 0:
+            command += ["--exclude", "fct_scada", "fct_price"]
+            scrub.safe_print("polars_delta: no new daily file, fct_scada and fct_price not merged")
         with PeakRss(engine) as rss:
-            ok = step("run")
+            ok = step(*command)
         part["peak_rss_mb"] = rss.mb
         part["peak_spill_mb"] = rss.spill_mb
         scrub.safe_print(
@@ -464,12 +486,6 @@ def main(parts: Path) -> int:
         part["dag"] = model_dag()
         error = dbt.last_error  # before the count below resets it
 
-        logged: list[str] = []
-
-        def keep_log(event) -> None:
-            if event.info.name.startswith("JinjaLog"):
-                logged.append(event.info.msg)
-
         # Rows per model, for the In production tab's DAG. Best-effort: a count that fails is a
         # missing number on the page, never a failed leg. Counted on a failed leg too: its tables
         # are still there, and one failed model must not hide the others from the page.
@@ -480,11 +496,9 @@ def main(parts: Path) -> int:
                 part["model_rows"] = counted["model_rows"]
                 part["model_files"] = counted.get("model_files", {})
                 part["model_mw"] = counted.get("model_mw", {})
-        logged.clear()
-        if dbt.run("run-operation", "files_behind", callbacks=[keep_log])[0]:
-            found = [m for m in logged if m.lstrip().startswith('{"files_behind"')]
-            if found:
-                part["files_behind"] = json.loads(found[-1])["files_behind"]
+        behind = files_behind()
+        if behind is not None:
+            part["files_behind"] = behind
         if not ok:
             part["error"] = error
             return 1
