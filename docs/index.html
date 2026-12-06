@@ -929,6 +929,11 @@ const DBT_FABRIC = [
     strategies: ["append", "merge", "delete+insert", "insert_overwrite", "microbatch"] },
 ];
 const DBT_MEDALLION = "https://github.com/djouallah/fabric-medallion-dbt";
+// GitHub stars per repo, written to data/stars.json by pages.yml at each deploy (not committed), so the dbt and In production
+// tables show how widely each adapter is used, not just that it exists. dbt-spark's are the dbt-labs/dbt-adapters monorepo's.
+const STARS = { json: "data/stars.json" };
+const repoOf = url => url?.match(/github\.com\/([^/]+\/[^/]+)/)?.[1];
+const stars = url => { const n = data.stars?.[repoOf(url)]; return n == null ? "" : n.toLocaleString("en-US"); };
 const DELTA_LEGS = new Set(["duckrun", "polars_delta"]);  // every other leg writes Iceberg
 const DBT_ENGINE = { duckrun: "DuckDB", polars_delta: "Polars" };  // the engine under the Delta legs' adapters
 function renderDbt() {
@@ -952,18 +957,20 @@ function renderDbt() {
     <p class="intro">In practice, writes run as a dbt project. dbt does not write: it turns each model into the engine's
       SQL, here a <b>merge</b> on a unique key, and the engine writes. dbt-polars and duckrun are the exception: Python
       adapters that write the table themselves, through Polars, pyiceberg or delta-rs.</p>
-    <div class="wrap"><table><thead><tr><th>Adapter</th><th>Version</th><th>Engine</th><th>Table format</th><th>Incremental strategies</th><th>dbt-core</th></tr></thead><tbody>${[...byAdapter.values()].map(r => `
+    <div class="wrap"><table><thead><tr><th>Adapter</th><th>GitHub stars</th><th>Version</th><th>Engine</th><th>Table format</th><th>Incremental strategies</th><th>dbt-core</th></tr></thead><tbody>${[...byAdapter.values()].map(r => `
       <tr style="--c: var(--${r.engines[0]}, var(--ink-3))">
         <td class="e"><i class="sw"></i>${DBT_ADAPTER_URL[r.pkg] ? `<a href="${DBT_ADAPTER_URL[r.pkg]}">${esc(r.pkg)}</a>` : esc(r.pkg)}</td>
+        <td class="n">${stars(DBT_ADAPTER_URL[r.pkg])}</td>
         <td class="n">${list(r.versions)}</td>
         <td class="n">${[...new Set(r.engines.map(e => DBT_ENGINE[e] ?? LABEL[e] ?? e))].map(esc).join(", ")}</td>
         <td class="n">${list(r.formats)}</td>
         <td class="n">${strategies(r)}</td>
         <td class="n">${list(r.core)}</td>
       </tr>`).join("")}</tbody>
-      <tbody class="ref"><tr><th colspan="6">Not in the bench: Microsoft's Fabric adapters, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
+      <tbody class="ref"><tr><th colspan="7">Not in the bench: Microsoft's Fabric adapters, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
       <tr style="--c: var(--ink-3)">
         <td class="e"><i class="sw"></i><a href="${r.url}">${esc(r.pkg)}</a></td>
+        <td class="n">${stars(r.url)}</td>
         <td class="n">${esc(r.version)}</td>
         <td class="n">${esc(r.engine)}</td>
         <td class="n">Delta</td>
@@ -971,7 +978,8 @@ function renderDbt() {
         <td class="n"></td>
       </tr>`).join("")}</tbody></table></div>
     <p class="d">In bold, the strategy the bench's project uses. The packages an adapter brings with it, duckrun's
-      dbt-duckdb and dbt-polars' storage catalogs, are not listed.</p>`;
+      dbt-duckdb and dbt-polars' storage catalogs, are not listed. Stars as of the page's last deploy; dbt-spark's
+      are the whole dbt-labs/dbt-adapters repo's.</p>`;
 }
 
 // THE LAKEHOUSE TAB'S TIMELINE: how we got here, as in the talk. Three lines that run side by side to today, not
@@ -1294,7 +1302,7 @@ function renderRealWorkload() {
     const mem = l.peak_rss_mb ? `<span class="track"><i style="width: ${Math.min(100, 100 * l.peak_rss_mb / 1024 / RUNNER_GB).toFixed(1)}%"></i></span>${gb(l.peak_rss_mb)} / ${RUNNER_GB} GB${l.peak_spill_mb >= 100 ? ` <span class="sub">spill ${gb(l.peak_spill_mb)} GB</span>` : ""}` : "–";
     const files = l.model_files?.fct_scada != null ? `${l.model_files.fct_scada.toLocaleString()}${l.files_behind != null ? ` <span class="sub">· ${l.files_behind.toLocaleString()} behind</span>` : ""}` : "–";
     return `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(wlName(e))}</td>
-      <td>${esc(engineVersion(e, l.versions))}</td><td>${esc(l.adapter ?? "")}</td>
+      <td>${esc(engineVersion(e, l.versions))}</td><td>${esc(l.adapter ?? "")}${stars(DBT_ADAPTER_URL[(l.adapter ?? "").split(" ")[0]]) ? ` <span class="sub">★ ${stars(DBT_ADAPTER_URL[l.adapter.split(" ")[0]])}</span>` : ""}</td>
       <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${maintenance(e)}</td><td>${stable(e, l)}</td><td>${batch(l)}</td>
       <td>${mem}</td><td>${files}</td><td>${lastRun(l)}</td></tr>`;
   }).join("")}</tbody></table>`;
@@ -2379,6 +2387,8 @@ Promise.all([
     .then(j => { data.workload = j; }).catch(() => {}),
   fetch(MAINTENANCE.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.maintenance = j; }).catch(() => {}),
+  fetch(STARS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(j => { data.stars = j; }).catch(() => {}),
 ]).then(() => { loaded = true; render(); });
 </script>
 </body>
