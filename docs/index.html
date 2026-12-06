@@ -1392,7 +1392,7 @@ function renderReports() {
   const tiles = [
     [reports.length, "bug reports filed upstream", "#issues"],
     [fixed.length, "fixed"],
-    [fixed.length ? `${median(fixed.map(i => daysBetween(i.opened, i.closed)))} days` : "–", "median, from report to fix"],
+    [fixed.length ? `${Math.round(median(fixed.map(i => daysBetween(i.opened, i.closed))))} days` : "–", "median, from report to fix"],  // whole days, as each report is counted
     [prs.length, "pull requests from the bench"],
   ];
   sec.innerHTML = `
