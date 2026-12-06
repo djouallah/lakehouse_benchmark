@@ -286,8 +286,10 @@ def test_table_maintenance_is_one_scheduled_job_in_the_workload_queue():
     group = workload["concurrency"]["group"]
     assert wf["concurrency"] == {"group": group, "cancel-in-progress": False}
     assert wf[True]["schedule"], "no schedule"
-    assert list(wf["jobs"]) == ["dbt_test", "compact"]
-    assert wf["jobs"]["compact"]["needs"] == "dbt_test"
+    assert list(wf["jobs"]) == ["dbt_test", "maintain", "publish"]
+    assert wf["jobs"]["maintain"]["needs"] == "dbt_test"
+    assert wf["jobs"]["maintain"]["strategy"]["max-parallel"] == 1
+    assert wf["jobs"]["publish"]["needs"] == "maintain"
     assert wf["name"] in (workflows / "pages.yml").read_text("utf-8")
 
 
@@ -296,8 +298,10 @@ def test_the_page_reads_what_maintenance_writes():
     assert 'json: "data/maintenance.json"' in page
     maintain = _maintain()
     assert maintain.PAGE_DATA == ROOT / "docs" / "data" / "maintenance.json"
-    job = (ROOT / ".github" / "scripts" / "maintain" / "main.go").read_text("utf-8")
-    assert re.search(r"targetMB\s+= 128\b", job)
+    job = (ROOT / ".github" / "scripts" / "workload_maintain_engine.py").read_text("utf-8")
+    assert re.search(r"^TARGET_MB = 128$", job, re.M)
+    macro = (PROJECT / "macros" / "maintain_table.sql").read_text("utf-8")
+    assert "134217728" in macro and "'128MB'" in macro
     workflow = (ROOT / ".github" / "workflows" / "table_maintenance.yml").read_text("utf-8")
     assert "git add results/maintenance docs/data/maintenance.json" in workflow
 
@@ -398,9 +402,13 @@ def test_the_catalog_jobs_skip_the_delta_legs():
 
     assert set(ICEBERG_ENGINES) | set(DELTA_ENGINES) == set(ENGINES)
     assert not set(ICEBERG_ENGINES) & set(DELTA_ENGINES)
-    go = (ROOT / ".github" / "scripts" / "maintain" / "main.go").read_text(encoding="utf-8")
-    legs = re.search(r"\^dbt_\(([a-z_|]+)\)_\(landing\|mart\)\$", go).group(1).split("|")
+    import yaml
+
+    wf = (ROOT / ".github" / "workflows" / "table_maintenance.yml").read_text(encoding="utf-8")
+    legs = yaml.safe_load(wf)["jobs"]["maintain"]["strategy"]["matrix"]["engine"]
     assert sorted(legs) == sorted(ICEBERG_ENGINES)
+    runner = (ROOT / ".github" / "scripts" / "workload_maintain_engine.py").read_text("utf-8")
+    assert "ICEBERG_ENGINES" in runner
     text = (ROOT / ".github" / "scripts" / "workload_reset.py").read_text(encoding="utf-8")
     assert "ICEBERG_ENGINES" in text
 

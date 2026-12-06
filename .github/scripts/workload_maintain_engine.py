@@ -36,9 +36,8 @@ from workload_run_engine import PROJECT, Dbt, start_gluten, start_sail, versions
 
 from bench import auth, onelake, scrub  # noqa: E402
 from bench.report import leak_check  # noqa: E402
-from bench.workload.config import WorkloadConfig  # noqa: E402
+from bench.workload.config import ICEBERG_ENGINES, WorkloadConfig  # noqa: E402
 
-LEGS = ("duckdb", "polars", "gluten", "trino", "sail")
 # dbt's own scratch relations (Spark's <model>__stage_<id>, Trino's <model>__dbt_tmp_<id>).
 SCRATCH = ("__stage", "__dbt_tmp")
 TARGET_MB = 128
@@ -249,8 +248,8 @@ def start_trino(cfg: WorkloadConfig, token: str) -> str:
 def main(parts: Path) -> int:
     cfg = WorkloadConfig.from_env()
     engine = cfg.engine
-    if engine not in LEGS:
-        raise SystemExit(f"BENCH_ENGINE must be one of {LEGS}, not {engine!r}")
+    if engine not in ICEBERG_ENGINES:
+        raise SystemExit(f"BENCH_ENGINE must be one of {ICEBERG_ENGINES}, not {engine!r}")
     parts.mkdir(parents=True, exist_ok=True)
     record = {
         "run_id": cfg.run_id,
