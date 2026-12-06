@@ -157,6 +157,12 @@ jobs:
             ~/.ivy2.5.2
             ~/.m2/repository
           key: ivy-spark41-iceberg111-v1
+      # duckdb-iceberg main, as every other DuckDB job runs it (.github/actions/duckdb-cli): the
+      # release's extension has no iceberg_remove_orphan_files. Built for the wheel's release and
+      # published to core_nightly on every merge; dbt-duckdb loads the installed one.
+      - name: DuckDB's iceberg extension from core_nightly
+        if: matrix.engine == 'duckdb'
+        run: python -c "import duckdb; duckdb.sql('FORCE INSTALL iceberg FROM core_nightly')"
       - name: Sail's spill on /mnt
         if: matrix.engine == 'sail'
         run: echo "TMPDIR=/mnt/sail_spill" >> "$GITHUB_ENV"

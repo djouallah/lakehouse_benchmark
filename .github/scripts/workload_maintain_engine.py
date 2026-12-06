@@ -283,6 +283,13 @@ def main(parts: Path) -> int:
             record["versions"][engine]["spark"] = spark.version
         if engine == "sail":
             spark = start_sail(cfg)
+        if engine == "duckdb":
+            import duckdb
+
+            record["versions"][engine]["iceberg-extension"] = duckdb.sql(
+                "LOAD iceberg; SELECT extension_version FROM duckdb_extensions() "
+                "WHERE extension_name = 'iceberg'"
+            ).fetchone()[0]
         if engine == "trino":
             record["versions"][engine]["trino-server"] = start_trino(cfg, token)
         os.chdir(PROJECT)
