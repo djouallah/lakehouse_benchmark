@@ -301,7 +301,7 @@ main .tiles > a { color: inherit; }
 .rw .stack .sub { color: var(--ink-3); font-size: 12px; }
 .rw .stack .track { display: inline-block; width: 60px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 6px; }
 .rw .stack .track i { display: block; height: 100%; background: var(--c); }
-.rw .stack .err { color: var(--ink-2); white-space: normal; }
+.rw .stack .err { color: var(--ink-2); cursor: help; }
 .rw svg.dag { display: block; width: 100%; height: auto; max-height: calc(100vh - 250px); margin: 10px 0 0; }  /* the dbt project page: as big as fits under the pills and its one line */
 .rw .dag .edge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 6; animation: rwflow 1.4s linear infinite; }
 @keyframes rwflow { to { stroke-dashoffset: -22; } }
@@ -1258,10 +1258,9 @@ function renderRealWorkload() {
   const rank = e => { const i = WORKLOAD_ORDER.indexOf(e); return i < 0 ? 99 : i; };
   const engines = Object.keys(w.legs).sort((a, b) => rank(a) - rank(b));
   const gb = mb => (mb / 1024).toFixed(1);
-  // One row per leg: what it runs on, who maintains its tables (and the issue why, when that is not
-  // the engine itself), its peak memory against the runner, files processed, and its last run.
+  // One row per leg: what it runs on, whether it is a stable release, its peak memory against the runner, files
+  // processed, and whether its last run and last maintenance worked. `tools`: the maintenance build, for Stable.
   const tools = data.maintenance?.tools ?? {};
-  const ghIssue = id => { const [repo, n] = id.split("#"); return `<a href="https://github.com/${repo}/issues/${n}">${esc(id)}</a>`; };
   const engineVersion = (e, v) => {
     const spark = /^([\d.]+) \+ iceberg Apache Iceberg ([\d.]+)/.exec(v.spark ?? "");
     if (spark) return `Spark ${spark[1]}${v.gluten ? `, Gluten ${v.gluten}` : ""}, Iceberg ${spark[2]}`;
@@ -1269,17 +1268,6 @@ function renderRealWorkload() {
     const parts = [["duckdb", "duckdb"], ["polars", "polars"], ["pysail", "pysail"], ["deltalake", "deltalake"]]
       .filter(([k]) => v[k]).map(([k, n]) => `${n} ${v[k]}`);
     return parts.join(", ");
-  };
-  const TOOL_NAME = { "iceberg-go": "iceberg-go", deltalake: "deltalake", polars: "Polars", gluten: "Gluten", sail: "LakeSail", trino: "Trino" };
-  const maintenance = e => {
-    const t = tools[e];
-    if (!t) return `<span class="sub">–</span>`;
-    const name = TOOL_NAME[t.tool] ?? t.tool;
-    // Its version only when the build does not run the same one; a Go pseudo-version as the commit it is.
-    const pseudo = /\d{14}-([0-9a-f]{12})$/.exec(t.version || "");
-    const shown = pseudo ? `main ${pseudo[1].slice(0, 10)}` : t.version;
-    const version = t.version && !Object.values(w.legs[e].versions).includes(t.version) ? ` <span class="sub">${esc(shown)}</span>` : "";
-    return `${esc(name)}${version}${t.issues.length ? ` <span class="sub">(${t.issues.map(ghIssue).join(", ")})</span>` : ""}`;
   };
   // Stable release: a user can install this stack today and it works. Every part comes from the project's own
   // published builds -- a release or its official nightly (Gluten's, DuckDB's core_nightly) -- not a wheel built
@@ -1299,16 +1287,25 @@ function renderRealWorkload() {
   const NEEDS = { pyspark_gluten_iceberg: "JVM + native jar", trino_iceberg: "Docker" };
   const agent = e => NEEDS[e] ? `no <span class="sub">${esc(NEEDS[e])}</span>` : "yes";
   const batch = l => l.process_limit ? `${l.process_limit} files` : "–";
-  const lastRun = l => l.status === "success" ? "✔" : `<span class="err">${esc(l.error || l.status)}</span>`;
+  // Last run and last maintenance: worked (✔) or not (✗), the error on hover. "–": the leg was not in the last
+  // maintenance run (data/maintenance.json, table_maintenance.yml).
+  const outcome = error => error ? `<span class="err" title="${esc(error)}">✗</span>` : "✔";
+  const lastRun = l => outcome(l.status === "success" ? "" : l.error || l.status);
+  const lastMaintenance = e => {
+    const m = data.maintenance?.engines?.[e];
+    if (!m) return "–";
+    const first = Object.values(m.tables).flatMap(t => Object.entries(t.error ?? {}))[0];
+    return outcome(first ? `${first[0]}: ${first[1]}`.replace(/\x1b\[[0-9;]*m/g, "") : "");
+  };
   const table = `<table class="stack"><thead><tr><th>Engine</th><th>Engine version</th><th>dbt adapter</th><th>dbt adapter downloads/month</th><th>Format</th>
-    <th>Maintenance</th><th>Stable release</th><th>Files a run</th><th>Peak memory</th><th>Files processed</th><th>Last run</th><th>Agent friendly</th></tr></thead><tbody>${engines.map(e => {
+    <th>Stable release</th><th>Files a run</th><th>Peak memory</th><th>Files processed</th><th>Last run</th><th>Last maintenance</th><th>Agent friendly</th></tr></thead><tbody>${engines.map(e => {
     const l = w.legs[e];
     const mem = l.peak_rss_mb ? `<span class="track"><i style="width: ${Math.min(100, 100 * l.peak_rss_mb / 1024 / RUNNER_GB).toFixed(1)}%"></i></span>${gb(l.peak_rss_mb)} / ${RUNNER_GB} GB${l.peak_spill_mb >= 100 ? ` <span class="sub">spill ${gb(l.peak_spill_mb)} GB</span>` : ""}` : "–";
     const files = l.model_files?.fct_scada != null ? `${l.model_files.fct_scada.toLocaleString()}${l.files_behind != null ? ` <span class="sub">· ${l.files_behind.toLocaleString()} behind</span>` : ""}` : "–";
     return `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(wlName(e))}</td>
       <td>${esc(engineVersion(e, l.versions))}</td><td>${esc(l.adapter ?? "")}</td><td>${downloads((l.adapter ?? "").split(" ")[0])}</td>
-      <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${maintenance(e)}</td><td>${stable(e, l)}</td><td>${batch(l)}</td>
-      <td>${mem}</td><td>${files}</td><td>${lastRun(l)}</td><td>${agent(e)}</td></tr>`;
+      <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${stable(e, l)}</td><td>${batch(l)}</td>
+      <td>${mem}</td><td>${files}</td><td>${lastRun(l)}</td><td>${lastMaintenance(e)}</td><td>${agent(e)}</td></tr>`;
   }).join("")}</tbody></table>`;
 
   sec.innerHTML = table;
