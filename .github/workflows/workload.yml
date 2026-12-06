@@ -6,7 +6,7 @@ name: dbt workload
 #   land  ->  dbt (matrix: duckdb, polars, gluten, trino, sail on Iceberg;
 #                  duckrun, polars_delta on Delta; one at a time)  ->  grade
 #
-# ON A SCHEDULE, DAILY (polars_delta alone every 2 hours), NEVER RESET: new AEMO files land every run and each engine folds
+# ON A SCHEDULE, DAILY, NEVER RESET: new AEMO files land every run and each engine folds
 # process_limit of them into its own tables, which only grow. The In production tab shows how far
 # each engine has got -- files behind, peak RSS -- and an engine whose runner dies (out of memory)
 # stays on the page as "died", carried forward from the last run (workload_publish.py).
@@ -20,18 +20,6 @@ on:
     # starts queues behind it (the group keeps one pending); nothing is lost, the builds are
     # incremental.
     - cron: "23 3 * * *"
-    # polars_delta alone, every 2 hours (2026-11-29): its Delta merge is not keeping up, so it is
-    # taken out of the daily run and shown at its real pace.
-    # 50 files a run (2026-11-30): at 150, a batch's hash-join input outgrew its share of delta-rs'
-    # 3 GiB merge pool (fct_scada max_spill_size): "Resources exhausted" (46296733869, 46307972655);
-    # 100 failed the same way (46370095182), 6 GiB failed alike (46378593127), 12 GiB killed the runner (46380272367).
-    # Failing 2026-11-29..12-01 at any batch (46383280229 at 50, 46434787941 at 25): a batch mixing a
-    # newly landed file with backlog files spanned the table's whole key range, so delta-rs' merge
-    # skipped no file and hashed the whole table. dbt-polars 0.6.1 (#76) puts the batch's `file` values
-    # (up to 100) in the merge predicate, so delta-rs reads only those files: keep the batch at <= 100.
-    # 100 files a run since 2026-12-06: at 50 the peak stayed at 6.2 GB through the backlog
-    # (47154989721 ... 47521168239).
-    - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:
       engines:
@@ -43,7 +31,7 @@ on:
         type: string
         default: "360"
       process_limits:
-        description: Per-engine override of process_limit for a manual run, e.g. "gluten=100,trino=150". Empty (the schedule) gives every engine process_limit.
+        description: Per-engine override of process_limit, e.g. "gluten=100,trino=150". Empty gives the schedule's "polars_delta=100".
         type: string
         default: ""
       daily_download_limit:
@@ -100,17 +88,13 @@ jobs:
           cache-dependency-path: requirements/workload_land.txt
       - run: pip install -r requirements/workload_land.txt
 
-      # The schedule runs every engine; a leg still behind (Polars) catches up a batch a run
-      # alongside the others. A manual dispatch runs exactly the engines it names.
+      # The schedule runs every engine; a leg still behind catches up a batch a run alongside the
+      # others. A manual dispatch runs exactly the engines it names.
       - id: plan
         run: |
           ENGINES="${{ inputs.engines }}"
           if [ -z "$ENGINES" ]; then
-            if [ "${{ github.event.schedule }}" = "41 */2 * * *" ]; then
-              ENGINES=polars_delta
-            else
-              ENGINES=duckdb,polars,gluten,trino,sail,duckrun
-            fi
+            ENGINES=duckdb,polars,gluten,trino,sail,duckrun,polars_delta
           fi
           ENGINES=$(printf '%s' "$ENGINES" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
@@ -176,12 +160,18 @@ jobs:
     env:
       BENCH_ENGINE: ${{ matrix.engine }}
       BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      process_limit: ${{ inputs.process_limit || (github.event.schedule == '41 */2 * * *' && '100') || '360' }}
+      process_limit: ${{ inputs.process_limit || '360' }}
       # THE SAME BATCH FOR EVERY ENGINE since 2026-10-24: 360 files a run, once a day (~288 land
       # a day). Before, each engine had its own proven batch: Spark and DuckDB 360, Trino, Polars and
       # Sail 100 (Trino's 9 GB per-query cap failed 360, run 39403578519; Sail spilled 57.3 GB of
       # its 64 GB cap at 360 before the DATE IN prune, 39711280954). Files behind shows who keeps up.
-      PROCESS_LIMITS: ${{ inputs.process_limits }}
+      # EXCEPT polars_delta: 100. Its fct_scada merge hashes what it reads of the table, and at 150
+      # that outgrew delta-rs' merge pool ("Resources exhausted", 46296733869, 46307972655). Since
+      # dbt-polars 0.6.1 (#76) the merge names the batch's `file` values, up to 100, so delta-rs
+      # reads only those files: past 100 it is back to the whole table. At 50 the peak stayed at
+      # 6.2 GB through its backlog (47154989721 ... 47521168239); it ran alone every 2 hours from
+      # 2026-11-29 until it caught up (2026-12-05), daily since.
+      PROCESS_LIMITS: ${{ inputs.process_limits || 'polars_delta=100' }}
       AZURE_TRANSPORT_OPTION_TYPE: curl
       CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
       DUCKDB_TEMP_DIR: /mnt/duckdb_spill

@@ -6,7 +6,7 @@
 // (workload_maintain_engine.py). The part has workload_maintain_engine.py's shape, so
 // workload_maintain.py merge joins it with the others.
 //
-// Every 2 hours each workload leg merges into its own dbt_<engine>_{landing,mart} tables, and
+// Every day each workload leg merges into its own dbt_<engine>_{landing,mart} tables, and
 // nothing on that write path folds the small files back together or drops a snapshot. This is
 // the daily job that does, one table at a time (table_maintenance.yml, in the `workload` queue so
 // it never overlaps a dbt run -- a rewrite commits optimistically, and overlapping a merge would
