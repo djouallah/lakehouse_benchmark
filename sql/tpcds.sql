@@ -2214,8 +2214,8 @@ LIMIT 100;
 
 -- Query 36
 WITH results AS
-  (SELECT sum(ss_net_profit) AS ss_net_profit,
-          sum(ss_ext_sales_price) AS ss_ext_sales_price,
+  (SELECT sum(ss_net_profit) AS net_profit,
+          sum(ss_ext_sales_price) AS ext_sales_price,
           (sum(ss_net_profit)*1.0000)/sum(ss_ext_sales_price) AS gross_margin ,
           i_category ,
           i_class ,
@@ -2240,7 +2240,7 @@ WITH results AS
           0 AS t_class,
           0 AS lochierarchy
    FROM results
-   UNION SELECT (sum(ss_net_profit)*1.0000)/sum(ss_ext_sales_price) AS gross_margin,
+   UNION SELECT (sum(net_profit)*1.0000)/sum(ext_sales_price) AS gross_margin,
                 i_category,
                 NULL AS i_class,
                 0 AS t_category,
@@ -2248,7 +2248,7 @@ WITH results AS
                 1 AS lochierarchy
    FROM results
    GROUP BY i_category
-   UNION SELECT (sum(ss_net_profit)*1.0000)/sum(ss_ext_sales_price) AS gross_margin,
+   UNION SELECT (sum(net_profit)*1.0000)/sum(ext_sales_price) AS gross_margin,
                 NULL AS i_category,
                 NULL AS i_class,
                 1 AS t_category,
@@ -3868,18 +3868,18 @@ select
   ,w_country
         ,ship_carriers
         ,year_
-  ,sum(jan_sales) as jan_sales
-  ,sum(feb_sales) as feb_sales
-  ,sum(mar_sales) as mar_sales
-  ,sum(apr_sales) as apr_sales
-  ,sum(may_sales) as may_sales
-  ,sum(jun_sales) as jun_sales
-  ,sum(jul_sales) as jul_sales
-  ,sum(aug_sales) as aug_sales
-  ,sum(sep_sales) as sep_sales
-  ,sum(oct_sales) as oct_sales
-  ,sum(nov_sales) as nov_sales
-  ,sum(dec_sales) as dec_sales
+  ,sum(jan_sales) as jan_sales_total
+  ,sum(feb_sales) as feb_sales_total
+  ,sum(mar_sales) as mar_sales_total
+  ,sum(apr_sales) as apr_sales_total
+  ,sum(may_sales) as may_sales_total
+  ,sum(jun_sales) as jun_sales_total
+  ,sum(jul_sales) as jul_sales_total
+  ,sum(aug_sales) as aug_sales_total
+  ,sum(sep_sales) as sep_sales_total
+  ,sum(oct_sales) as oct_sales_total
+  ,sum(nov_sales) as nov_sales_total
+  ,sum(dec_sales) as dec_sales_total
   ,sum(jan_sales/w_warehouse_sq_ft) as jan_sales_per_sq_foot
   ,sum(feb_sales/w_warehouse_sq_ft) as feb_sales_per_sq_foot
   ,sum(mar_sales/w_warehouse_sq_ft) as mar_sales_per_sq_foot
