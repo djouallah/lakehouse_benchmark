@@ -17,10 +17,14 @@
 #     (#30280) and the streaming window node out of core (#30282)
 #   * since 2026-11-07 main builds, as every Polars leg (the last 808af73add), until 2.2.0
 #   * since 2026-11-25 Polars 2.2.0 (2026-11-24), which contains them
+#   * since 2026-12-07 main bb50785ef0 (2026-12-04, tmp_polars_main.yml), the build table
+#     maintenance needs for SQL CALL expire_snapshots (#31147) and remove_orphan_files (#31155):
+#     the tables are written and maintained by the same Polars
 dbt-polars[iceberg]==0.6.1
 # Its Azure storage catalog, at the same version (it pins dbt-polars==<version>): the landing files as dbt sources (external.location).
 dbt-polars-catalog-azure==0.6.1
-polars[iceberg]==2.2.0
+polars[iceberg] @ https://github.com/djouallah/lakehouse_benchmark/releases/download/polars-main-bb50785ef0/polars-2.2.0-py3-none-any.whl
+polars-runtime-32 @ https://github.com/djouallah/lakehouse_benchmark/releases/download/polars-main-bb50785ef0/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
 # bench.auth (the OIDC credential that mints ONELAKE_TOKEN).
 azure-identity>=1.19
 # workload_run_engine.py's peak RSS sampler.
