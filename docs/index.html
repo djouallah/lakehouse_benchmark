@@ -1343,7 +1343,8 @@ function renderRealWorkload() {
   if (!loaded) { sec.innerHTML = `<div class="empty">Loading results…</div>`; return; }
   if (!w) { sec.innerHTML = `<div class="empty">No run yet.</div>`; return; }
   const rank = e => { const i = WORKLOAD_ORDER.indexOf(e); return i < 0 ? 99 : i; };
-  // The tab shows what can run in production inside Fabric; Trino needs its own server, so its leg is not listed.
+  // Listed: legs that run in production by a pip install or natively on the platform (Fabric runs Spark). Trino
+  // is neither, so its leg runs as every other but is not listed here.
   const dl = e => data.downloads?.[(w.legs[e].adapter ?? "").split(" ")[0]] ?? -1;
   const engines = Object.keys(w.legs).filter(e => e !== "trino_iceberg")
     .sort((a, b) => dl(b) - dl(a) || rank(a) - rank(b));
