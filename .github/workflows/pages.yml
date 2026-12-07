@@ -44,12 +44,14 @@ jobs:
       - run: pytest -q
       # Last month's PyPI downloads of the Orchestration tab's dbt adapters (DBT_ADAPTER_URL and
       # DBT_FABRIC in docs/index.html), from pypistats.org at deploy so they stay current without a
-      # commit. A failed call leaves the package out and its cell blank.
+      # commit. pypistats rate-limits (429): a failed call keeps the number the live site has.
       - name: Adapter downloads
         run: |
           echo '{}' > docs/data/downloads.json
+          live=$(curl -sf https://djouallah.github.io/lakehouse_benchmark/data/downloads.json || echo '{}')
           for pkg in dbt-duckdb dbt-polars dbt-spark dbt-trino duckrun dbt-fabric dbt-fabricspark; do
-            n=$(curl -sf --retry 3 --retry-delay 5 "https://pypistats.org/api/packages/$pkg/recent" | jq .data.last_month) || continue
+            n=$(curl -sf --retry 4 --retry-delay 15 "https://pypistats.org/api/packages/$pkg/recent" | jq -e .data.last_month) \
+              || n=$(jq -e --arg p "$pkg" '.[$p]' <<< "$live") || continue
             jq --arg p "$pkg" --argjson n "$n" '. + {($p): $n}' docs/data/downloads.json > dl.tmp && mv dl.tmp docs/data/downloads.json
             sleep 2
           done
