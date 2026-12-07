@@ -1342,7 +1342,8 @@ function renderRealWorkload() {
   if (!loaded) { sec.innerHTML = `<div class="empty">Loading results…</div>`; return; }
   if (!w) { sec.innerHTML = `<div class="empty">No run yet.</div>`; return; }
   const rank = e => { const i = WORKLOAD_ORDER.indexOf(e); return i < 0 ? 99 : i; };
-  const engines = Object.keys(w.legs).sort((a, b) => rank(a) - rank(b));
+  // The tab shows what can run in production inside Fabric; Trino needs its own server, so its leg is not listed.
+  const engines = Object.keys(w.legs).filter(e => e !== "trino_iceberg").sort((a, b) => rank(a) - rank(b));
   const gb = mb => (mb / 1024).toFixed(1);
   // One row per leg: what it runs on, what maintains its tables, its batch, peak memory against the runner, files
   // processed, and whether an agent can set it up alone.
