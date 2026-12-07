@@ -78,8 +78,7 @@ def test_results(tests: dict | None) -> dict:
 
 
 # Why a leg's tables are maintained by something other than its own engine, or by a build it does
-# not run: the upstream issue that, fixed and released, takes it back. The In production tab shows
-# them in the Maintenance column.
+# not run: the upstream issue that, fixed and released, takes it back. Kept in the page data.
 MAINTENANCE_ISSUES = {
     "duckdb": ["duckdb/duckdb-iceberg#1842"],
     "polars": ["datamindedbe/dbt-polars#79"],
