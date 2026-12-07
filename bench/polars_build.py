@@ -2,7 +2,7 @@
 
 A main wheel reports the last release's version (pl.__version__ said 2.1.0 on main c8c0e7a2c4). The
 one thing that tells them apart is where pip got the wheel: tmp_polars_main.yml attaches it to a
-polars-main-<sha> prerelease of this repo, and requirements/*polars*.txt pin that URL.
+polars-main-<sha> prerelease of this repo, and requirements/polars.txt pins that URL for every leg.
 """
 
 from __future__ import annotations

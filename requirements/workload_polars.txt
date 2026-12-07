@@ -23,9 +23,9 @@
 dbt-polars[iceberg]==0.6.1
 # Its Azure storage catalog, at the same version (it pins dbt-polars==<version>): the landing files as dbt sources (external.location).
 dbt-polars-catalog-azure==0.6.1
-polars[iceberg] @ https://github.com/djouallah/lakehouse_benchmark/releases/download/polars-main-bb50785ef0/polars-2.2.0-py3-none-any.whl
-polars-runtime-32 @ https://github.com/djouallah/lakehouse_benchmark/releases/download/polars-main-bb50785ef0/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
 # bench.auth (the OIDC credential that mints ONELAKE_TOKEN).
 azure-identity>=1.19
 # workload_run_engine.py's peak RSS sampler.
 psutil>=6
+# The one Polars build every leg runs.
+-r polars.txt
