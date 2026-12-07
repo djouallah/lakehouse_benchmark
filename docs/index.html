@@ -1343,8 +1343,7 @@ function stopOverview() { clearInterval(ov.timer); clearTimeout(ov.commit); ov.t
 // runs on every engine with a leg in workload.yml, and this tab reads the latest run, docs/data/workload.json
 // (.github/scripts/workload_publish.py). The DAG as dbt itself published it (target/manifest.json) is the page:
 // each model's rows, and a dot per engine, filled when that engine built it. Above it, a row per engine: its
-// versions, what maintains its tables (docs/data/maintenance.json: the tool, and the upstream issue when that is
-// not the engine itself), its peak RSS against the 16 GB machine, files processed, its last run. Never time.
+// versions, its peak RSS against the 16 GB machine, files processed. Never time.
 // The project and the run are in the source node's panel. An engine without a leg is not shown.
 const RUNNER_GB = 16;
 let loaded = false;  // the CSVs and JSON files have been fetched, or failed to
