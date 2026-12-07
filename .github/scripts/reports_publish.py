@@ -34,7 +34,7 @@ NOT_FIXED = {
     ),
     "ClickHouse/ClickHouse#126633": "closed: kept in ClickHouse Cloud only",
     "ClickHouse/ClickHouse#106707": (
-        "closed: allow_lossy_numeric_supertype is the opt-in; TPC-DS Q75 still fails on chDB 4.5.1"
+        "closed: allow_lossy_numeric_supertype is the opt-in; the bench sets it"
     ),
 }
 # Issues closed unfixed whose ask a later pull request delivered: the issue counts as fixed, on the

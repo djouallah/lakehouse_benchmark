@@ -366,6 +366,10 @@ Largest scale each engine completes, cold, every statement answered:
   - Q75: `SUM` over a `CASE` mixing Decimal and Float64, ClickHouse#106707
     (`allow_lossy_numeric_supertype` avoids it).
   - Q18: `CAST(NULL AS decimal(12, 2))` is an error, not NULL (`cast_keep_nullable = 1` avoids it).
+  - Since 2026-12-07 the bench sets `cast_keep_nullable` and `allow_lossy_numeric_supertype`: Q18 and
+    Q75 pass, and SF=10 reaches Q36 (run 47726631989). `prefer_column_name_to_alias` fixes Q36 and
+    Q66 but breaks Q33, Q56, Q60, Q71 and Q77, and `multiple_joins_try_to_keep_original_names`
+    doesn't fix Q47 or Q57 (smoke run 47729418220), so neither is set.
   - Q49 failed too, on the bench's SQL: it named a subquery `CATALOG` and then used
     `catalog.item`. ClickHouse names are case-sensitive. sql/tpcds.sql now writes `catalog`, as the
     spec does.
