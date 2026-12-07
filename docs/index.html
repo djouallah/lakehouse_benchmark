@@ -1376,7 +1376,7 @@ function dagLayout(dag) {
 // so it is named that, not "Spark", which would read as vanilla Spark. The Delta legs say so in their name: every
 // other leg writes Iceberg.
 const WORKLOAD_ORDER = [GLUTEN, "trino_iceberg", "duckdb_iceberg", "polars_iceberg", "lakesail_iceberg", "duckrun", "polars_delta"];
-const WL_NAME = { duckrun: "duckrun (Delta)", polars_delta: "Polars (Delta)" };
+const WL_NAME = { duckrun: "DuckDB (Delta)", polars_delta: "Polars (Delta)" };
 const wlName = e => WL_NAME[e] ?? LABEL[e] ?? e;
 
 function renderRealWorkload() {
