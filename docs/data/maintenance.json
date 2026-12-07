@@ -1,17 +1,18 @@
 {
-  "run_id": "47708628088",
-  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47708628088",
-  "started": "2026-12-06T23:24:05Z",
-  "finished": "2026-12-06T23:43:14Z",
+  "run_id": "47775435336",
+  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47775435336",
+  "started": "2026-12-07T07:53:57Z",
+  "finished": "2026-12-07T07:55:40Z",
   "settings": {
-    "expire_days": 1,
-    "min_input_files": 5,
-    "orphan_days": 3,
-    "target_mb": 128
+    "target_mb": 128,
+    "expire_days": 1.0,
+    "orphan_days": 3.0
   },
   "versions": {
     "duckdb": {
-      "iceberg-go": "v0.8.1-0.20261205003523-43e3820a05ef"
+      "dbt-core": "1.12.8",
+      "dbt-duckdb": "1.11.1",
+      "duckdb": "2.0.1"
     },
     "gluten": {
       "dbt-core": "1.12.8",
@@ -56,236 +57,15 @@
   },
   "tools": {
     "duckdb_iceberg": {
-      "tool": "iceberg-go",
-      "version": "v0.8.1-0.20261205003523-43e3820a05ef",
+      "tool": "duckdb",
+      "version": "2.0.1",
       "issues": [
         "duckdb/duckdb-iceberg#1842"
       ]
-    },
-    "duckrun": {
-      "tool": "deltalake",
-      "version": "1.7.0",
-      "issues": []
-    },
-    "pyspark_gluten_iceberg": {
-      "tool": "gluten",
-      "version": "4.1.1 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)",
-      "issues": []
-    },
-    "polars_iceberg": {
-      "tool": "polars",
-      "version": "main bb50785ef0",
-      "issues": [
-        "datamindedbe/dbt-polars#79"
-      ]
-    },
-    "polars_delta": {
-      "tool": "deltalake",
-      "version": "1.7.0",
-      "issues": []
-    },
-    "lakesail_iceberg": {
-      "tool": "sail",
-      "version": "0.7.3+main87cfc94955",
-      "issues": []
-    },
-    "trino_iceberg": {
-      "tool": "trino",
-      "version": "484 (trinodb/trino:484)",
-      "issues": []
     }
   },
   "leg_errors": {},
   "engines": {
-    "duckdb_iceberg": {
-      "totals": {
-        "tables": 6,
-        "errors": 0,
-        "skipped": 0,
-        "files_before": 35,
-        "files_after": 35,
-        "bytes_after": 11785431494,
-        "snapshots_before": 8,
-        "snapshots_after": 6,
-        "compacted": 0,
-        "compacted_into": 0,
-        "compacted_bytes": 0,
-        "expired": 2,
-        "orphans_deleted": 6,
-        "orphans_failed": 0,
-        "orphan_bytes": 28938
-      },
-      "tables": {
-        "dbt_duckdb_landing.fct_price": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 730045801,
-            "rows": 4834565
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 730045801,
-            "rows": 4834565
-          },
-          "seconds": 9.91
-        },
-        "dbt_duckdb_landing.fct_price_today": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 634759,
-            "rows": 8520
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 2,
-            "failed": 0,
-            "bytes": 14692
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 634759,
-            "rows": 8520
-          },
-          "seconds": 3.272
-        },
-        "dbt_duckdb_landing.fct_scada": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 17,
-            "delete_files": 0,
-            "bytes": 8951020467,
-            "rows": 393713713
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 17,
-            "delete_files": 0,
-            "bytes": 8951020467,
-            "rows": 393713713
-          },
-          "seconds": 7.526
-        },
-        "dbt_duckdb_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 3123249,
-            "rows": 510915
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 2,
-            "failed": 0,
-            "bytes": 7166
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 3123249,
-            "rows": 510915
-          },
-          "seconds": 3.079
-        },
-        "dbt_duckdb_mart.dim_duid": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 19317,
-            "rows": 691
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 19317,
-            "rows": 691
-          },
-          "seconds": 2.896
-        },
-        "dbt_duckdb_mart.fct_summary": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 7,
-            "delete_files": 4,
-            "bytes": 2100587901,
-            "rows": 153163937
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 2,
-            "failed": 0,
-            "bytes": 7080
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 7,
-            "delete_files": 4,
-            "bytes": 2100587901,
-            "rows": 153163937
-          },
-          "seconds": 3.645
-        }
-      }
-    },
     "polars_iceberg": {
       "totals": {
         "tables": 6,
@@ -1405,6 +1185,213 @@
             "rows": 152811318
           },
           "seconds": 6.448
+        }
+      }
+    },
+    "duckdb_iceberg": {
+      "totals": {
+        "tables": 6,
+        "errors": 6,
+        "skipped": 0,
+        "files_before": 40,
+        "files_after": 36,
+        "bytes_after": 11797584722,
+        "snapshots_before": 11,
+        "snapshots_after": 7,
+        "compacted": 5,
+        "compacted_into": 1,
+        "compacted_bytes": 386597356,
+        "expired": 5,
+        "orphans_deleted": 0,
+        "orphans_failed": 0,
+        "orphan_bytes": 0
+      },
+      "tables": {
+        "dbt_duckdb_landing.fct_price": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 730270108,
+            "rows": 4836005
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 730270108,
+            "rows": 4836005
+          },
+          "error": {
+            "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
+          },
+          "seconds": 22.865
+        },
+        "dbt_duckdb_landing.fct_price_today": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 657118,
+            "rows": 8610
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 657118,
+            "rows": 8610
+          },
+          "error": {
+            "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
+          },
+          "seconds": 13.559
+        },
+        "dbt_duckdb_landing.fct_scada": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 18,
+            "delete_files": 0,
+            "bytes": 8954838889,
+            "rows": 393881617
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 18,
+            "delete_files": 0,
+            "bytes": 8954838889,
+            "rows": 393881617
+          },
+          "error": {
+            "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
+          },
+          "seconds": 13.049
+        },
+        "dbt_duckdb_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 3171929,
+            "rows": 516694
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 3171929,
+            "rows": 516694
+          },
+          "error": {
+            "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
+          },
+          "seconds": 13.335
+        },
+        "dbt_duckdb_mart.dim_duid": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 19317,
+            "rows": 691
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 19317,
+            "rows": 691
+          },
+          "error": {
+            "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
+          },
+          "seconds": 10.254
+        },
+        "dbt_duckdb_mart.fct_summary": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 8,
+            "delete_files": 4,
+            "bytes": 2101135803,
+            "rows": 152872205
+          },
+          "compact": {
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 386597356
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 4,
+            "delete_files": 3,
+            "bytes": 2108627361,
+            "rows": 152872205
+          },
+          "error": {
+            "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
+          },
+          "seconds": 26.536
         }
       }
     }
