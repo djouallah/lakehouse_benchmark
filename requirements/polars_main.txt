@@ -1,0 +1,9 @@
+# The Polars main build, for the legs that need what no release has yet: the workload's Iceberg leg,
+# which table maintenance installs too (write and maintain on the same Polars), and the Iceberg
+# capability grid. Every other Polars leg runs the release. One main build for all of them; bumped
+# here only for an improvement, back to the release once one contains it.
+# Main pola-rs/polars@bb50785ef0 (2026-12-04, tmp_polars_main.yml): 2.2.0 plus SQL CALL
+# expire_snapshots (#31147) and remove_orphan_files (#31155), writes to an Iceberg branch (#31254,
+# #31262), and SHOW TABLES IN / SHOW SCHEMAS on catalogs (#31310).
+polars[iceberg] @ https://github.com/djouallah/lakehouse_benchmark/releases/download/polars-main-bb50785ef0/polars-2.2.0-py3-none-any.whl
+polars-runtime-32 @ https://github.com/djouallah/lakehouse_benchmark/releases/download/polars-main-bb50785ef0/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl

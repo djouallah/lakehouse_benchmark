@@ -27,5 +27,6 @@ dbt-polars-catalog-azure==0.6.1
 azure-identity>=1.19
 # workload_run_engine.py's peak RSS sampler.
 psutil>=6
-# The one Polars build every leg runs.
--r polars.txt
+# Polars main: SQL CALL expire_snapshots and remove_orphan_files, which table maintenance
+# runs, are in no release yet. The same build as every leg that needs main.
+-r polars_main.txt
