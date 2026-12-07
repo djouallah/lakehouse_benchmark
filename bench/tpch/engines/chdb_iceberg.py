@@ -63,6 +63,12 @@ SEMANTIC_SETTINGS = (
     # A CASE mixing Decimal and Float64 branches is a Variant in ClickHouse, and SUM refuses a
     # Variant (ClickHouse#106707, TPC-DS Q75). This resolves the common type to Float64 instead.
     "SET allow_lossy_numeric_supertype = 1",
+    # `sum(x) AS x` names the aggregate after its column; ClickHouse then reads a later `x` as the
+    # aggregate (ClickHouse#9715, TPC-DS Q36 and Q66). The standard reads the column.
+    "SET prefer_column_name_to_alias = 1",
+    # With three or more tables in FROM, `v1.a` keeps the name `v1.a`, so the outer query can't
+    # find `a` (ClickHouse#34697, TPC-DS Q47 and Q57).
+    "SET multiple_joins_try_to_keep_original_names = 1",
 )
 
 
