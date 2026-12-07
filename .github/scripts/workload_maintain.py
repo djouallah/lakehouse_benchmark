@@ -87,7 +87,6 @@ MAINTENANCE_ISSUES = {
 
 # The package that names each tool's version in a leg's maintenance versions.
 TOOL_PACKAGE = {
-    "iceberg-go": "iceberg-go",
     "deltalake": "deltalake",
     "polars": "polars",
     "gluten": "spark",

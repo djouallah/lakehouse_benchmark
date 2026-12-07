@@ -1406,10 +1406,10 @@ function renderRealWorkload() {
   const NEEDS = { pyspark_gluten_iceberg: "JVM + native jar", trino_iceberg: "Docker" };
   const agent = e => NEEDS[e] ? `no <span class="sub">${esc(NEEDS[e])}</span>` : "yes";
   // Maintenance: what compacts, expires and cleans the leg's tables (table_maintenance.yml). The engine itself where
-  // it can; else the tool that does it, so a reader sees e.g. that DuckDB works but needs iceberg-go beside it.
+  // it can; else the tool that does it.
   const MAINTAINED_BY = {
     [GLUTEN]: "Spark", trino_iceberg: "Trino", lakesail_iceberg: "LakeSail",
-    duckdb_iceberg: "iceberg-go", polars_iceberg: "Polars, outside dbt", duckrun: "deltalake", polars_delta: "deltalake",
+    duckdb_iceberg: "DuckDB", polars_iceberg: "Polars, outside dbt", duckrun: "deltalake", polars_delta: "deltalake",
   };
   const maintainedBy = e => esc(MAINTAINED_BY[e] ?? "–");
   const batch = l => l.process_limit ? `${l.process_limit} files` : "–";

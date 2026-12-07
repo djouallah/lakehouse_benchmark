@@ -397,8 +397,8 @@ def test_the_builds_do_not_test_and_maintenance_publishes_the_tests():
 
 def test_the_reset_skips_the_delta_legs_and_maintenance_covers_every_leg():
     """Reset goes through the Iceberg REST catalog; the Delta legs' tables are folders under Tables/
-    it must not touch. Maintenance covers every leg: DuckDB's by iceberg-go (one leg only), the
-    Delta legs by deltalake, the rest by their own engine."""
+    it must not touch. Maintenance covers every leg: the Delta legs by deltalake, the Iceberg legs
+    by their own engine."""
     from bench.workload.config import DELTA_ENGINES, ICEBERG_ENGINES
 
     assert set(ICEBERG_ENGINES) | set(DELTA_ENGINES) == set(ENGINES)
@@ -410,10 +410,9 @@ def test_the_reset_skips_the_delta_legs_and_maintenance_covers_every_leg():
     assert sorted(legs.split(",")) == sorted(ENGINES)
     assert "ALL=" + legs in wf, "the schedule's legs are the dispatch default"
     scripts = ROOT / ".github" / "scripts"
-    go = (scripts / "maintain" / "main.go").read_text(encoding="utf-8")
-    assert 'os.Getenv("MAINTAIN_LEG")' in go and "MAINTAIN_LEG=duckdb" in wf
     runner = (scripts / "workload_maintain_engine.py").read_text("utf-8")
     assert "DeltaLeg" in runner
+    assert "MAINTAIN_LEG" not in wf and "setup-go" not in wf
     text = (scripts / "workload_reset.py").read_text(encoding="utf-8")
     assert "ICEBERG_ENGINES" in text
 

@@ -1,8 +1,8 @@
 """Table maintenance for ONE workload leg, on that leg's own engine:
 `python workload_maintain_engine.py <parts dir>`.
 
-The engine is BENCH_ENGINE. An Iceberg leg (polars, gluten, trino, sail) gets three steps on each
-of its dbt_<engine>_{landing,mart} tables, each a `dbt run-operation maintain_table`
+The engine is BENCH_ENGINE. An Iceberg leg (duckdb, polars, gluten, trino, sail) gets three steps
+on each of its dbt_<engine>_{landing,mart} tables, each a `dbt run-operation maintain_table`
 (workload/macros/maintain_table.sql), the SQL a user of that engine would write:
 
     1. compact: data files to 128 MiB;
@@ -11,8 +11,8 @@ of its dbt_<engine>_{landing,mart} tables, each a `dbt run-operation maintain_ta
 
 A Delta leg (duckrun, polars_delta) is maintained by deltalake, the library it writes with:
 optimize.compact to 128 MiB, then vacuum of files no version within ORPHAN_OLDER_THAN_DAYS needs.
-The DuckDB leg is not here: duckdb-iceberg can't delete orphan files on Azure
-(duckdb/duckdb-iceberg#1842), so iceberg-go maintains it (.github/scripts/maintain).
+DuckDB runs on the core_nightly iceberg extension (table_maintenance.yml), whose expire deletes
+the files it frees; its orphan step can't delete on Azure yet (duckdb/duckdb-iceberg#1842).
 
 One step at a time, so a step the engine refuses is recorded with its error and the next still
 runs. What each step did is counted from the catalog or the Delta log and from the storage (the
@@ -43,8 +43,8 @@ from bench import auth, onelake, scrub  # noqa: E402
 from bench.report import leak_check  # noqa: E402
 from bench.workload.config import DELTA_ENGINES, ICEBERG_ENGINES, WorkloadConfig  # noqa: E402
 
-# The legs this runs: every Iceberg leg but DuckDB's (iceberg-go), and the Delta legs.
-LEGS = tuple(e for e in ICEBERG_ENGINES if e != "duckdb") + tuple(DELTA_ENGINES)
+# The legs this runs: every Iceberg leg and the Delta legs.
+LEGS = tuple(ICEBERG_ENGINES) + tuple(DELTA_ENGINES)
 # dbt's own scratch relations (Spark's <model>__stage_<id>, Trino's <model>__dbt_tmp_<id>).
 SCRATCH = ("__stage", "__dbt_tmp")
 TARGET_MB = 128
