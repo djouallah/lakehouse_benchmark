@@ -71,6 +71,7 @@ from harness import (
     asked,
     branch_check,
     evolution_check,
+    expired_files_probe,
     iceberg_schema,
     make_branch,
     merge_duplicates,
@@ -877,20 +878,28 @@ class DuckDBCapability:
             raise NoOp(f"returned success and the refs are {refs}")
         return f"refs now {refs}"
 
-    def expire_snapshots(self) -> str:
-        table = self._fresh("expire")
-        self.sql(f"INSERT INTO {self.t(table)} VALUES (4, 40)")
-        self.sql(f"INSERT INTO {self.t(table)} VALUES (5, 50)")
-        before = len(self._snapshots(table))
+    def _expire(self, table: str) -> None:
+        """The engine's expiry, asked by expire_snapshots and expire_deletes_files."""
         # older_than now, as Spark's probe asks: without it nothing young enough is expired.
         self.sql(
             f"CALL iceberg_expire_snapshots({self.t(table)}, "
             "older_than => now()::TIMESTAMP, retain_last => 1)"
         )
+
+    def expire_snapshots(self) -> str:
+        table = self._fresh("expire")
+        self.sql(f"INSERT INTO {self.t(table)} VALUES (4, 40)")
+        self.sql(f"INSERT INTO {self.t(table)} VALUES (5, 50)")
+        before = len(self._snapshots(table))
+        self._expire(table)
         after = len(self._snapshots(table))
         if after >= before:
             raise NoOp(f"returned success and history is still {after} snapshot(s)")
         return f"history {before} -> {after} snapshot(s)"
+
+    def expire_deletes_files(self) -> str:
+        """The files only expired snapshots reached are gone from storage (harness)."""
+        return expired_files_probe(self, self.pyiceberg(), self._expire)
 
     def _name_arg(self, table: str) -> str:
         """The dotted name the maintenance functions take as a string argument."""
@@ -1069,6 +1078,7 @@ PROBES = [
     ("refs", "DELETE on a branch", "branch_delete"),
     ("refs", "MERGE into a branch", "branch_merge"),
     ("maintenance", "iceberg_expire_snapshots", "expire_snapshots"),
+    ("maintenance", "iceberg_expire_snapshots: freed files deleted", "expire_deletes_files"),
     ("maintenance", "iceberg_rewrite_data_files (compaction)", "rewrite_data_files"),
     ("maintenance", "iceberg_rewrite_manifests", "rewrite_manifests"),
     ("maintenance", "iceberg_add_files", "add_files"),

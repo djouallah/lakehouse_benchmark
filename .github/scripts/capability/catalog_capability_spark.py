@@ -75,6 +75,7 @@ from harness import (
     asked,
     branch_check,
     evolution_check,
+    expired_files_probe,
     iceberg_schema,
     make_branch,
     merge_duplicates,
@@ -794,19 +795,27 @@ class SparkCapability:
 
     # -- maintenance -------------------------------------------------------------------------
 
+    def _expire(self, table: str) -> None:
+        """The engine's expiry, asked by expire_snapshots and expire_deletes_files."""
+        self.sql(
+            f"CALL {CATALOG}.system.expire_snapshots(table => '{self.ident(table)}', "
+            f"older_than => current_timestamp(), retain_last => 1)"
+        )
+
     def expire_snapshots(self) -> str:
         table = self._fresh("expire")
         self.sql(f"INSERT INTO {self.t(table)} {_select([(4, 40)])}")
         self.sql(f"INSERT INTO {self.t(table)} {_select([(5, 50)])}")
         before = len(self._snapshots(table))
-        self.sql(
-            f"CALL {CATALOG}.system.expire_snapshots(table => '{self.ident(table)}', "
-            f"older_than => current_timestamp(), retain_last => 1)"
-        )
+        self._expire(table)
         after = len(self._snapshots(table))
         if after >= before:
             raise NoOp(f"returned success and history went {before} -> {after}")
         return f"history {before} -> {after} snapshot(s)"
+
+    def expire_deletes_files(self) -> str:
+        """The files only expired snapshots reached are gone from storage (harness)."""
+        return expired_files_probe(self, self.pyiceberg(), self._expire)
 
     def rewrite_data_files(self) -> str:
         table = self._fresh("compact")
@@ -1053,6 +1062,7 @@ PROBES = [
     ("refs", "DELETE on a branch", "branch_delete"),
     ("refs", "MERGE into a branch", "branch_merge"),
     ("maintenance", "CALL system.expire_snapshots", "expire_snapshots"),
+    ("maintenance", "CALL system.expire_snapshots: freed files deleted", "expire_deletes_files"),
     ("maintenance", "CALL system.rewrite_data_files (compaction)", "rewrite_data_files"),
     ("maintenance", "CALL system.rewrite_manifests", "rewrite_manifests"),
     ("maintenance", "CALL system.add_files", "add_files"),

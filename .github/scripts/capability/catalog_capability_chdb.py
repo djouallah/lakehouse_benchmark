@@ -69,6 +69,7 @@ from harness import (
     branch_check,
     evolution_check,
     evolve_spec,
+    expired_files_probe,
     iceberg_schema,
     make_branch,
     merge_duplicates,
@@ -726,11 +727,8 @@ class ChdbCapability:
 
     # -- maintenance -------------------------------------------------------------------------
 
-    def expire_snapshots(self) -> str:
-        table = self._fresh("expire")
-        self.sql(f"INSERT INTO {self.t(table)} VALUES (4, 40)")
-        self.sql(f"INSERT INTO {self.t(table)} VALUES (5, 50)")
-        before = len(self._snapshots(table))
+    def _expire(self, table: str) -> None:
+        """The engine's expiry, asked by expire_snapshots and expire_deletes_files."""
         # The cutoff must be past the last commit, which can land in the same second as `now`;
         # and ClickHouse also keeps every snapshot younger than
         # `iceberg_expire_default_max_snapshot_age_ms` (5 days by default) when the table has no
@@ -742,10 +740,21 @@ class ChdbCapability:
             f"SETTINGS allow_experimental_expire_snapshots = 1, "
             f"iceberg_expire_default_max_snapshot_age_ms = 0"
         )
+
+    def expire_snapshots(self) -> str:
+        table = self._fresh("expire")
+        self.sql(f"INSERT INTO {self.t(table)} VALUES (4, 40)")
+        self.sql(f"INSERT INTO {self.t(table)} VALUES (5, 50)")
+        before = len(self._snapshots(table))
+        self._expire(table)
         after = len(self._snapshots(table))
         if after >= before:
             raise NoOp(f"returned success and history went {before} -> {after}")
         return f"history {before} -> {after} snapshot(s)"
+
+    def expire_deletes_files(self) -> str:
+        """The files only expired snapshots reached are gone from storage (harness)."""
+        return expired_files_probe(self, self.pyiceberg(), self._expire)
 
     def compaction(self) -> str:
         table = self._fresh("compact")
@@ -947,6 +956,7 @@ PROBES = [
     ("refs", "DELETE on a branch", "branch_delete"),
     ("refs", "MERGE into a branch", "branch_merge"),
     ("maintenance", "ALTER TABLE ... EXECUTE expire_snapshots", "expire_snapshots"),
+    ("maintenance", "EXECUTE expire_snapshots: freed files deleted", "expire_deletes_files"),
     ("maintenance", "OPTIMIZE TABLE (compaction)", "compaction"),
     ("maintenance", "rewrite manifests (no statement)", "rewrite_manifests"),
     ("maintenance", "add files (Spark's CALL; no statement)", "add_files"),

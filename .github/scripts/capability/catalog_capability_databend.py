@@ -66,6 +66,7 @@ from harness import (
     branch_check,
     evolution_check,
     evolve_spec,
+    expired_files_probe,
     iceberg_schema,
     make_branch,
     merge_duplicates,
@@ -737,17 +738,25 @@ class DatabendCapability:
 
     # -- maintenance -------------------------------------------------------------------------
 
+    def _expire(self, table: str) -> None:
+        """The engine's expiry, asked by expire_snapshots and expire_deletes_files."""
+        self.sql(f"OPTIMIZE TABLE {self.t2(table)} PURGE")
+
     def expire_snapshots(self) -> str:
         """Databend's history clean-up is OPTIMIZE ... PURGE."""
         table = self._fresh("expire")
         self.sql(f"INSERT INTO {self.t(table)} {_select([(4, 40)])}")
         self.sql(f"INSERT INTO {self.t(table)} {_select([(5, 50)])}")
         before = len(self._snapshots(table))
-        self.sql(f"OPTIMIZE TABLE {self.t2(table)} PURGE")
+        self._expire(table)
         after = len(self._snapshots(table))
         if after >= before:
             raise NoOp(f"returned success and history went {before} -> {after}")
         return f"history {before} -> {after} snapshot(s)"
+
+    def expire_deletes_files(self) -> str:
+        """The files only expired snapshots reached are gone from storage (harness)."""
+        return expired_files_probe(self, self.pyiceberg(), self._expire)
 
     def rewrite_data_files(self) -> str:
         table = self._fresh("compact")
@@ -938,6 +947,7 @@ PROBES = [
     ("refs", "DELETE on a branch", "branch_delete"),
     ("refs", "MERGE into a branch", "branch_merge"),
     ("maintenance", "OPTIMIZE TABLE PURGE (expire snapshots)", "expire_snapshots"),
+    ("maintenance", "OPTIMIZE TABLE PURGE: freed files deleted", "expire_deletes_files"),
     ("maintenance", "OPTIMIZE TABLE COMPACT (compaction)", "rewrite_data_files"),
     ("maintenance", "OPTIMIZE TABLE COMPACT SEGMENT (rewrite manifests)", "rewrite_manifests"),
     ("maintenance", "add files (Spark's CALL; no statement)", "add_files"),

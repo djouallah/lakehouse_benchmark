@@ -72,6 +72,7 @@ from harness import (
     branch_check,
     evolution_check,
     evolve_spec,
+    expired_files_probe,
     iceberg_schema,
     make_branch,
     merge_duplicates,
@@ -701,19 +702,27 @@ class PolarsCapability:
         self.sql(f"CALL {CATALOG}.system.add_files('{self.ns}.{table}', 'parquet.`{folder}`')")
         return self._expect(table, sorted(SEED + ADD_FILES_ROWS), "add_files")
 
+    def _expire(self, table: str) -> None:
+        """The engine's expiry, asked by expire_snapshots and expire_deletes_files."""
+        self.sql(
+            f"CALL {CATALOG}.system.expire_snapshots(table => '{self.ns}.{table}', "
+            f"older_than => TIMESTAMP '{utc_now()}', retain_last => 1)"
+        )
+
     def expire_snapshots(self) -> str:
         table = self._fresh("expire")
         self.iceberg(table).append(rows([(4, 40)]))
         self.iceberg(table).append(rows([(5, 50)]))
         before = len(self._snapshots(table))
-        self.sql(
-            f"CALL {CATALOG}.system.expire_snapshots(table => '{self.ns}.{table}', "
-            f"older_than => TIMESTAMP '{utc_now()}', retain_last => 1)"
-        )
+        self._expire(table)
         after = len(self._snapshots(table))
         if after >= before:
             raise NoOp(f"returned success and history went {before} -> {after}")
         return f"history {before} -> {after} snapshot(s)"
+
+    def expire_deletes_files(self) -> str:
+        """The files only expired snapshots reached are gone from storage (harness)."""
+        return expired_files_probe(self, self.catalog, self._expire)
 
     def remove_orphan_files(self) -> str:
         """Delete a file no snapshot references; the rows stay. The procedure refuses an
@@ -906,6 +915,7 @@ PROBES = [
     ("maintenance", "CALL system.rewrite_manifests", "rewrite_manifests"),
     ("maintenance", "CALL system.add_files", "add_files"),
     ("maintenance", "CALL system.expire_snapshots", "expire_snapshots"),
+    ("maintenance", "CALL system.expire_snapshots: freed files deleted", "expire_deletes_files"),
     ("maintenance", "CALL system.remove_orphan_files", "remove_orphan_files"),
     ("catalog", "CREATE SCHEMA (namespace)", "namespace_create"),
     ("catalog", "DROP SCHEMA (namespace)", "namespace_drop"),

@@ -215,6 +215,10 @@ ROWS = [
     ("Rewrite manifests", {e: ["rewrite_manifests"] for e in SQL}),
     ("Add existing Parquet files", {e: ["add_files"] for e in SQL}),
     ("Expire snapshots", {e: ["expire_snapshots"] for e in ENGINES}),
+    # The same expiry on a table pyiceberg wrote (seed, overwrite, append): every file only the
+    # expired snapshots reached is gone from storage after, and the rows unchanged
+    # (harness.expired_files_probe).
+    ("Delete expired files", {e: ["expire_deletes_files"] for e in ENGINES}),
     # A Parquet file in the table's data directory that no snapshot references
     # (harness.stage_orphan): gone from storage after, and the rows unchanged.
     ("Remove orphan files (VACUUM)", {e: ["remove_orphan_files"] for e in ENGINES}),
@@ -381,6 +385,7 @@ GROUPS = {
         "Compaction",
         "Rewrite manifests",
         "Expire snapshots",
+        "Delete expired files",
         "Remove orphan files (VACUUM)",
     ],
 }

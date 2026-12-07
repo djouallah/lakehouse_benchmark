@@ -81,6 +81,7 @@ def test_one_table_format_tab_with_iceberg_and_delta():
         "Compaction",
         "Rewrite manifests",
         "Expire snapshots",
+        "Delete expired files",
         "Remove orphan files (VACUUM)",
     ]
     # Bringing existing Parquet into a table is a write, not maintenance, in both grids.

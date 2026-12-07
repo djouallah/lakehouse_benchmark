@@ -595,6 +595,78 @@ def orphan_check(tbl, path: str) -> str:
     return "the unreferenced file is gone from storage"
 
 
+def expired_files_probe(probe, catalog, expire) -> str:
+    """Does the engine's snapshot expiry delete the files only the expired snapshots reached?
+    pyiceberg writes the table (seed, overwrite, append), so the seed's data file is reachable
+    only from old snapshots and the engine has never loaded the table: it is asked only to
+    expire (`expire(table)`, the same call as its expire_snapshots probe). Then storage is read
+    for every freed file, and the rows must still be the current snapshot's."""
+    if catalog is None:
+        raise Skip("the catalog never loaded")
+    table = probe.name("expired_files")
+    catalog.create_table((probe.ns, table), schema=iceberg_schema())
+    probe.created.append(table)
+    tbl = catalog.load_table((probe.ns, table))
+    tbl.append(rows([(1, 10), (2, 20), (3, 30)]))
+    tbl.overwrite(rows([(4, 40)]))
+    tbl.append(rows([(5, 50)]))
+    freed = freed_files(tbl)
+    before = len(tbl.metadata.snapshots)
+    expire(table)
+    tbl = catalog.load_table((probe.ns, table))
+    after = len(tbl.metadata.snapshots)
+    if after >= before:
+        raise NoOp(f"returned success and history went {before} -> {after}")
+    detail = freed_check(tbl, freed, f"history {before} -> {after} snapshot(s)")
+    return probe._expect(table, [(4, 40), (5, 50)], detail)
+
+
+def _reachable(snapshot, io) -> dict[str, set[str]]:
+    """The files one snapshot reaches: its manifest list, its manifests, their live entries."""
+    manifests = snapshot.manifests(io)
+    files = {
+        entry.data_file.file_path
+        for manifest in manifests
+        for entry in manifest.fetch_manifest_entry(io, discard_deleted=True)
+    }
+    return {
+        "manifest lists": {snapshot.manifest_list},
+        "manifests": {m.manifest_path for m in manifests},
+        "data files": files,
+    }
+
+
+def freed_files(tbl) -> dict[str, set[str]]:
+    """What expiring every snapshot but the current one frees: the files older snapshots reach
+    and the current one does not."""
+    current = tbl.current_snapshot()
+    keep = _reachable(current, tbl.io)
+    freed: dict[str, set[str]] = {kind: set() for kind in keep}
+    for snapshot in tbl.metadata.snapshots:
+        if snapshot.snapshot_id == current.snapshot_id:
+            continue
+        for kind, paths in _reachable(snapshot, tbl.io).items():
+            freed[kind] |= paths - keep[kind]
+    return freed
+
+
+def freed_check(tbl, freed: dict[str, set[str]], history: str) -> str:
+    """After the engine's expiry: every file only expired snapshots reached is gone from storage
+    (read from storage, not from what the statement returned). The caller then checks the rows."""
+    if not freed["data files"]:
+        raise Broken(f"the fixture freed no data file: {freed}")
+    left = {
+        kind: sum(1 for p in paths if tbl.io.new_input(p).exists()) for kind, paths in freed.items()
+    }
+    total = sum(len(paths) for paths in freed.values())
+    kept = sum(left.values())
+    counts = ", ".join(f"{left[kind]} of {len(paths)} {kind}" for kind, paths in freed.items())
+    if kept:
+        raise NoOp(f"{history}, and {kept} of {total} freed files are still in storage ({counts})")
+    sizes = ", ".join(f"{len(paths)} {kind}" for kind, paths in freed.items())
+    return f"{history}; all {total} freed files deleted ({sizes})"
+
+
 def _cells(rows) -> set[str]:
     """Every value of a listing's rows, lowercased: engines put the name in different columns
     (Spark: namespace, tableName, isTemporary; Trino: Table; DuckDB: name)."""

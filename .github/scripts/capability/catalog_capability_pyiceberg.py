@@ -64,6 +64,7 @@ from harness import (
     day_rows,
     evolution_check,
     evolve_spec,
+    expired_files_probe,
     iceberg_schema,
     make_branch,
     merge_duplicates,
@@ -741,14 +742,10 @@ class PyicebergCapability:
         )
         return self._expect(table, sorted(SEED + ADD_FILES_ROWS), "add_files")
 
-    def expire_snapshots(self) -> str:
-        """maintenance.expire_snapshots().older_than(now): the current snapshot is protected."""
+    def _expire(self, table: str) -> None:
+        """The engine's expiry, asked by expire_snapshots and expire_deletes_files."""
         from datetime import datetime
 
-        table = self._fresh("expire")
-        self.iceberg(table).append(rows([(4, 40)]))
-        self.iceberg(table).append(rows([(5, 50)]))
-        before = len(self._snapshots(table))
         self.call(
             "maintenance.expire_snapshots().older_than(now).commit()",
             lambda: (
@@ -758,10 +755,22 @@ class PyicebergCapability:
                 .commit()
             ),
         )
+
+    def expire_snapshots(self) -> str:
+        """maintenance.expire_snapshots().older_than(now): the current snapshot is protected."""
+        table = self._fresh("expire")
+        self.iceberg(table).append(rows([(4, 40)]))
+        self.iceberg(table).append(rows([(5, 50)]))
+        before = len(self._snapshots(table))
+        self._expire(table)
         after = len(self._snapshots(table))
         if after >= before:
             raise NoOp(f"returned and history went {before} -> {after}")
         return f"history {before} -> {after} snapshot(s)"
+
+    def expire_deletes_files(self) -> str:
+        """The files only expired snapshots reached are gone from storage (harness)."""
+        return expired_files_probe(self, self.catalog, self._expire)
 
     def remove_orphan_files(self) -> str:
         """Delete a file no snapshot references (harness.stage_orphan); the rows stay."""
@@ -947,6 +956,7 @@ PROBES = [
     ("maintenance", "rewrite manifests", "rewrite_manifests"),
     ("maintenance", "add_files", "add_files"),
     ("maintenance", "maintenance.expire_snapshots().older_than(now)", "expire_snapshots"),
+    ("maintenance", "maintenance.expire_snapshots(): freed files deleted", "expire_deletes_files"),
     ("maintenance", "maintenance.remove_orphan_files", "remove_orphan_files"),
     ("catalog", "catalog.create_namespace", "namespace_create"),
     ("catalog", "catalog.drop_namespace", "namespace_drop"),

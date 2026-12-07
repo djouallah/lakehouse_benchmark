@@ -47,6 +47,7 @@ from harness import (
     asked,
     evolution_check,
     evolve_spec,
+    expired_files_probe,
     iceberg_schema,
     mor_fixture,
     mor_read_check,
@@ -528,16 +529,24 @@ class IcebergGoCapability(PyicebergCapability):
         )
         return self._expect(table, sorted(SEED + ADD_FILES_ROWS), "AddDataFilesByPath")
 
+    def _expire(self, table: str) -> None:
+        """The engine's expiry, asked by expire_snapshots and expire_deletes_files."""
+        self.go("ExpireSnapshots(WithOlderThan(0), WithRetainLast(1))", "expire_snapshots", table)
+
     def expire_snapshots(self) -> str:
         table = self._fresh("expire")
         self.iceberg(table).append(rows([(4, 40)]))
         self.iceberg(table).append(rows([(5, 50)]))
         before = len(self._snapshots(table))
-        self.go("ExpireSnapshots(WithOlderThan(0), WithRetainLast(1))", "expire_snapshots", table)
+        self._expire(table)
         after = len(self._snapshots(table))
         if after >= before:
             raise NoOp(f"returned and history went {before} -> {after}")
         return f"history {before} -> {after} snapshot(s)"
+
+    def expire_deletes_files(self) -> str:
+        """The files only expired snapshots reached are gone from storage (harness)."""
+        return expired_files_probe(self, self.catalog, self._expire)
 
     def remove_orphan_files(self) -> str:
         """Delete a file no snapshot references (harness.stage_orphan); the rows stay."""
@@ -683,6 +692,7 @@ PROBES = [
     ("maintenance", "RewriteManifests", "rewrite_manifests"),
     ("maintenance", "AddDataFilesByPath", "add_files"),
     ("maintenance", "ExpireSnapshots", "expire_snapshots"),
+    ("maintenance", "ExpireSnapshots: freed files deleted", "expire_deletes_files"),
     ("maintenance", "maintenance.DeleteOrphanFiles", "remove_orphan_files"),
     ("catalog", "catalog.CreateNamespace", "namespace_create"),
     ("catalog", "catalog.DropNamespace", "namespace_drop"),
