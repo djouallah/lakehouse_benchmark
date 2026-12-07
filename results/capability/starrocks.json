@@ -1,20 +1,20 @@
 {
  "engine": "starrocks",
- "version": "4.1.8-b16342f (starrocks/allin1-ubuntu:4.1-latest)",
+ "version": "4.2.0-b7e1090 (starrocks/allin1-ubuntu:4.2-latest)",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "StarRocks starts and attaches the REST catalog",
    "outcome": "supported",
-   "detail": "StarRocks 4.1.8-b16342f (starrocks/allin1-ubuntu:4.1-latest); _bench_capability listed, seen by StarRocks; race catalog attached"
+   "detail": "StarRocks 4.2.0-b7e1090 (starrocks/allin1-ubuntu:4.2-latest); _bench_capability listed, seen by StarRocks; race catalog attached"
   },
   {
    "key": "create_table",
    "group": "create",
    "question": "CREATE TABLE ... PROPERTIES (location)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at `\u2026/Tables/_bench_capability/sr_46796280130_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at `\u2026/Tables/_bench_capability/sr_47725478118_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -42,7 +42,7 @@
    "group": "create",
    "question": "ALTER TABLE ORDER BY (sort order)",
    "outcome": "no",
-   "detail": "ProgrammingError: (1064, \"This connector doesn't support alter table: onelake._bench_capability.sr_46796280130_1_sorted with operation: com.starrocks.sql.ast.ReorderColumnsClause@7d630898\")"
+   "detail": "ProgrammingError: (1064, \"This connector doesn't support alter table: onelake._bench_capability.sr_47725478118_1_sorted with operation: com.starrocks.sql.ast.ReorderColumnsClause@1431d5cd\")"
   },
   {
    "key": "sort_order_at_create",
@@ -111,15 +111,15 @@
    "key": "update",
    "group": "write",
    "question": "UPDATE",
-   "outcome": "no",
-   "detail": "ProgrammingError: (1064, 'table sr_46796280130_1_update does not support update')"
+   "outcome": "supported",
+   "detail": "UPDATE: pyiceberg reads [(1, 999), (2, 20), (3, 30)]; StarRocks agrees"
   },
   {
    "key": "merge_upsert",
    "group": "write",
    "question": "MERGE, two actions: MATCHED UPDATE + NOT MATCHED INSERT",
-   "outcome": "no",
-   "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
+   "outcome": "supported",
+   "detail": "MERGE, UPDATE + INSERT: pyiceberg reads [(1, 777), (2, 20), (3, 30), (9, 90)]; StarRocks agrees; 1 commit(s) after the seed; 1 position_deletes"
   },
   {
    "key": "truncate",
@@ -134,6 +134,13 @@
    "question": "INSERT OVERWRITE (whole-table overwrite)",
    "outcome": "supported",
    "detail": "INSERT OVERWRITE: pyiceberg reads [(7, 70), (8, 80)]; StarRocks agrees; same table, 1 snapshot(s) added, operation overwrite"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "no",
+   "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 24. Detail message: Unexpected input '`onelake`', the most similar input is {'FUNCTION'}.\")"
   },
   {
    "key": "add_column",
@@ -220,6 +227,76 @@
    "detail": "SELECT max(id) returns [(33,)] with 4 of 4 data files deleted; a full scan fails, as it should"
   },
   {
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count(*) with every data file deleted (count from metadata)",
+   "outcome": "supported",
+   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "WHERE on ts of a day(ts) table, no column statistics",
+   "outcome": "supported",
+   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 returns [(660,)] with 3 of 4 data files deleted, column statistics off; a full scan fails, as it should"
+  },
+  {
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "SELECT a table with Spark's position delete files",
+   "outcome": "supported",
+   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
+  },
+  {
+   "key": "merge_pruning",
+   "group": "read",
+   "question": "MERGE, keys in one data file, others deleted",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] works with every data file present and fails with 3 of 4 data files deleted, so it opens them: OperationalError: (5609, 'hdfsOpenFile failed, backend=127.0.0.1, file=abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mprune/data/00000-0-1196c8df-5199-4535-8ddc-46c290bcbffb.parquet: file = abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mprune/data/00000-0-1196c8df-5199-4535-8ddc-46c290bcbffb.parquet: BE:10001')"
+  },
+  {
+   "key": "merge_pruning_gap",
+   "group": "read",
+   "question": "MERGE, keys in the first and last files",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: OperationalError: (5609, 'hdfsOpenFile failed, backend=127.0.0.1, file=abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mprunegap/data/00000-0-7a77ad89-fe0f-40a2-965e-ca48f8e67034.parquet: file = abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mprunegap/data/00000-0-7a77ad89-fe0f-40a2-965e-ca48f8e67034.parquet: BE:10001')"
+  },
+  {
+   "key": "merge_partition",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, one day",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] works with every data file present and fails with 3 of 4 data files deleted, so it opens them: OperationalError: (5609, 'hdfsOpenFile failed, backend=127.0.0.1, file=abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mpart/data/d=2026-01-02/00000-0-9cec08f8-35a3-43c6-b10b-21cfccf164cd.parquet: file = abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mpart/data/d=2026-01-02/00000-0-9cec08f8-35a3-43c6-b10b-21cfccf164cd.parquet: BE:10001')"
+  },
+  {
+   "key": "merge_partition_late",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, today and an old day",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: OperationalError: (5609, 'hdfsOpenFile failed, backend=127.0.0.1, file=abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mpartlate/data/d=2026-01-02/00000-0-0529a832-8114-4e68-986c-d33098f72e71.parquet: file = abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mpartlate/data/d=2026-01-02/00000-0-0529a832-8114-4e68-986c-d33098f72e71.parquet: BE:10001')"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "supported",
+   "detail": "refused, table unchanged: OperationalError: (5609, \"Each target row should be matched by at most one source row, but a target row in file 'abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/sr_47725478118_1_mdup/data/00000-0-a6044a5d-06c5-4cbb-8bab-8dced8f77ab6.parquet' at position 0 was matched by more than one source row: BE:10001\")"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "supported",
+   "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
+  },
+  {
    "key": "create_branch",
    "group": "refs",
    "question": "ALTER TABLE CREATE BRANCH",
@@ -232,6 +309,27 @@
    "question": "ALTER TABLE CREATE TAG",
    "outcome": "supported",
    "detail": "refs now ['main', 'probe_tag']"
+  },
+  {
+   "key": "branch_insert",
+   "group": "refs",
+   "question": "INSERT INTO a branch",
+   "outcome": "supported",
+   "detail": "INSERT INTO the branch: the branch has the change, main is unchanged"
+  },
+  {
+   "key": "branch_delete",
+   "group": "refs",
+   "question": "DELETE on a branch",
+   "outcome": "supported",
+   "detail": "DELETE on the branch: the branch has the change, main is unchanged"
+  },
+  {
+   "key": "branch_merge",
+   "group": "refs",
+   "question": "MERGE into a branch",
+   "outcome": "supported",
+   "detail": "MERGE into the branch: the branch has the change, main is unchanged"
   },
   {
    "key": "expire_snapshots",
@@ -262,11 +360,18 @@
    "detail": "add_files returned success; expected [(1, 10), (2, 20), (3, 30), (7, 70), (8, 80)], pyiceberg reads pyiceberg could not read it: ValueError: Parquet file does not have field-ids and the Iceberg table does not have 'schema.name-mapping.default' defined, StarRocks reads [(1, 10), (2, 20), (3, 30), (7, 70), (8, 80)]"
   },
   {
+   "key": "remove_orphan_files",
+   "group": "maintenance",
+   "question": "EXECUTE remove_orphan_files",
+   "outcome": "no",
+   "detail": "ProgrammingError: (1064, 'Failed to delete file abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/aged_orphans_starrocks/_delta_log/00000000000000000000.crc\\nAbfsRestOperationException: Operation failed: \"BadRequest\", 400, DELETE, https://onelake.dfs.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/aged_orphans_starrocks/_delta_log/00000000000000000000.crc?timeout=90&recursive=false, rId: , BadRequest, \"Only read operations are allowed on the given path.\"')"
+  },
+  {
    "key": "namespace_create",
    "group": "catalog",
    "question": "CREATE DATABASE (namespace)",
    "outcome": "supported",
-   "detail": "`sr_44680562433_1_ns` created; pyiceberg lists it"
+   "detail": "`sr_47725478118_1_ns` created; pyiceberg lists it"
   },
   {
    "key": "namespace_drop",
@@ -281,6 +386,20 @@
    "question": "CREATE DATABASE IF NOT EXISTS, existing namespace",
    "outcome": "supported",
    "detail": "accepted on the existing `_bench_capability`"
+  },
+  {
+   "key": "list_tables",
+   "group": "catalog",
+   "question": "list tables of a namespace in SQL",
+   "outcome": "supported",
+   "detail": "SHOW TABLES FROM `onelake`.`_bench_capability`: `listed_by_every_engine` among 359 table(s)"
+  },
+  {
+   "key": "list_namespaces",
+   "group": "catalog",
+   "question": "list the catalog's namespaces in SQL",
+   "outcome": "supported",
+   "detail": "SHOW DATABASES FROM `onelake`: `_bench_capability` among 47 namespace(s)"
   },
   {
    "key": "drop_purge",
@@ -307,130 +426,11 @@
    "key": "race_update",
    "group": "concurrency",
    "question": "UPDATE v = v + 1 on id 2; B appends",
-   "outcome": "no",
-   "detail": "error: final [(1, 10), (2, 20), (3, 30)]; commits [none]; raised Refused: Refused: ProgrammingError: (1064, 'table sr_46796280130_1_race_update does not support update')"
-  },
-  {
-   "key": "remove_orphan_files",
-   "group": "maintenance",
-   "question": "EXECUTE remove_orphan_files",
-   "outcome": "no",
-   "detail": "ProgrammingError: (1064, 'Failed to delete file abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/aged_orphans_starrocks/_delta_log/00000000000000000000.crc\\nAbfsRestOperationException: Operation failed: \"BadRequest\", 400, DELETE, https://onelake.dfs.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/aged_orphans_starrocks/_delta_log/00000000000000000000.crc?timeout=90&recursive=false, rId: , BadRequest, \"Only read operations are allowed on the given path.\"')"
-  },
-  {
-   "key": "list_tables",
-   "group": "catalog",
-   "question": "list tables of a namespace in SQL",
    "outcome": "supported",
-   "detail": "SHOW TABLES FROM `onelake`.`_bench_capability`: `listed_by_every_engine` among 290 table(s)"
-  },
-  {
-   "key": "list_namespaces",
-   "group": "catalog",
-   "question": "list the catalog's namespaces in SQL",
-   "outcome": "supported",
-   "detail": "SHOW DATABASES FROM `onelake`: `_bench_capability` among 46 namespace(s)"
-  },
-  {
-   "key": "create_or_replace",
-   "group": "write",
-   "question": "CREATE OR REPLACE TABLE ... AS",
-   "outcome": "no",
-   "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 24. Detail message: Unexpected input '`onelake`', the most similar input is {'FUNCTION'}.\")"
-  },
-  {
-   "key": "merge_pruning",
-   "group": "read",
-   "question": "MERGE, keys in one data file, others deleted",
-   "outcome": "no",
-   "detail": "MERGE of ids [22, 24] fails even with every data file present: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
-  },
-  {
-   "key": "merge_pruning_gap",
-   "group": "read",
-   "question": "MERGE, keys in the first and last files",
-   "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails even with every data file present: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
-  },
-  {
-   "key": "merge_partition",
-   "group": "read",
-   "question": "MERGE into a date-partitioned table, one day",
-   "outcome": "no",
-   "detail": "MERGE of ids [22, 24] fails even with every data file present: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
-  },
-  {
-   "key": "merge_partition_late",
-   "group": "read",
-   "question": "MERGE into a date-partitioned table, today and an old day",
-   "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails even with every data file present: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
-  },
-  {
-   "key": "merge_partition_scoped",
-   "group": "read",
-   "question": "MERGE, partitioned table, days as literals in ON",
-   "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails even with every data file present: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
-  },
-  {
-   "key": "merge_duplicate_keys",
-   "group": "write",
-   "question": "MERGE with two batch rows for one key",
-   "outcome": "no",
-   "detail": "no MERGE: one row per key fails too: ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
-  },
-  {
-   "key": "partition_overwrite",
-   "group": "write",
-   "question": "INSERT OVERWRITE of one day, partitioned table",
-   "outcome": "supported",
-   "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
-  },
-  {
-   "key": "branch_insert",
-   "group": "refs",
-   "question": "INSERT INTO a branch",
-   "outcome": "supported",
-   "detail": "INSERT INTO the branch: the branch has the change, main is unchanged"
-  },
-  {
-   "key": "branch_delete",
-   "group": "refs",
-   "question": "DELETE on a branch",
-   "outcome": "no",
-   "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 67. Detail message: Unexpected input 'FOR', the most similar input is {<EOF>, ';'}.\")"
-  },
-  {
-   "key": "branch_merge",
-   "group": "refs",
-   "question": "MERGE into a branch",
-   "outcome": "no",
-   "detail": "ProgrammingError: (1064, \"Getting syntax error at line 1, column 0. Detail message: Unexpected input 'MERGE', the most similar input is {'DESCRIBE', 'BEGIN', 'TRACE', 'DELETE', 'ENABLE', '(', ';'}.\")"
-  },
-  {
-   "key": "count_from_metadata",
-   "group": "read",
-   "question": "count(*) with every data file deleted (count from metadata)",
-   "outcome": "supported",
-   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
-  },
-  {
-   "key": "transform_pruning",
-   "group": "read",
-   "question": "WHERE on ts of a day(ts) table, no column statistics",
-   "outcome": "supported",
-   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 returns [(660,)] with 3 of 4 data files deleted, column statistics off; a full scan fails, as it should"
-  },
-  {
-   "key": "read_mor_deletes",
-   "group": "read",
-   "question": "SELECT a table with Spark's position delete files",
-   "outcome": "supported",
-   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
+   "detail": "retried: final [(1, 10), (2, 21), (3, 30), (4, 40)]; commits [409, 200]"
   }
  ],
- "run": "47000282380",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47000282380",
- "date": "2026-12-03"
+ "run": "47725478118",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47725478118",
+ "date": "2026-12-07"
 }
