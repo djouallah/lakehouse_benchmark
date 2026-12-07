@@ -82,7 +82,7 @@ def test_one_table_format_tab_with_iceberg_and_delta():
         "Rewrite manifests",
         "Expire snapshots",
         "Delete expired files",
-        "Remove orphan files (VACUUM)",
+        "Remove orphan files",
     ]
     # Bringing existing Parquet into a table is a write, not maintenance, in both grids.
     writes = [r["label"] for r in cap["rows"] if r["group"] == "Writes"]
