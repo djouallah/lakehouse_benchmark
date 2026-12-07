@@ -57,6 +57,12 @@ SEMANTIC_SETTINGS = (
     # told, and four TPC-DS statements -- q36, q49, q75 among them -- write the bare form. This
     # tells it the standard's answer; no TPC-H statement has a UNION.
     "SET union_default_mode = 'DISTINCT'",
+    # `CAST(NULL AS decimal(12, 2))` is NULL in the SQL standard; ClickHouse raises unless told to
+    # keep the NULL (TPC-DS Q18).
+    "SET cast_keep_nullable = 1",
+    # A CASE mixing Decimal and Float64 branches is a Variant in ClickHouse, and SUM refuses a
+    # Variant (ClickHouse#106707, TPC-DS Q75). This resolves the common type to Float64 instead.
+    "SET allow_lossy_numeric_supertype = 1",
 )
 
 
