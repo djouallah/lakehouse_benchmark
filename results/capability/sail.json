@@ -1,13 +1,13 @@
 {
  "engine": "sail",
- "version": "0.7.3+main87cfc94955",
+ "version": "0.7.3+mainb21ab282fa",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "Sail starts and attaches the REST catalog",
    "outcome": "supported",
-   "detail": "pysail 0.7.3+main87cfc94955; _bench_capability listed"
+   "detail": "pysail 0.7.3+mainb21ab282fa; _bench_capability listed"
   },
   {
    "key": "create_table",
@@ -171,6 +171,13 @@
    "detail": "INSERT OVERWRITE: pyiceberg reads [(7, 70), (8, 80)]; Sail agrees; same table; 1 snapshot(s), operation overwrite"
   },
   {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "supported",
+   "detail": "CREATE OR REPLACE TABLE ... AS: pyiceberg reads [(7, 70), (8, 80)]; Sail agrees; same table"
+  },
+  {
    "key": "add_column",
    "group": "schema",
    "question": "ALTER TABLE ADD COLUMN",
@@ -255,123 +262,25 @@
    "detail": "SELECT max(id) returns [(33,)] with 4 of 4 data files deleted; a full scan fails, as it should"
   },
   {
-   "key": "create_branch",
-   "group": "refs",
-   "question": "ALTER TABLE ... CREATE BRANCH",
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count(*) with every data file deleted (count from metadata)",
    "outcome": "supported",
-   "detail": "refs now ['main', 'probe_branch']"
+   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
   },
   {
-   "key": "create_tag",
-   "group": "refs",
-   "question": "ALTER TABLE ... CREATE TAG",
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "WHERE on ts of a day(ts) table, no column statistics",
    "outcome": "supported",
-   "detail": "refs now ['main', 'probe_tag']"
+   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 returns [(660,)] with 3 of 4 data files deleted, column statistics off; a full scan fails, as it should"
   },
   {
-   "key": "expire_snapshots",
-   "group": "maintenance",
-   "question": "CALL system.expire_snapshots",
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "SELECT a table with Spark's position delete files",
    "outcome": "supported",
-   "detail": "history 3 -> 1 snapshot(s)"
-  },
-  {
-   "key": "rewrite_data_files",
-   "group": "maintenance",
-   "question": "CALL system.rewrite_data_files (compaction)",
-   "outcome": "supported",
-   "detail": "2 -> 1 data file(s), data kept: pyiceberg reads [(1, 10), (2, 20), (3, 30), (4, 40)]; Sail agrees"
-  },
-  {
-   "key": "rewrite_manifests",
-   "group": "maintenance",
-   "question": "CALL system.rewrite_manifests",
-   "outcome": "supported",
-   "detail": "a new snapshot rewrote the manifests"
-  },
-  {
-   "key": "add_files",
-   "group": "maintenance",
-   "question": "CALL system.add_files",
-   "outcome": "supported",
-   "detail": "add_files: pyiceberg reads [(1, 10), (2, 20), (3, 30), (7, 70), (8, 80)]; Sail agrees"
-  },
-  {
-   "key": "namespace_create",
-   "group": "catalog",
-   "question": "CREATE SCHEMA (namespace)",
-   "outcome": "supported",
-   "detail": "`sl_44680562433_1_ns` created; pyiceberg lists it"
-  },
-  {
-   "key": "namespace_drop",
-   "group": "catalog",
-   "question": "DROP SCHEMA (namespace)",
-   "outcome": "supported",
-   "detail": "the empty namespace is gone"
-  },
-  {
-   "key": "namespace_existing",
-   "group": "catalog",
-   "question": "CREATE SCHEMA IF NOT EXISTS, existing namespace",
-   "outcome": "supported",
-   "detail": "accepted on the existing `_bench_capability`"
-  },
-  {
-   "key": "drop_purge",
-   "group": "catalog",
-   "question": "DROP TABLE ... PURGE",
-   "outcome": "supported",
-   "detail": "gone from the catalog; 0 of 1 data file(s) still in storage"
-  },
-  {
-   "key": "race_append",
-   "group": "concurrency",
-   "question": "INSERT INTO; B appends between Sail's read and commit",
-   "outcome": "supported",
-   "detail": "retried: final [(1, 10), (2, 20), (3, 30), (4, 40), (5, 50)]; commits [409, 200]"
-  },
-  {
-   "key": "race_delete",
-   "group": "concurrency",
-   "question": "DELETE id 1; B appends",
-   "outcome": "supported",
-   "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40)]; commits [409]; raised Refused: Refused: AnalysisException: Iceberg commit failed: reference 'main' expected snapshot Some(1444411755452857498) but found Some(781298746416069111)"
-  },
-  {
-   "key": "race_update",
-   "group": "concurrency",
-   "question": "UPDATE v = v + 1 on id 2; B appends",
-   "outcome": "supported",
-   "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40)]; commits [409]; raised Refused: Refused: AnalysisException: Iceberg commit failed: reference 'main' expected snapshot Some(5799076980063249858) but found Some(2906126615963063931)"
-  },
-  {
-   "key": "remove_orphan_files",
-   "group": "maintenance",
-   "question": "CALL system.remove_orphan_files",
-   "outcome": "skipped",
-   "detail": "staged an unreferenced file in aged_orphans_sail; this engine removes only files older than 24 h, so it is asked by a run 24 h from now"
-  },
-  {
-   "key": "list_tables",
-   "group": "catalog",
-   "question": "list tables of a namespace in SQL",
-   "outcome": "supported",
-   "detail": "SHOW TABLES IN onelake.`_bench_capability`: `listed_by_every_engine` among 304 table(s)"
-  },
-  {
-   "key": "list_namespaces",
-   "group": "catalog",
-   "question": "list the catalog's namespaces in SQL",
-   "outcome": "supported",
-   "detail": "SHOW NAMESPACES IN onelake: `_bench_capability` among 45 namespace(s)"
-  },
-  {
-   "key": "create_or_replace",
-   "group": "write",
-   "question": "CREATE OR REPLACE TABLE ... AS",
-   "outcome": "no",
-   "detail": "UnsupportedOperationException: atomic Iceberg table replacement"
+   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
   },
   {
    "key": "merge_pruning",
@@ -413,7 +322,7 @@
    "group": "write",
    "question": "MERGE with two batch rows for one key",
    "outcome": "supported",
-   "detail": "refused, table unchanged: AnalysisException: MERGE_CARDINALITY_VIOLATION: Multiple source rows matched target row '25769803776'"
+   "detail": "refused, table unchanged: AnalysisException: MERGE_CARDINALITY_VIOLATION: Multiple source rows matched target row '0'"
   },
   {
    "key": "partition_overwrite",
@@ -423,49 +332,140 @@
    "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
   },
   {
+   "key": "create_branch",
+   "group": "refs",
+   "question": "ALTER TABLE ... CREATE BRANCH",
+   "outcome": "supported",
+   "detail": "refs now ['main', 'probe_branch']"
+  },
+  {
+   "key": "create_tag",
+   "group": "refs",
+   "question": "ALTER TABLE ... CREATE TAG",
+   "outcome": "supported",
+   "detail": "refs now ['main', 'probe_tag']"
+  },
+  {
    "key": "branch_insert",
    "group": "refs",
    "question": "INSERT INTO a branch",
-   "outcome": "no",
-   "detail": "AnalysisException: [TABLE_OR_VIEW_NOT_FOUND] The table or view `onelake`.`_bench_capability`.`sl_47004031726_1_brins`.`branch_audit` cannot be found"
+   "outcome": "supported",
+   "detail": "INSERT INTO the branch: the branch has the change, main is unchanged"
   },
   {
    "key": "branch_delete",
    "group": "refs",
    "question": "DELETE on a branch",
-   "outcome": "no",
-   "detail": "AnalysisException: Table not found: [TABLE_OR_VIEW_NOT_FOUND] Table or view not found: _bench_capability.sl_47004031726_1_brdel.branch_audit"
+   "outcome": "supported",
+   "detail": "DELETE on the branch: the branch has the change, main is unchanged"
   },
   {
    "key": "branch_merge",
    "group": "refs",
    "question": "MERGE into a branch",
-   "outcome": "no",
-   "detail": "AnalysisException: Table not found: [TABLE_OR_VIEW_NOT_FOUND] Table or view not found: _bench_capability.sl_47004031726_1_brmrg.branch_audit"
+   "outcome": "supported",
+   "detail": "MERGE into the branch: the branch has the change, main is unchanged"
   },
   {
-   "key": "count_from_metadata",
-   "group": "read",
-   "question": "count(*) with every data file deleted (count from metadata)",
+   "key": "expire_snapshots",
+   "group": "maintenance",
+   "question": "CALL system.expire_snapshots",
    "outcome": "supported",
-   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
+   "detail": "history 3 -> 1 snapshot(s)"
   },
   {
-   "key": "transform_pruning",
-   "group": "read",
-   "question": "WHERE on ts of a day(ts) table, no column statistics",
+   "key": "rewrite_data_files",
+   "group": "maintenance",
+   "question": "CALL system.rewrite_data_files (compaction)",
    "outcome": "supported",
-   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 returns [(660,)] with 3 of 4 data files deleted, column statistics off; a full scan fails, as it should"
+   "detail": "2 -> 1 data file(s), data kept: pyiceberg reads [(1, 10), (2, 20), (3, 30), (4, 40)]; Sail agrees"
   },
   {
-   "key": "read_mor_deletes",
-   "group": "read",
-   "question": "SELECT a table with Spark's position delete files",
+   "key": "rewrite_manifests",
+   "group": "maintenance",
+   "question": "CALL system.rewrite_manifests",
    "outcome": "supported",
-   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
+   "detail": "a new snapshot rewrote the manifests"
+  },
+  {
+   "key": "add_files",
+   "group": "maintenance",
+   "question": "CALL system.add_files",
+   "outcome": "supported",
+   "detail": "add_files: pyiceberg reads [(1, 10), (2, 20), (3, 30), (7, 70), (8, 80)]; Sail agrees"
+  },
+  {
+   "key": "remove_orphan_files",
+   "group": "maintenance",
+   "question": "CALL system.remove_orphan_files",
+   "outcome": "supported",
+   "detail": "the unreferenced file is gone from storage (97 h old): pyiceberg reads [(1, 10), (2, 20), (3, 30)]; Sail agrees"
+  },
+  {
+   "key": "namespace_create",
+   "group": "catalog",
+   "question": "CREATE SCHEMA (namespace)",
+   "outcome": "supported",
+   "detail": "`sl_47728457345_1_ns` created; pyiceberg lists it"
+  },
+  {
+   "key": "namespace_drop",
+   "group": "catalog",
+   "question": "DROP SCHEMA (namespace)",
+   "outcome": "supported",
+   "detail": "the empty namespace is gone"
+  },
+  {
+   "key": "namespace_existing",
+   "group": "catalog",
+   "question": "CREATE SCHEMA IF NOT EXISTS, existing namespace",
+   "outcome": "supported",
+   "detail": "accepted on the existing `_bench_capability`"
+  },
+  {
+   "key": "list_tables",
+   "group": "catalog",
+   "question": "list tables of a namespace in SQL",
+   "outcome": "supported",
+   "detail": "SHOW TABLES IN onelake.`_bench_capability`: `listed_by_every_engine` among 360 table(s)"
+  },
+  {
+   "key": "list_namespaces",
+   "group": "catalog",
+   "question": "list the catalog's namespaces in SQL",
+   "outcome": "supported",
+   "detail": "SHOW NAMESPACES IN onelake: `_bench_capability` among 46 namespace(s)"
+  },
+  {
+   "key": "drop_purge",
+   "group": "catalog",
+   "question": "DROP TABLE ... PURGE",
+   "outcome": "supported",
+   "detail": "gone from the catalog; 0 of 1 data file(s) still in storage"
+  },
+  {
+   "key": "race_append",
+   "group": "concurrency",
+   "question": "INSERT INTO; B appends between Sail's read and commit",
+   "outcome": "supported",
+   "detail": "retried: final [(1, 10), (2, 20), (3, 30), (4, 40), (5, 50)]; commits [409, 200]"
+  },
+  {
+   "key": "race_delete",
+   "group": "concurrency",
+   "question": "DELETE id 1; B appends",
+   "outcome": "supported",
+   "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40)]; commits [409]; raised Refused: Refused: AnalysisException: Iceberg commit failed: reference 'main' expected snapshot Some(5298379014852591900) but found Some(7577800261818157928)"
+  },
+  {
+   "key": "race_update",
+   "group": "concurrency",
+   "question": "UPDATE v = v + 1 on id 2; B appends",
+   "outcome": "supported",
+   "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40)]; commits [409]; raised Refused: Refused: AnalysisException: Iceberg commit failed: reference 'main' expected snapshot Some(2951110928222921581) but found Some(1052189099313553662)"
   }
  ],
- "run": "47005298964",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47005298964",
- "date": "2026-12-03"
+ "run": "47728457345",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47728457345",
+ "date": "2026-12-07"
 }
