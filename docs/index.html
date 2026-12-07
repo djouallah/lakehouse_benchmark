@@ -1330,7 +1330,8 @@ function dagLayout(dag) {
   return { W, H, NW, NH, pos };
 }
 
-// The In production tab: engines by maturity, not speed, the Delta legs last. The Spark leg runs on Gluten/Velox,
+// The In production tab: legs by their dbt adapter's monthly PyPI downloads, most first (ties in this order, so
+// legs sharing an adapter stay together). The Spark leg runs on Gluten/Velox,
 // so it is named that, not "Spark", which would read as vanilla Spark. The Delta legs say so in their name: every
 // other leg writes Iceberg.
 const WORKLOAD_ORDER = [GLUTEN, "trino_iceberg", "duckdb_iceberg", "polars_iceberg", "lakesail_iceberg", "duckrun", "polars_delta"];
@@ -1343,7 +1344,9 @@ function renderRealWorkload() {
   if (!w) { sec.innerHTML = `<div class="empty">No run yet.</div>`; return; }
   const rank = e => { const i = WORKLOAD_ORDER.indexOf(e); return i < 0 ? 99 : i; };
   // The tab shows what can run in production inside Fabric; Trino needs its own server, so its leg is not listed.
-  const engines = Object.keys(w.legs).filter(e => e !== "trino_iceberg").sort((a, b) => rank(a) - rank(b));
+  const dl = e => data.downloads?.[(w.legs[e].adapter ?? "").split(" ")[0]] ?? -1;
+  const engines = Object.keys(w.legs).filter(e => e !== "trino_iceberg")
+    .sort((a, b) => dl(b) - dl(a) || rank(a) - rank(b));
   const gb = mb => (mb / 1024).toFixed(1);
   // One row per leg: what it runs on, what maintains its tables, its batch, peak memory against the runner, files
   // processed, and whether an agent can set it up alone.
