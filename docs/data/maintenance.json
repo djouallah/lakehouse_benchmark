@@ -1,8 +1,8 @@
 {
-  "run_id": "47775435336",
-  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47775435336",
-  "started": "2026-12-07T07:53:57Z",
-  "finished": "2026-12-07T07:55:40Z",
+  "run_id": "47931617730",
+  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47931617730",
+  "started": "2026-12-07T23:11:15Z",
+  "finished": "2026-12-07T23:33:33Z",
   "settings": {
     "target_mb": 128,
     "expire_days": 1.0,
@@ -30,7 +30,7 @@
     "sail": {
       "dbt-core": "1.12.8",
       "dbt-spark": "1.11.1",
-      "pysail": "0.7.3+main87cfc94955",
+      "pysail": "0.7.3+mainb21ab282fa",
       "pyspark-client": "4.2.0"
     },
     "trino": {
@@ -62,1146 +62,56 @@
       "issues": [
         "duckdb/duckdb-iceberg#1842"
       ]
+    },
+    "duckrun": {
+      "tool": "deltalake",
+      "version": "1.7.0",
+      "issues": []
+    },
+    "pyspark_gluten_iceberg": {
+      "tool": "gluten",
+      "version": "4.1.1 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)",
+      "issues": []
+    },
+    "polars_iceberg": {
+      "tool": "polars",
+      "version": "main bb50785ef0",
+      "issues": [
+        "datamindedbe/dbt-polars#79"
+      ]
+    },
+    "polars_delta": {
+      "tool": "deltalake",
+      "version": "1.7.0",
+      "issues": []
+    },
+    "lakesail_iceberg": {
+      "tool": "sail",
+      "version": "0.7.3+mainb21ab282fa",
+      "issues": []
+    },
+    "trino_iceberg": {
+      "tool": "trino",
+      "version": "484 (trinodb/trino:484)",
+      "issues": []
     }
   },
   "leg_errors": {},
   "engines": {
-    "polars_iceberg": {
-      "totals": {
-        "tables": 6,
-        "errors": 0,
-        "skipped": 0,
-        "files_before": 45,
-        "files_after": 45,
-        "bytes_after": 4297994099,
-        "snapshots_before": 10,
-        "snapshots_after": 10,
-        "compacted": 0,
-        "compacted_into": 0,
-        "compacted_bytes": 0,
-        "expired": 0,
-        "orphans_deleted": 0,
-        "orphans_failed": 0,
-        "orphan_bytes": 0
-      },
-      "tables": {
-        "dbt_polars_landing.fct_price": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 5,
-            "delete_files": 0,
-            "bytes": 495278087,
-            "rows": 4834565
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 5,
-            "delete_files": 0,
-            "bytes": 495278087,
-            "rows": 4834565
-          },
-          "seconds": 21.808
-        },
-        "dbt_polars_landing.fct_price_today": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 506224,
-            "rows": 8520
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 506224,
-            "rows": 8520
-          },
-          "seconds": 18.966
-        },
-        "dbt_polars_landing.fct_scada": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 26,
-            "delete_files": 0,
-            "bytes": 2672590739,
-            "rows": 393713713
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 26,
-            "delete_files": 0,
-            "bytes": 2672590739,
-            "rows": 393713713
-          },
-          "seconds": 13.8
-        },
-        "dbt_polars_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 2327034,
-            "rows": 510915
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 2327034,
-            "rows": 510915
-          },
-          "seconds": 7.718
-        },
-        "dbt_polars_mart.dim_duid": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 23372,
-            "rows": 691
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 23372,
-            "rows": 691
-          },
-          "seconds": 12.718
-        },
-        "dbt_polars_mart.fct_summary": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 10,
-            "delete_files": 0,
-            "bytes": 1127268643,
-            "rows": 152809944
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 10,
-            "delete_files": 0,
-            "bytes": 1127268643,
-            "rows": 152809944
-          },
-          "seconds": 9.356
-        }
-      }
-    },
-    "pyspark_gluten_iceberg": {
-      "totals": {
-        "tables": 6,
-        "errors": 0,
-        "skipped": 0,
-        "files_before": 86,
-        "files_after": 86,
-        "bytes_after": 9904738797,
-        "snapshots_before": 12,
-        "snapshots_after": 7,
-        "compacted": 0,
-        "compacted_into": 0,
-        "compacted_bytes": 0,
-        "expired": 5,
-        "orphans_deleted": 0,
-        "orphans_failed": 0,
-        "orphan_bytes": 0
-      },
-      "tables": {
-        "dbt_gluten_landing.fct_price": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 6,
-            "delete_files": 0,
-            "bytes": 572182346,
-            "rows": 4834565
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 6,
-            "delete_files": 0,
-            "bytes": 572182346,
-            "rows": 4834565
-          },
-          "seconds": 27.122
-        },
-        "dbt_gluten_landing.fct_price_today": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 676704,
-            "rows": 8520
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 676704,
-            "rows": 8520
-          },
-          "seconds": 14.578
-        },
-        "dbt_gluten_landing.fct_scada": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 60,
-            "delete_files": 0,
-            "bytes": 7553906480,
-            "rows": 393713713
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 60,
-            "delete_files": 0,
-            "bytes": 7553906480,
-            "rows": 393713713
-          },
-          "seconds": 20.364
-        },
-        "dbt_gluten_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 4089895,
-            "rows": 510915
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 4089895,
-            "rows": 510915
-          },
-          "seconds": 11.184
-        },
-        "dbt_gluten_mart.dim_duid": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 22466,
-            "rows": 691
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 22466,
-            "rows": 691
-          },
-          "seconds": 7.905
-        },
-        "dbt_gluten_mart.fct_summary": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 14,
-            "delete_files": 0,
-            "bytes": 1773860906,
-            "rows": 152809944
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 14,
-            "delete_files": 0,
-            "bytes": 1773860906,
-            "rows": 152809944
-          },
-          "seconds": 8.725
-        }
-      }
-    },
-    "trino_iceberg": {
-      "totals": {
-        "tables": 6,
-        "errors": 0,
-        "skipped": 0,
-        "files_before": 43,
-        "files_after": 43,
-        "bytes_after": 8185390729,
-        "snapshots_before": 13,
-        "snapshots_after": 8,
-        "compacted": 0,
-        "compacted_into": 0,
-        "compacted_bytes": 0,
-        "expired": 5,
-        "orphans_deleted": 0,
-        "orphans_failed": 0,
-        "orphan_bytes": 0
-      },
-      "tables": {
-        "dbt_trino_landing.fct_price": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 4,
-            "delete_files": 0,
-            "bytes": 528412275,
-            "rows": 4834565
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 4,
-            "delete_files": 0,
-            "bytes": 528412275,
-            "rows": 4834565
-          },
-          "seconds": 53.114
-        },
-        "dbt_trino_landing.fct_price_today": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 591836,
-            "rows": 8520
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 591836,
-            "rows": 8520
-          },
-          "seconds": 15.161
-        },
-        "dbt_trino_landing.fct_scada": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 33,
-            "delete_files": 0,
-            "bytes": 6343540709,
-            "rows": 393713713
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 33,
-            "delete_files": 0,
-            "bytes": 6343540709,
-            "rows": 393713713
-          },
-          "seconds": 19.918
-        },
-        "dbt_trino_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 2811623,
-            "rows": 510915
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 2811623,
-            "rows": 510915
-          },
-          "seconds": 12.405
-        },
-        "dbt_trino_mart.dim_duid": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 17866,
-            "rows": 691
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 17866,
-            "rows": 691
-          },
-          "seconds": 14.606
-        },
-        "dbt_trino_mart.fct_summary": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 1310016420,
-            "rows": 152809944
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 1310016420,
-            "rows": 152809944
-          },
-          "seconds": 35.056
-        }
-      }
-    },
-    "lakesail_iceberg": {
-      "totals": {
-        "tables": 6,
-        "errors": 0,
-        "skipped": 0,
-        "files_before": 54,
-        "files_after": 54,
-        "bytes_after": 5198302481,
-        "snapshots_before": 9,
-        "snapshots_after": 7,
-        "compacted": 0,
-        "compacted_into": 0,
-        "compacted_bytes": 0,
-        "expired": 2,
-        "orphans_deleted": 0,
-        "orphans_failed": 0,
-        "orphan_bytes": 0
-      },
-      "tables": {
-        "dbt_sail_landing.fct_price": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 6,
-            "delete_files": 0,
-            "bytes": 544883402,
-            "rows": 4834565
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 2,
-            "data_files": 6,
-            "delete_files": 0,
-            "bytes": 544883402,
-            "rows": 4834565
-          },
-          "seconds": 21.826
-        },
-        "dbt_sail_landing.fct_price_today": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 4,
-            "delete_files": 0,
-            "bytes": 725473,
-            "rows": 8520
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 4,
-            "delete_files": 0,
-            "bytes": 725473,
-            "rows": 8520
-          },
-          "seconds": 11.666
-        },
-        "dbt_sail_landing.fct_scada": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 30,
-            "delete_files": 0,
-            "bytes": 3617888123,
-            "rows": 393713713
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 30,
-            "delete_files": 0,
-            "bytes": 3617888123,
-            "rows": 393713713
-          },
-          "seconds": 17.438
-        },
-        "dbt_sail_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 3058725,
-            "rows": 510915
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 3058725,
-            "rows": 510915
-          },
-          "seconds": 7.916
-        },
-        "dbt_sail_mart.dim_duid": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 23382,
-            "rows": 691
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 23382,
-            "rows": 691
-          },
-          "seconds": 11.709
-        },
-        "dbt_sail_mart.fct_summary": {
-          "before": {
-            "snapshots": 2,
-            "data_files": 9,
-            "delete_files": 0,
-            "bytes": 1031723376,
-            "rows": 152809944
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 9,
-            "delete_files": 0,
-            "bytes": 1031723376,
-            "rows": 152809944
-          },
-          "seconds": 8.128
-        }
-      }
-    },
-    "duckrun": {
-      "totals": {
-        "tables": 6,
-        "errors": 0,
-        "skipped": 0,
-        "files_before": 36,
-        "files_after": 36,
-        "bytes_after": 6430002575,
-        "snapshots_before": 125,
-        "snapshots_after": 125,
-        "compacted": 0,
-        "compacted_into": 0,
-        "compacted_bytes": 0,
-        "expired": 0,
-        "orphans_deleted": 0,
-        "orphans_failed": 0,
-        "orphan_bytes": 0
-      },
-      "tables": {
-        "dbt_duckrun_landing.fct_price": {
-          "before": {
-            "snapshots": 18,
-            "data_files": 5,
-            "delete_files": 0,
-            "bytes": 594052710,
-            "rows": 4834565
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 18,
-            "data_files": 5,
-            "delete_files": 0,
-            "bytes": 594052710,
-            "rows": 4834565
-          },
-          "seconds": 13.884
-        },
-        "dbt_duckrun_landing.fct_price_today": {
-          "before": {
-            "snapshots": 28,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 570544,
-            "rows": 8520
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 28,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 570544,
-            "rows": 8520
-          },
-          "seconds": 8.371
-        },
-        "dbt_duckrun_landing.fct_scada": {
-          "before": {
-            "snapshots": 19,
-            "data_files": 21,
-            "delete_files": 0,
-            "bytes": 4442251708,
-            "rows": 393713713
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 19,
-            "data_files": 21,
-            "delete_files": 0,
-            "bytes": 4442251708,
-            "rows": 393713713
-          },
-          "seconds": 6.402
-        },
-        "dbt_duckrun_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 29,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 2419935,
-            "rows": 510915
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 29,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 2419935,
-            "rows": 510915
-          },
-          "seconds": 4.346
-        },
-        "dbt_duckrun_mart.dim_duid": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 22715,
-            "rows": 691
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 22715,
-            "rows": 691
-          },
-          "seconds": 2.432
-        },
-        "dbt_duckrun_mart.fct_summary": {
-          "before": {
-            "snapshots": 30,
-            "data_files": 7,
-            "delete_files": 0,
-            "bytes": 1390684963,
-            "rows": 152809944
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 30,
-            "data_files": 7,
-            "delete_files": 0,
-            "bytes": 1390684963,
-            "rows": 152809944
-          },
-          "seconds": 3.583
-        }
-      }
-    },
-    "polars_delta": {
-      "totals": {
-        "tables": 6,
-        "errors": 0,
-        "skipped": 0,
-        "files_before": 65,
-        "files_after": 62,
-        "bytes_after": 5087302185,
-        "snapshots_before": 344,
-        "snapshots_after": 347,
-        "compacted": 6,
-        "compacted_into": 3,
-        "compacted_bytes": 115179014,
-        "expired": 0,
-        "orphans_deleted": 0,
-        "orphans_failed": 0,
-        "orphan_bytes": 0
-      },
-      "tables": {
-        "dbt_polars_delta_landing.fct_price": {
-          "before": {
-            "snapshots": 51,
-            "data_files": 6,
-            "delete_files": 0,
-            "bytes": 522510963,
-            "rows": 4834565
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 51,
-            "data_files": 6,
-            "delete_files": 0,
-            "bytes": 522510963,
-            "rows": 4834565
-          },
-          "seconds": 7.533
-        },
-        "dbt_polars_delta_landing.fct_price_today": {
-          "before": {
-            "snapshots": 86,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 588423,
-            "rows": 8550
-          },
-          "compact": {
-            "rewritten": 2,
-            "added": 1,
-            "rewritten_bytes": 588423
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 87,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 566175,
-            "rows": 8550
-          },
-          "seconds": 7.777
-        },
-        "dbt_polars_delta_landing.fct_scada": {
-          "before": {
-            "snapshots": 65,
-            "data_files": 42,
-            "delete_files": 0,
-            "bytes": 3429761786,
-            "rows": 393713713
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 65,
-            "data_files": 42,
-            "delete_files": 0,
-            "bytes": 3429761786,
-            "rows": 393713713
-          },
-          "seconds": 3.752
-        },
-        "dbt_polars_delta_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 76,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 2608326,
-            "rows": 513039
-          },
-          "compact": {
-            "rewritten": 2,
-            "added": 1,
-            "rewritten_bytes": 2608326
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 77,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 2572198,
-            "rows": 513039
-          },
-          "seconds": 6.316
-        },
-        "dbt_polars_delta_mart.dim_duid": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 23813,
-            "rows": 691
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 23813,
-            "rows": 691
-          },
-          "seconds": 1.795
-        },
-        "dbt_polars_delta_mart.fct_summary": {
-          "before": {
-            "snapshots": 65,
-            "data_files": 12,
-            "delete_files": 0,
-            "bytes": 1130458359,
-            "rows": 152811318
-          },
-          "compact": {
-            "rewritten": 2,
-            "added": 1,
-            "rewritten_bytes": 111982265
-          },
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 66,
-            "data_files": 11,
-            "delete_files": 0,
-            "bytes": 1131867250,
-            "rows": 152811318
-          },
-          "seconds": 6.448
-        }
-      }
-    },
     "duckdb_iceberg": {
       "totals": {
         "tables": 6,
         "errors": 6,
         "skipped": 0,
-        "files_before": 40,
+        "files_before": 36,
         "files_after": 36,
         "bytes_after": 11797584722,
-        "snapshots_before": 11,
+        "snapshots_before": 7,
         "snapshots_after": 7,
-        "compacted": 5,
-        "compacted_into": 1,
-        "compacted_bytes": 386597356,
-        "expired": 5,
+        "compacted": 0,
+        "compacted_into": 0,
+        "compacted_bytes": 0,
+        "expired": 0,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -1209,7 +119,7 @@
       "tables": {
         "dbt_duckdb_landing.fct_price": {
           "before": {
-            "snapshots": 2,
+            "snapshots": 1,
             "data_files": 4,
             "delete_files": 0,
             "bytes": 730270108,
@@ -1220,7 +130,7 @@
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -1236,11 +146,11 @@
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 22.865
+          "seconds": 43.393
         },
         "dbt_duckdb_landing.fct_price_today": {
           "before": {
-            "snapshots": 2,
+            "snapshots": 1,
             "data_files": 4,
             "delete_files": 0,
             "bytes": 657118,
@@ -1251,7 +161,7 @@
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -1267,11 +177,11 @@
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 13.559
+          "seconds": 10.763
         },
         "dbt_duckdb_landing.fct_scada": {
           "before": {
-            "snapshots": 2,
+            "snapshots": 1,
             "data_files": 18,
             "delete_files": 0,
             "bytes": 8954838889,
@@ -1282,7 +192,7 @@
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -1298,11 +208,11 @@
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 13.049
+          "seconds": 14.313
         },
         "dbt_duckdb_landing.fct_scada_today": {
           "before": {
-            "snapshots": 2,
+            "snapshots": 1,
             "data_files": 4,
             "delete_files": 0,
             "bytes": 3171929,
@@ -1313,7 +223,7 @@
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -1329,7 +239,7 @@
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 13.335
+          "seconds": 8.879
         },
         "dbt_duckdb_mart.dim_duid": {
           "before": {
@@ -1360,22 +270,22 @@
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 10.254
+          "seconds": 7.96
         },
         "dbt_duckdb_mart.fct_summary": {
           "before": {
             "snapshots": 2,
-            "data_files": 8,
-            "delete_files": 4,
-            "bytes": 2101135803,
+            "data_files": 4,
+            "delete_files": 3,
+            "bytes": 2108627361,
             "rows": 152872205
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 386597356
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
-          "expired": 1,
+          "expired": 0,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -1391,55 +301,1186 @@
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 26.536
+          "seconds": 12.414
+        }
+      }
+    },
+    "polars_iceberg": {
+      "totals": {
+        "tables": 6,
+        "errors": 0,
+        "skipped": 0,
+        "files_before": 53,
+        "files_after": 53,
+        "bytes_after": 4300322993,
+        "snapshots_before": 18,
+        "snapshots_after": 9,
+        "compacted": 0,
+        "compacted_into": 0,
+        "compacted_bytes": 0,
+        "expired": 9,
+        "orphans_deleted": 0,
+        "orphans_failed": 0,
+        "orphan_bytes": 0
+      },
+      "tables": {
+        "dbt_polars_landing.fct_price": {
+          "before": {
+            "snapshots": 3,
+            "data_files": 6,
+            "delete_files": 0,
+            "bytes": 495503340,
+            "rows": 4836005
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 2,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 6,
+            "delete_files": 0,
+            "bytes": 495503340,
+            "rows": 4836005
+          },
+          "seconds": 20.489
+        },
+        "dbt_polars_landing.fct_price_today": {
+          "before": {
+            "snapshots": 4,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 568616,
+            "rows": 8640
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 2,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 568616,
+            "rows": 8640
+          },
+          "seconds": 40.071
+        },
+        "dbt_polars_landing.fct_scada": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 27,
+            "delete_files": 0,
+            "bytes": 2674136025,
+            "rows": 393881617
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 27,
+            "delete_files": 0,
+            "bytes": 2674136025,
+            "rows": 393881617
+          },
+          "seconds": 17.964
+        },
+        "dbt_polars_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 4,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 2391924,
+            "rows": 518716
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 2,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 2391924,
+            "rows": 518716
+          },
+          "seconds": 7.995
+        },
+        "dbt_polars_mart.dim_duid": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 23372,
+            "rows": 691
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 23372,
+            "rows": 691
+          },
+          "seconds": 6.645
+        },
+        "dbt_polars_mart.fct_summary": {
+          "before": {
+            "snapshots": 4,
+            "data_files": 12,
+            "delete_files": 0,
+            "bytes": 1127699716,
+            "rows": 152873766
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 2,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 12,
+            "delete_files": 0,
+            "bytes": 1127699716,
+            "rows": 152873766
+          },
+          "seconds": 5.058
+        }
+      }
+    },
+    "pyspark_gluten_iceberg": {
+      "totals": {
+        "tables": 6,
+        "errors": 1,
+        "skipped": 0,
+        "files_before": 98,
+        "files_after": 86,
+        "bytes_after": 9908485415,
+        "snapshots_before": 12,
+        "snapshots_after": 10,
+        "compacted": 14,
+        "compacted_into": 2,
+        "compacted_bytes": 7128471,
+        "expired": 4,
+        "orphans_deleted": 0,
+        "orphans_failed": 0,
+        "orphan_bytes": 0
+      },
+      "tables": {
+        "dbt_gluten_landing.fct_price": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 7,
+            "delete_files": 0,
+            "bytes": 572411686,
+            "rows": 4836005
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 7,
+            "delete_files": 0,
+            "bytes": 572411686,
+            "rows": 4836005
+          },
+          "seconds": 42.609
+        },
+        "dbt_gluten_landing.fct_price_today": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 709969,
+            "rows": 8610
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 709969,
+            "rows": 8610
+          },
+          "seconds": 20.302
+        },
+        "dbt_gluten_landing.fct_scada": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 64,
+            "delete_files": 0,
+            "bytes": 7556946393,
+            "rows": 393881617
+          },
+          "compact": {
+            "rewritten": 8,
+            "added": 1,
+            "rewritten_bytes": 6038811
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 57,
+            "delete_files": 0,
+            "bytes": 7556927789,
+            "rows": 393881617
+          },
+          "seconds": 24.745
+        },
+        "dbt_gluten_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 4139193,
+            "rows": 516694
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 4139193,
+            "rows": 516694
+          },
+          "seconds": 19.004
+        },
+        "dbt_gluten_mart.dim_duid": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 22466,
+            "rows": 691
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 22466,
+            "rows": 691
+          },
+          "seconds": 16.13
+        },
+        "dbt_gluten_mart.fct_summary": {
+          "before": {
+            "snapshots": 3,
+            "data_files": 19,
+            "delete_files": 0,
+            "bytes": 1774407527,
+            "rows": 152872205
+          },
+          "compact": {
+            "rewritten": 6,
+            "added": 1,
+            "rewritten_bytes": 1089660
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 4,
+            "data_files": 14,
+            "delete_files": 0,
+            "bytes": 1774274312,
+            "rows": 152872205
+          },
+          "error": {
+            "expired": "Runtime Error Runtime Error An error occurred while calling o117.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
+          },
+          "seconds": 19.836
+        }
+      }
+    },
+    "trino_iceberg": {
+      "totals": {
+        "tables": 6,
+        "errors": 2,
+        "skipped": 0,
+        "files_before": 48,
+        "files_after": 43,
+        "bytes_after": 8188349711,
+        "snapshots_before": 13,
+        "snapshots_after": 15,
+        "compacted": 10,
+        "compacted_into": 5,
+        "compacted_bytes": 9468322,
+        "expired": 3,
+        "orphans_deleted": 0,
+        "orphans_failed": 0,
+        "orphan_bytes": 0
+      },
+      "tables": {
+        "dbt_trino_landing.fct_price": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 5,
+            "delete_files": 0,
+            "bytes": 528595835,
+            "rows": 4836005
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 368489
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 528564778,
+            "rows": 4836005
+          },
+          "seconds": 40.869
+        },
+        "dbt_trino_landing.fct_price_today": {
+          "before": {
+            "snapshots": 3,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 611429,
+            "rows": 8610
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 611429
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 4,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 597992,
+            "rows": 8610
+          },
+          "error": {
+            "expired": "Database Error TrinoQueryError(type=INTERNAL_ERROR, name=GENERIC_INTERNAL_ERROR, message=\"Malformed request: Malformed request\", query_id=20261207_232504_00010_3en5i)"
+          },
+          "seconds": 18.279
+        },
+        "dbt_trino_landing.fct_scada": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 34,
+            "delete_files": 0,
+            "bytes": 6345940917,
+            "rows": 393881617
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 4804794
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 33,
+            "delete_files": 0,
+            "bytes": 6345921185,
+            "rows": 393881617
+          },
+          "seconds": 17.514
+        },
+        "dbt_trino_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 3,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 2856653,
+            "rows": 516694
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 2856653
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 4,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 2840165,
+            "rows": 516694
+          },
+          "error": {
+            "expired": "Database Error TrinoQueryError(type=INTERNAL_ERROR, name=GENERIC_INTERNAL_ERROR, message=\"Malformed request: Malformed request\", query_id=20261207_232535_00016_3en5i)"
+          },
+          "seconds": 11.862
+        },
+        "dbt_trino_mart.dim_duid": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 17866,
+            "rows": 691
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 17866,
+            "rows": 691
+          },
+          "seconds": 15.725
+        },
+        "dbt_trino_mart.fct_summary": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 1310428830,
+            "rows": 152872205
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 826957
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 1310407725,
+            "rows": 152872205
+          },
+          "seconds": 18.454
+        }
+      }
+    },
+    "lakesail_iceberg": {
+      "totals": {
+        "tables": 6,
+        "errors": 0,
+        "skipped": 0,
+        "files_before": 59,
+        "files_after": 55,
+        "bytes_after": 5200526088,
+        "snapshots_before": 12,
+        "snapshots_after": 7,
+        "compacted": 5,
+        "compacted_into": 1,
+        "compacted_bytes": 759011,
+        "expired": 6,
+        "orphans_deleted": 0,
+        "orphans_failed": 0,
+        "orphan_bytes": 0
+      },
+      "tables": {
+        "dbt_sail_landing.fct_price": {
+          "before": {
+            "snapshots": 3,
+            "data_files": 7,
+            "delete_files": 0,
+            "bytes": 545111830,
+            "rows": 4836005
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 2,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 7,
+            "delete_files": 0,
+            "bytes": 545111830,
+            "rows": 4836005
+          },
+          "seconds": 21.204
+        },
+        "dbt_sail_landing.fct_price_today": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 5,
+            "delete_files": 0,
+            "bytes": 759011,
+            "rows": 8610
+          },
+          "compact": {
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 759011
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 656949,
+            "rows": 8610
+          },
+          "seconds": 14.767
+        },
+        "dbt_sail_landing.fct_scada": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 31,
+            "delete_files": 0,
+            "bytes": 3619515792,
+            "rows": 393881617
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 31,
+            "delete_files": 0,
+            "bytes": 3619515792,
+            "rows": 393881617
+          },
+          "seconds": 14.577
+        },
+        "dbt_sail_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 3108102,
+            "rows": 516694
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 4,
+            "delete_files": 0,
+            "bytes": 3108102,
+            "rows": 516694
+          },
+          "seconds": 10.192
+        },
+        "dbt_sail_mart.dim_duid": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 23382,
+            "rows": 691
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 0,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 23382,
+            "rows": 691
+          },
+          "seconds": 11.09
+        },
+        "dbt_sail_mart.fct_summary": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 10,
+            "delete_files": 0,
+            "bytes": 1032110033,
+            "rows": 152872205
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 10,
+            "delete_files": 0,
+            "bytes": 1032110033,
+            "rows": 152872205
+          },
+          "seconds": 7.763
+        }
+      }
+    },
+    "duckrun": {
+      "totals": {
+        "tables": 6,
+        "errors": 0,
+        "skipped": 0,
+        "files_before": 41,
+        "files_after": 36,
+        "bytes_after": 6432128492,
+        "snapshots_before": 130,
+        "snapshots_after": 135,
+        "compacted": 10,
+        "compacted_into": 5,
+        "compacted_bytes": 143967603,
+        "expired": 0,
+        "orphans_deleted": 0,
+        "orphans_failed": 0,
+        "orphan_bytes": 0
+      },
+      "tables": {
+        "dbt_duckrun_landing.fct_price": {
+          "before": {
+            "snapshots": 19,
+            "data_files": 6,
+            "delete_files": 0,
+            "bytes": 594281782,
+            "rows": 4836005
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 123980691
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 20,
+            "data_files": 5,
+            "delete_files": 0,
+            "bytes": 594260888,
+            "rows": 4836005
+          },
+          "seconds": 13.617
+        },
+        "dbt_duckrun_landing.fct_price_today": {
+          "before": {
+            "snapshots": 29,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 589700,
+            "rows": 8610
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 589700
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 30,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 576054,
+            "rows": 8610
+          },
+          "seconds": 10.91
+        },
+        "dbt_duckrun_landing.fct_scada": {
+          "before": {
+            "snapshots": 20,
+            "data_files": 22,
+            "delete_files": 0,
+            "bytes": 4444347046,
+            "rows": 393881617
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 12457195
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 21,
+            "data_files": 21,
+            "delete_files": 0,
+            "bytes": 4443666799,
+            "rows": 393881617
+          },
+          "seconds": 7.092
+        },
+        "dbt_duckrun_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 30,
+            "data_files": 2,
+            "delete_files": 0,
+            "bytes": 2467658,
+            "rows": 516694
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 2467658
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 31,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 2450887,
+            "rows": 516694
+          },
+          "seconds": 6.827
+        },
+        "dbt_duckrun_mart.dim_duid": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 22715,
+            "rows": 691
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 22715,
+            "rows": 691
+          },
+          "seconds": 1.539
+        },
+        "dbt_duckrun_mart.fct_summary": {
+          "before": {
+            "snapshots": 31,
+            "data_files": 8,
+            "delete_files": 0,
+            "bytes": 1391235838,
+            "rows": 152872205
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 4472359
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 32,
+            "data_files": 7,
+            "delete_files": 0,
+            "bytes": 1391151149,
+            "rows": 152872205
+          },
+          "seconds": 6.18
+        }
+      }
+    },
+    "polars_delta": {
+      "totals": {
+        "tables": 6,
+        "errors": 0,
+        "skipped": 0,
+        "files_before": 70,
+        "files_after": 62,
+        "bytes_after": 5091411465,
+        "snapshots_before": 355,
+        "snapshots_after": 360,
+        "compacted": 13,
+        "compacted_into": 5,
+        "compacted_bytes": 328812368,
+        "expired": 0,
+        "orphans_deleted": 0,
+        "orphans_failed": 0,
+        "orphan_bytes": 0
+      },
+      "tables": {
+        "dbt_polars_delta_landing.fct_price": {
+          "before": {
+            "snapshots": 52,
+            "data_files": 7,
+            "delete_files": 0,
+            "bytes": 522761984,
+            "rows": 4836005
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 94675338
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 53,
+            "data_files": 6,
+            "delete_files": 0,
+            "bytes": 522852062,
+            "rows": 4836005
+          },
+          "seconds": 6.109
+        },
+        "dbt_polars_delta_landing.fct_price_today": {
+          "before": {
+            "snapshots": 89,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 612910,
+            "rows": 8610
+          },
+          "compact": {
+            "rewritten": 3,
+            "added": 1,
+            "rewritten_bytes": 612910
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 90,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 569289,
+            "rows": 8610
+          },
+          "seconds": 2.922
+        },
+        "dbt_polars_delta_landing.fct_scada": {
+          "before": {
+            "snapshots": 66,
+            "data_files": 43,
+            "delete_files": 0,
+            "bytes": 3431717778,
+            "rows": 393881617
+          },
+          "compact": {
+            "rewritten": 2,
+            "added": 1,
+            "rewritten_bytes": 117040843
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 67,
+            "data_files": 42,
+            "delete_files": 0,
+            "bytes": 3432606068,
+            "rows": 393881617
+          },
+          "seconds": 8.463
+        },
+        "dbt_polars_delta_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 79,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 2611059,
+            "rows": 516694
+          },
+          "compact": {
+            "rewritten": 3,
+            "added": 1,
+            "rewritten_bytes": 2611059
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 80,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 2599634,
+            "rows": 516694
+          },
+          "seconds": 1.878
+        },
+        "dbt_polars_delta_mart.dim_duid": {
+          "before": {
+            "snapshots": 1,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 23813,
+            "rows": 691
+          },
+          "compact": {
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 1,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 23813,
+            "rows": 691
+          },
+          "seconds": 0.829
+        },
+        "dbt_polars_delta_mart.fct_summary": {
+          "before": {
+            "snapshots": 68,
+            "data_files": 13,
+            "delete_files": 0,
+            "bytes": 1132348312,
+            "rows": 152872205
+          },
+          "compact": {
+            "rewritten": 3,
+            "added": 1,
+            "rewritten_bytes": 113872218
+          },
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 69,
+            "data_files": 11,
+            "delete_files": 0,
+            "bytes": 1132760599,
+            "rows": 152872205
+          },
+          "seconds": 3.734
         }
       }
     }
   },
   "tests": {
-    "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47708628088",
-    "finished": "2026-12-06T23:20:28Z",
+    "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47931617730",
+    "finished": "2026-12-07T23:08:59Z",
     "legs": {
       "duckdb_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 786.099,
+        "seconds": 630.242,
         "not_passed": {}
       },
       "polars_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 496.515,
+        "seconds": 399.557,
         "not_passed": {}
       },
       "pyspark_gluten_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 577.247,
+        "seconds": 469.609,
         "not_passed": {}
       },
       "trino_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 454.723,
+        "seconds": 372.259,
         "not_passed": {}
       },
       "lakesail_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 508.776,
+        "seconds": 405.103,
         "not_passed": {}
       },
       "duckrun": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 546.873,
+        "seconds": 458.358,
         "not_passed": {}
       },
       "polars_delta": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 581.835,
+        "seconds": 486.785,
         "not_passed": {}
       }
     }
