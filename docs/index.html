@@ -121,9 +121,6 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .cap .eng .nm { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .cap .eng .sw { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
 .cap .eng .ver { font-size: 11px; color: var(--ink-3); max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cap .score { width: 52px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
-.cap .score i { display: block; height: 100%; background: var(--yes); }
-.cap .eng .ct { font-size: 11px; color: var(--ink-2); }
 .cap td.label { position: sticky; left: 0; background: var(--surface); z-index: 1; font-size: 14px; padding: 7px 12px 7px 0; min-width: 170px; }
 .cap tr.r td { border-top: 1px solid var(--track); }
 .cap tr.r:hover td { background: var(--track); }
@@ -807,10 +804,6 @@ function renderCapability(page) {
     renderCapabilityRank(page, sec.querySelector(".rank"));
     return;
   }
-  const score = e => {
-    const all = rows.map(r => r.cells[e].o);  // every engine out of the same total
-    return [all.filter(o => o === "supported").length, all.length];
-  };
   sec.innerHTML = `
     ${chipBar}
     <p class="caption">${esc(page.caption)}</p>
@@ -821,12 +814,10 @@ function renderCapability(page) {
     </div>
     <div class="wrap"><table>
       <thead><tr><th class="op" scope="col">Operation</th>${engines.map(e => {
-        const [yes, of] = score(e), v = cap.engines[e].version;
+        const v = cap.engines[e].version;
         return `<th scope="col" style="--c: var(--${e}, var(--ink-3))"><div class="eng">
           <span class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</span>
-          <span class="ver" title="${esc(v)}">${esc(v)}</span>
-          <span class="score" aria-hidden="true"><i style="width:${(100 * yes / Math.max(of, 1)).toFixed(0)}%"></i></span>
-          <span class="ct">${yes} of ${of}</span></div></th>`;
+          <span class="ver" title="${esc(v)}">${esc(v)}</span></div></th>`;
       }).join("")}</tr></thead>
       <tbody></tbody>
     </table></div>`;
