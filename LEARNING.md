@@ -370,6 +370,10 @@ Largest scale each engine completes, cold, every statement answered:
     Q75 pass, and SF=10 reaches Q36 (run 47726631989). `prefer_column_name_to_alias` fixes Q36 and
     Q66 but breaks Q33, Q56, Q60, Q71 and Q77, and `multiple_joins_try_to_keep_original_names`
     doesn't fix Q47 or Q57 (smoke run 47729418220), so neither is set.
+  - Instead sql/tpcds.sql stops naming an aggregate after its own column (Q36 `AS net_profit`, Q66
+    `AS jan_sales_total`...) and names Q47/Q57's v2 columns explicitly (`v1.d_year AS d_year`).
+    Same results on every engine (DuckDB before/after, smoke 47731471687). chDB TPC-DS SF=10: 99/99
+    in 605 s (run 47732045016).
   - Q49 failed too, on the bench's SQL: it named a subquery `CATALOG` and then used
     `catalog.item`. ClickHouse names are case-sensitive. sql/tpcds.sql now writes `catalog`, as the
     spec does.
