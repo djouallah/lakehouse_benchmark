@@ -24,7 +24,7 @@ from bench.tpch.config import MAX_PARTS, TARGET_PART_MB
 # 35732997698 (SF=10) and 35732283791 (SF=1) are the evidence:
 #
 #   chdb_iceberg      chdb-core 26.9.0 ABORTED IN GLIBC on its first query (`pthread_mutex_lock.c:94
-#                     assertion failed`, exit 134). The chdb-core main build no longer crashes but
+#                     assertion failed`, exit 134). The chdb-core main build no longer crashes and
 #                     ran 99/99 at SF=10 on 2026-12-07 (run 47732045016; LEARNING.md#chdb). A run is
 #                     all or nothing. TPC-H is unaffected -- chDB still runs there.
 #
