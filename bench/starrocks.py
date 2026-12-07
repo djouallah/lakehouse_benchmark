@@ -33,7 +33,7 @@ from pathlib import Path
 from bench import auth, scrub
 from bench.config import ICEBERG_ENDPOINT, TOKEN_MIN_LIFETIME_SECONDS, Config
 
-IMAGE = os.environ.get("STARROCKS_IMAGE", "starrocks/allin1-ubuntu:4.1-latest")
+IMAGE = os.environ.get("STARROCKS_IMAGE", "starrocks/allin1-ubuntu:4.2-latest")
 CONTAINER = "starrocks"
 CATALOG = "onelake"
 PORT = 9030

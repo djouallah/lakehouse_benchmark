@@ -146,7 +146,7 @@ class StarRocks(Candidate):
     """
 
     name = "starrocks"
-    default_image = "starrocks/allin1-ubuntu:4.1-latest"
+    default_image = "starrocks/allin1-ubuntu:4.2-latest"
     # The bench engine's spelling of the TPC-H table names (bench.tpch.queries.IDENT_STYLE).
     dialect = "starrocks_iceberg"
     # Extra `docker run` arguments, before the image.
