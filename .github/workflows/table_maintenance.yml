@@ -177,7 +177,7 @@ jobs:
           import duckdb
           duckdb.sql("FORCE INSTALL iceberg FROM core_nightly")
           duckdb.sql("LOAD iceberg")
-          print(duckdb.sql("SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'iceberg'").fetchone())
+          print(duckdb.execute("SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'iceberg'").fetchall())
           PY
       # Polars main: expire_snapshots and remove_orphan_files are not in a release yet (#31147,
       # #31155). Over the leg's 2.2.0, dbt-polars' pins untouched.
