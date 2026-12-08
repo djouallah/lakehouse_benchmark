@@ -1,13 +1,13 @@
 {
  "engine": "sail",
- "version": "0.7.3+mainb21ab282fa",
+ "version": "0.8.0",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "Sail starts and attaches the REST catalog",
    "outcome": "supported",
-   "detail": "pysail 0.7.3+mainb21ab282fa; _bench_capability listed"
+   "detail": "pysail 0.8.0; _bench_capability listed"
   },
   {
    "key": "create_table",
@@ -374,6 +374,13 @@
    "detail": "history 3 -> 1 snapshot(s)"
   },
   {
+   "key": "expire_deletes_files",
+   "group": "maintenance",
+   "question": "CALL system.expire_snapshots: freed files deleted",
+   "outcome": "supported",
+   "detail": "history 4 -> 1 snapshot(s); all 6 freed files deleted (3 manifest lists, 2 manifests, 1 data files): pyiceberg reads [(4, 40), (5, 50)]; Sail agrees"
+  },
+  {
    "key": "rewrite_data_files",
    "group": "maintenance",
    "question": "CALL system.rewrite_data_files (compaction)",
@@ -398,15 +405,15 @@
    "key": "remove_orphan_files",
    "group": "maintenance",
    "question": "CALL system.remove_orphan_files",
-   "outcome": "supported",
-   "detail": "the unreferenced file is gone from storage (97 h old): pyiceberg reads [(1, 10), (2, 20), (3, 30)]; Sail agrees"
+   "outcome": "skipped",
+   "detail": "the unreferenced file in aged_orphans_sail is 0.7 h old; this engine removes only files older than 24 h, so it is asked by a run 24 h after the staging one"
   },
   {
    "key": "namespace_create",
    "group": "catalog",
    "question": "CREATE SCHEMA (namespace)",
    "outcome": "supported",
-   "detail": "`sl_47728457345_1_ns` created; pyiceberg lists it"
+   "detail": "`sl_48079875167_1_ns` created; pyiceberg lists it"
   },
   {
    "key": "namespace_drop",
@@ -427,7 +434,7 @@
    "group": "catalog",
    "question": "list tables of a namespace in SQL",
    "outcome": "supported",
-   "detail": "SHOW TABLES IN onelake.`_bench_capability`: `listed_by_every_engine` among 360 table(s)"
+   "detail": "SHOW TABLES IN onelake.`_bench_capability`: `listed_by_every_engine` among 364 table(s)"
   },
   {
    "key": "list_namespaces",
@@ -455,24 +462,17 @@
    "group": "concurrency",
    "question": "DELETE id 1; B appends",
    "outcome": "supported",
-   "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40)]; commits [409]; raised Refused: Refused: AnalysisException: Iceberg commit failed: reference 'main' expected snapshot Some(5298379014852591900) but found Some(7577800261818157928)"
+   "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40)]; commits [409]; raised Refused: Refused: AnalysisException: Iceberg commit failed: reference 'main' expected snapshot Some(1008629629770448926) but found Some(172027522240190555)"
   },
   {
    "key": "race_update",
    "group": "concurrency",
    "question": "UPDATE v = v + 1 on id 2; B appends",
    "outcome": "supported",
-   "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40)]; commits [409]; raised Refused: Refused: AnalysisException: Iceberg commit failed: reference 'main' expected snapshot Some(2951110928222921581) but found Some(1052189099313553662)"
-  },
-  {
-   "key": "expire_deletes_files",
-   "group": "maintenance",
-   "question": "CALL system.expire_snapshots: freed files deleted",
-   "outcome": "supported",
-   "detail": "history 4 -> 1 snapshot(s); all 6 freed files deleted (3 manifest lists, 2 manifests, 1 data files): pyiceberg reads [(4, 40), (5, 50)]; Sail agrees"
+   "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40)]; commits [409]; raised Refused: Refused: AnalysisException: Iceberg commit failed: reference 'main' expected snapshot Some(178580328436135130) but found Some(5661544204004185258)"
   }
  ],
- "run": "47767995803",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47767995803",
- "date": "2026-12-07"
+ "run": "48079875167",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/48079875167",
+ "date": "2026-12-08"
 }
