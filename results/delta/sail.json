@@ -1,13 +1,13 @@
 {
  "engine": "sail",
- "version": "0.7.3+mainb21ab282fa",
+ "version": "0.8.0",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "the engine starts",
    "outcome": "supported",
-   "detail": "Sail 0.7.3+mainb21ab282fa; tables under Tables/_bench_delta"
+   "detail": "Sail 0.8.0; tables under Tables/_bench_delta"
   },
   {
    "key": "create_table",
@@ -56,56 +56,56 @@
    "group": "catalog",
    "question": "INSERT and SELECT as catalog.schema.table",
    "outcome": "supported",
-   "detail": "INSERT and SELECT as `sail`.`_bench_delta`.`sl_47734728080_1_fullid`: DuckDB reads [(1, 10), (2, 20), (3, 30), (4, 40)]; Sail agrees"
+   "detail": "INSERT and SELECT as `sail`.`_bench_delta`.`sl_48083615618_1_fullid`: DuckDB reads [(1, 10), (2, 20), (3, 30), (4, 40)]; Sail agrees"
   },
   {
    "key": "race_append",
    "group": "concurrency",
    "question": "INSERTs while delta-rs appends to the same table",
    "outcome": "supported",
-   "detail": "10 Sail and 10 delta-rs commits, interleaved 15 times, all 23 rows kept"
+   "detail": "10 Sail and 10 delta-rs commits, interleaved 9 times, all 23 rows kept"
   },
   {
    "key": "race_delete",
    "group": "concurrency",
    "question": "DELETEs while delta-rs appends to the same table",
    "outcome": "supported",
-   "detail": "3 Sail DELETEs applied, every delta-rs append kept, interleaved 2 times; 7 refused on the conflict, nothing changed: SparkRuntimeException: SparkRuntimeException: Failed to commit transaction: 0"
+   "detail": "5 Sail DELETEs applied, every delta-rs append kept, interleaved 4 times; 5 refused on the conflict, nothing changed: SparkRuntimeException: SparkRuntimeException: Failed to commit transaction: 0"
   },
   {
    "key": "race_update",
    "group": "concurrency",
    "question": "UPDATEs while delta-rs appends to the same table",
    "outcome": "supported",
-   "detail": "4 Sail UPDATEs applied, every delta-rs append kept, interleaved 2 times; 6 refused on the conflict, nothing changed: SparkRuntimeException: SparkRuntimeException: Failed to commit transaction: 0"
+   "detail": "4 Sail UPDATEs applied, every delta-rs append kept, interleaved 4 times; 6 refused on the conflict, nothing changed: SparkRuntimeException: SparkRuntimeException: Failed to commit transaction: 0"
   },
   {
    "key": "schema_create",
    "group": "catalog",
    "question": "CREATE SCHEMA at a folder, a table by name lands in it",
    "outcome": "supported",
-   "detail": "schema at Tables/_bench_delta_mk_47734728080_1; a table created by name lands at Tables/_bench_delta_mk_47734728080_1/t1"
+   "detail": "schema at Tables/_bench_delta_mk_48083615618_1; a table created by name lands at Tables/_bench_delta_mk_48083615618_1/t1"
   },
   {
    "key": "schema_existing",
    "group": "catalog",
    "question": "CREATE SCHEMA IF NOT EXISTS, existing schema",
    "outcome": "supported",
-   "detail": "CREATE SCHEMA IF NOT EXISTS on the existing _bench_delta_ine_47734728080_1: accepted"
+   "detail": "CREATE SCHEMA IF NOT EXISTS on the existing _bench_delta_ine_48083615618_1: accepted"
   },
   {
    "key": "schema_drop",
    "group": "catalog",
    "question": "DROP SCHEMA removes the folder",
    "outcome": "supported",
-   "detail": "no folder Tables/_bench_delta_rm_47734728080_1 left (CREATE SCHEMA made no folder, so there was none to remove)"
+   "detail": "no folder Tables/_bench_delta_rm_48083615618_1 left (CREATE SCHEMA made no folder, so there was none to remove)"
   },
   {
    "key": "drop_table",
    "group": "catalog",
    "question": "DROP TABLE removes the table folder",
    "outcome": "no-op",
-   "detail": "DROP TABLE returned success; the table is still at Tables/_bench_delta_drop_47734728080_1/t1"
+   "detail": "DROP TABLE returned success; the table is still at Tables/_bench_delta_drop_48083615618_1/t1"
   },
   {
    "key": "insert_select",
@@ -266,7 +266,7 @@
    "group": "read",
    "question": "time travel by timestamp",
    "outcome": "supported",
-   "detail": "as of 2026-12-07 02:51:14 UTC reads the 3 seeded rows (the table has 5)"
+   "detail": "as of 2026-12-08 14:43:23 UTC reads the 3 seeded rows (the table has 5)"
   },
   {
    "key": "history",
@@ -395,7 +395,7 @@
    "detail": "IllegalArgumentException: IllegalArgumentException: invalid argument: found CONVERT at 0:7 expected something else, ';', statement, or end of input"
   }
  ],
- "run": "47734728080",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47734728080",
- "date": "2026-12-07"
+ "run": "48083615618",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/48083615618",
+ "date": "2026-12-08"
 }
