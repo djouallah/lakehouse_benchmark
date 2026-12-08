@@ -584,6 +584,7 @@ Largest scale each engine completes, cold, every statement answered:
   filled all 13,876,896 rows from 100 CSVs (ETL run 39236853021, on main 151a417d5d).
 - **Every leg runs the PyPI release since 0.7.3 (2026-10-30).** It holds all the main builds had:
   v0.7.3 is 38 commits past c3bcbdcbe6, the last build the bench pinned, and 0 behind.
+- **0.8.0 (2026-12-08) is on every leg**, after main builds from 2026-11-12.
 - **Late materialization made it slower.** `SAIL_PARQUET__PUSHDOWN_FILTERS` should help Q6, Q12
   and Q19 most, and they came out the worst of four runs (5.9 s, 6.3 s, 7.2 s). Over object
   storage the row-filter pass costs extra range requests.
