@@ -662,7 +662,7 @@ const DELTA_READ_ONLY = r =>
   (r.group === "Tables written by Spark" && r.label.startsWith("Read,"));
 const DELTA = { id: "delta", title: "Delta", json: "data/delta.json", key: "delta",
   caption: "What each engine can do reading Delta tables in OneLake, each table a path under the lakehouse's Tables folder, in SQL or through its Python API.",
-  rank: total => `Read-only operations each engine supports on Delta tables in OneLake, in SQL or through its Python API, out of ${total}, split by group.` };
+  rank: total => `Read-only operations each engine supports on Delta tables in OneLake, in SQL or through its Python API, out of ${total}.` };
 const ENGINES = { id: "engines", title: "Engines" };
 const PLANS = { id: "plans", title: "Query plans" };
 const ARCH = { id: "concurrency", title: "Concurrency" };
@@ -2480,15 +2480,14 @@ Promise.all([
     .then(j => { data.capability = j; }).catch(() => {}),
   fetch(DELTA.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => {
-      const rows = j.rows.filter(DELTA_READ_ONLY);
-      const groups = j.groups.filter(g => rows.some(r => r.group === g));
+      const rows = j.rows.filter(DELTA_READ_ONLY).map(r => ({ ...r, group: "Read" }));
       const engines = Object.fromEntries(
         Object.entries(j.engines).sort(([a], [b]) =>
           rows.filter(r => r.cells[b].o === "supported").length -
           rows.filter(r => r.cells[a].o === "supported").length
         )
       );
-      data.delta = { ...j, engines, groups, rows };
+      data.delta = { ...j, engines, groups: ["Read"], rows };
     }).catch(() => {}),
   fetch(REPORTS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.reports = j; }).catch(() => {}),
