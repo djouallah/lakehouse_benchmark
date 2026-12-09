@@ -23,9 +23,9 @@ on:
   workflow_dispatch:
     inputs:
       engines:
-        description: Comma-separated dbt targets (duckdb, polars, gluten, trino, sail, duckrun, polars_delta).
+        description: Comma-separated dbt targets (duckdb, polars, gluten, sail, duckrun, polars_delta).
         type: string
-        default: duckdb,polars,gluten,trino,sail,duckrun,polars_delta
+        default: duckdb,polars,gluten,sail,duckrun,polars_delta
       process_limit:
         description: Files each fact model folds per run, newest first, the same for every engine. A backlog converges over runs.
         type: string
@@ -94,7 +94,7 @@ jobs:
         run: |
           ENGINES="${{ inputs.engines }}"
           if [ -z "$ENGINES" ]; then
-            ENGINES=duckdb,polars,gluten,trino,sail,duckrun,polars_delta
+            ENGINES=duckdb,polars,gluten,sail,duckrun,polars_delta
           fi
           ENGINES=$(printf '%s' "$ENGINES" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
@@ -140,7 +140,6 @@ jobs:
       ${{ matrix.engine == 'duckdb' && '🦆 dbt-duckdb'
       || matrix.engine == 'polars' && '🐻‍❄️ dbt-polars'
       || matrix.engine == 'gluten' && '🚀 dbt-spark on Gluten/Velox'
-      || matrix.engine == 'trino' && '🐰 dbt-trino'
       || matrix.engine == 'sail' && '⛵ dbt-spark on LakeSail'
       || matrix.engine == 'duckrun' && '🦆 duckrun (Delta)'
       || matrix.engine == 'polars_delta' && '🐻‍❄️ dbt-polars (Delta)'
@@ -207,6 +206,18 @@ jobs:
           pip install -r "requirements/workload_${BENCH_ENGINE}.txt"
           pip list --format=freeze | grep -Ei '^(dbt-|duckdb|duckrun|deltalake|polars|pyspark|pyiceberg)' || true
 
+      # duckdb-iceberg's v2.0-cyanoptera nightly, matching table_maintenance.yml and duckdb-cli:
+      # join-based copy-on-write MERGE (#1859), parallel delete manifest reads (#1755), OR/!= pruning (#1826).
+      - name: DuckDB's iceberg extension from core_nightly
+        if: matrix.engine == 'duckdb'
+        run: |
+          python - <<'PY'
+          import duckdb
+          duckdb.sql("FORCE INSTALL iceberg FROM core_nightly")
+          duckdb.sql("LOAD iceberg")
+          print(duckdb.execute("SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'iceberg'").fetchall())
+          PY
+
       # The profile's bearer comes from bench.auth (OIDC), but dbt-polars' TESTS read the tables
       # back through pyiceberg's ADLS FileIO with no credential of its own, which falls back to
       # azure-identity's default chain: ManagedIdentityCredential "Identity not found" on a runner
@@ -251,11 +262,6 @@ jobs:
           sudo mkdir -p /mnt/delta_spill && sudo chown "$USER" /mnt/delta_spill
           echo "TMPDIR=/mnt/delta_spill" >> "$GITHUB_ENV"
 
-      # The official image bench/trino.py pins, pulled before the build.
-      - name: Pull the Trino image
-        if: matrix.engine == 'trino'
-        run: docker pull "$(python -c 'from bench.trino import IMAGE; print(IMAGE)')"
-
       - name: dbt build (${{ matrix.engine }})
         # pipefail via `shell: bash`. dbt prints its own errors straight to stdout, unscrubbed, and
         # a failing ATTACH can quote the bearer: redact JWT and SAS shapes on the way to the log.
@@ -264,13 +270,6 @@ jobs:
           python .github/scripts/workload_run_engine.py parts 2>&1 \
             | sed -uE 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g; s/sig=[A-Za-z0-9%+\/=]+/sig=***REDACTED***/g' \
             | tee "workload_${{ matrix.engine }}.log"
-
-      # The catalog DDL carries the bearer: redact JWT shapes.
-      - name: Trino server log
-        if: always() && matrix.engine == 'trino'
-        run: |
-          docker logs trino 2>&1 | tail -n 300 \
-            | sed -E 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g'
 
       - uses: actions/upload-artifact@v6
         if: always()

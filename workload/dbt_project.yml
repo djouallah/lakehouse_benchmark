@@ -71,15 +71,6 @@ models:
         +file_format: iceberg
         dimensions: {+schema: mart}
         marts:      {+schema: landing}
-      trino:
-        +enabled: "{{ target.name == 'trino' }}"
-        # NO VIEWS AND NO RENAME. dbt-trino stages an incremental's source as a view, and builds a
-        # table under a temporary name and renames it; the OneLake catalog has no CREATE VIEW, so
-        # the staging relation is a table, and a rebuilt table is dropped and created in place.
-        +views_enabled: false
-        +on_table_exists: drop
-        dimensions: {+schema: mart}
-        marts:      {+schema: landing}
 
 data_tests:
   aemo_electricity:
@@ -94,4 +85,3 @@ data_tests:
       duckdb: {+enabled: "{{ target.name in ['duckdb', 'duckrun'] }}"}
       polars: {+enabled: "{{ target.name in ['polars', 'polars_delta'] }}"}
       spark:  {+enabled: "{{ target.name in ['gluten', 'sail', 'spark'] }}"}
-      trino:  {+enabled: "{{ target.name == 'trino' }}"}

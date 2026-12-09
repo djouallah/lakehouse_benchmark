@@ -260,35 +260,10 @@ def _pyspark_gluten(cfg: Config, paths: dict[str, Path]):
     return _pyspark(cfg, paths, gluten_conf())
 
 
-def _starrocks(cfg: Config, paths: dict[str, Path]):
-    """The benchmark's container with the parquet mounted, one view per table over FILES().
-
-    Views, not tables: an internal table in the single-node allin1 image needs
-    `replication_num=1`, and a view reads the same bytes every other engine reads, as they are.
-    """
-    from bench import starrocks
-    from bench.tpch.engines.starrocks_iceberg import StarrocksIceberg
-
-    data = Path(next(iter(paths.values()))).resolve().parent
-    starrocks.start(mounts={data: "/smoke"})
-    engine = StarrocksIceberg(cfg)
-    engine._conn = starrocks.connect()
-    engine._version = starrocks.version(engine._conn)
-    with engine._conn.cursor() as cur:
-        cur.execute(f"CREATE DATABASE IF NOT EXISTS {cfg.schema}")
-        cur.execute(f"USE {cfg.schema}")
-        for table, path in paths.items():
-            cur.execute(
-                f"CREATE OR REPLACE VIEW {table} AS SELECT * FROM "
-                f'FILES("path"="file:///smoke/{Path(path).name}", "format"="parquet")'
-            )
-    return engine
-
-
 def _databend(cfg: Config, paths: dict[str, Path]):
     """The benchmark's container with the parquet mounted, one table per file, copied in.
 
-    TABLES, NOT VIEWS over the `fs://` locations as for StarRocks: with views, a query that read
+    TABLES, NOT VIEWS over the `fs://` locations: with views, a query that read
     two of the files had one file's schema applied to the other ("TableSchemaMismatch ... Schema
     inferred from 'smoke/web_sales.parquet'", 14 TPC-DS queries, run 39021775503), and Q85 ran
     past the job's 20 minutes with no statistics to order its joins. A copy holds the same rows;
@@ -314,79 +289,6 @@ def _databend(cfg: Config, paths: dict[str, Path]):
     return engine
 
 
-def _trino_type(arrow_type) -> str:
-    import pyarrow as pa
-
-    if pa.types.is_int32(arrow_type):
-        return "integer"
-    if pa.types.is_int64(arrow_type):
-        return "bigint"
-    if pa.types.is_decimal(arrow_type):
-        return f"decimal({arrow_type.precision}, {arrow_type.scale})"
-    if pa.types.is_date(arrow_type):
-        return "date"
-    if pa.types.is_floating(arrow_type):
-        return "double"
-    # tpcgen-cli 4 writes its strings as Arrow Utf8View; parquet stores all three the same way.
-    if (
-        pa.types.is_string(arrow_type)
-        or pa.types.is_large_string(arrow_type)
-        or pa.types.is_string_view(arrow_type)
-    ):
-        return "varchar"
-    raise ValueError(f"no Trino type for {arrow_type}")
-
-
-def _trino(cfg: Config, paths: dict[str, Path]):
-    """The benchmark's container, one Hive table per parquet, under a catalog named `onelake`.
-
-    Trino reads files only as tables, and a Hive table's `external_location` is a DIRECTORY, so
-    each file gets its own (a hard link, not a copy). The Hive file metastore sits beside them in
-    the same writable mount. The catalog takes the Iceberg one's name so the suites'
-    `CH0001.lineitem` resolves through the same default catalog and schema as on OneLake.
-    """
-    import pyarrow.parquet as pq
-
-    from bench import trino
-    from bench.tpch.engines.trino_iceberg import TrinoIceberg
-
-    root = Path(next(iter(paths.values()))).resolve().parent / "trino-smoke"
-    shutil.rmtree(root, ignore_errors=True)
-    for table, path in paths.items():
-        (root / table).mkdir(parents=True)
-        os.link(Path(path).resolve(), root / table / Path(path).name)
-    (root / "metastore").mkdir()
-    for directory in [root, *root.iterdir()]:
-        directory.chmod(0o777)  # the container's user is not the runner's
-    trino.start(mounts={root: "/smoke"})
-    schema = cfg.schema.lower()
-    engine = TrinoIceberg(cfg)
-    engine._conn = trino.connect(schema=schema)
-    engine._version = trino.version(engine._conn)
-    trino.create_catalog(
-        engine._conn,
-        trino.CATALOG,
-        "hive",
-        {
-            "hive.metastore": "file",
-            "hive.metastore.catalog.dir": "local:///metastore",
-            "fs.native-local.enabled": "true",
-            "local.location": "/smoke",
-        },
-    )
-    trino.sql(engine._conn, f"CREATE SCHEMA IF NOT EXISTS {trino.CATALOG}.{schema}")
-    for table, path in paths.items():
-        columns = ", ".join(
-            f'"{field.name}" {_trino_type(field.type)}' for field in pq.read_schema(path)
-        )
-        trino.sql(
-            engine._conn,
-            f"CREATE TABLE {trino.CATALOG}.{schema}.{table} ({columns}) "
-            f"WITH (external_location = 'local:///{table}', format = 'PARQUET')",
-        )
-    return engine
-
-
 ADAPTERS = {
     "duckdb_iceberg": _duckdb,
     "chdb_iceberg": _chdb,
@@ -394,8 +296,6 @@ ADAPTERS = {
     "lakesail_iceberg": _lakesail,
     "pyspark_iceberg": _pyspark,
     "pyspark_gluten_iceberg": _pyspark_gluten,
-    "starrocks_iceberg": _starrocks,
-    "trino_iceberg": _trino,
     "databend_iceberg": _databend,
 }
 

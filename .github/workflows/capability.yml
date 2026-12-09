@@ -20,20 +20,18 @@ on:
         description: Which clients to ask.
         type: choice
         options:
-          - spark,trino,polars,duckdb,sail,chdb,databend,starrocks,pyiceberg,iceberg_go,duckdb_isolation
-          - spark,trino,polars,duckdb,sail,chdb,databend,starrocks,pyiceberg,iceberg_go
+          - spark,polars,duckdb,sail,chdb,databend,pyiceberg,iceberg_go,duckdb_isolation
+          - spark,polars,duckdb,sail,chdb,databend,pyiceberg,iceberg_go
           - spark
-          - trino
           - polars
           - duckdb
           - sail
           - chdb
           - databend
-          - starrocks
           - pyiceberg
           - iceberg_go
           - duckdb_isolation
-        default: spark,trino,polars,duckdb,sail,chdb,databend,starrocks,pyiceberg,iceberg_go,duckdb_isolation
+        default: spark,polars,duckdb,sail,chdb,databend,pyiceberg,iceberg_go,duckdb_isolation
       keep:
         description: Leave the probe tables behind, to inspect them in Fabric.
         type: boolean
@@ -63,7 +61,7 @@ jobs:
     steps:
       - id: plan
         run: |
-          CLIENTS=$(printf '%s' "${{ inputs.clients || 'spark,trino,polars,duckdb,sail,chdb,databend,starrocks,pyiceberg,iceberg_go,duckdb_isolation' }}" \
+          CLIENTS=$(printf '%s' "${{ inputs.clients || 'spark,polars,duckdb,sail,chdb,databend,pyiceberg,iceberg_go,duckdb_isolation' }}" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
           echo "clients=$CLIENTS" >> "$GITHUB_OUTPUT"
           echo "clients: $CLIENTS"
@@ -72,13 +70,11 @@ jobs:
     needs: plan
     name: >-
       ${{ matrix.client == 'spark' && 'Spark'
-      || matrix.client == 'trino' && 'Trino'
       || matrix.client == 'duckdb' && 'DuckDB'
       || matrix.client == 'polars' && 'Polars'
       || matrix.client == 'sail' && 'LakeSail'
       || matrix.client == 'chdb' && 'chDB'
       || matrix.client == 'databend' && 'Databend'
-      || matrix.client == 'starrocks' && 'StarRocks'
       || matrix.client == 'pyiceberg' && 'pyiceberg (API)'
       || matrix.client == 'iceberg_go' && 'iceberg-go (API)'
       || matrix.client == 'duckdb_isolation' && 'DuckDB isolation and transactions'
@@ -159,11 +155,6 @@ jobs:
       - name: Pull the Databend image
         if: matrix.client == 'databend'
         run: docker pull "$(python -c 'from bench.databend import IMAGE; print(IMAGE)')"
-
-      # StarRocks too, the allin1 image (bench/starrocks.py).
-      - name: Pull the StarRocks image
-        if: matrix.client == 'starrocks'
-        run: docker pull "$(python -c 'from bench.starrocks import IMAGE; print(IMAGE)')"
 
       # DuckDB is the release CLI with the core_nightly iceberg extension, not a wheel:
       # bench/duckdb_cli.py and the duckdb-cli action say why.

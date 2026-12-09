@@ -14,7 +14,7 @@ on:
       engine:
         description: The engine whose plans to capture.
         type: choice
-        options: [duckdb_iceberg, polars_iceberg, trino_iceberg, pyspark_iceberg, pyspark_gluten_iceberg]
+        options: [duckdb_iceberg, polars_iceberg, pyspark_iceberg, pyspark_gluten_iceberg]
         default: duckdb_iceberg
       sf:
         description: TPC-DS scale factor; its tables must already be in OneLake.
@@ -99,10 +99,6 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
-
-      - name: Pull the Trino image
-        if: inputs.engine == 'trino_iceberg'
-        run: docker pull "$(python -c 'from bench.trino import IMAGE; print(IMAGE)')"
 
       - name: Capture plans
         shell: bash

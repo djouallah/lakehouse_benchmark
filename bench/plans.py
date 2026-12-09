@@ -219,145 +219,17 @@ def duckdb(raw: dict, suite: str) -> tuple[dict | None, dict]:
     return tree, extra
 
 
-# --- Trino ----------------------------------------------------------------------------------------
-
-_DUR = {"ns": 1e-9, "us": 1e-6, "ms": 1e-3, "s": 1.0, "m": 60.0, "h": 3600.0, "d": 86400.0}
 _SIZE = {"B": 1, "kB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12, "PB": 1e15}
 
 
-def _duration(text) -> float:
-    m = re.fullmatch(r"([\d.]+)\s*([a-z]+)", str(text or "").strip())
-    return float(m.group(1)) * _DUR.get(m.group(2), 0) if m else 0.0
-
-
 def size_bytes(text) -> int | None:
-    """Trino's `1.23GB` (decimal units, as Trino's DataSize prints them) in bytes."""
+    """Parse a decimal-unit size string like `1.23GB` into bytes."""
     if text is None:
         return None
     if isinstance(text, (int, float)):
         return int(text)
     m = re.fullmatch(r"([\d.]+)\s*([kMGTP]?B)", str(text).strip())
     return int(float(m.group(1)) * _SIZE[m.group(2)]) if m else None
-
-
-_TRINO_JOINS = (
-    "InnerJoin",
-    "LeftJoin",
-    "RightJoin",
-    "FullJoin",
-    "SemiJoin",
-    "CrossJoin",
-    "SpatialJoin",
-    "IndexJoin",
-)
-
-
-def trino(raw: dict, suite: str) -> tuple[dict | None, dict]:
-    import json
-
-    stages = raw.get("stages") or {}
-    by_fragment, est, ops = {}, {}, {}
-    for stage in stages.get("stages", []):
-        plan = stage["plan"]
-        by_fragment[plan["id"]] = json.loads(plan["jsonRepresentation"])
-        for node_id, stat in ((plan.get("statsAndCosts") or {}).get("stats") or {}).items():
-            est[node_id] = _num(stat.get("outputRowCount"))
-        for o in stage["stageStats"]["operatorSummaries"]:
-            ops.setdefault(o["planNodeId"], []).append(o)
-    if not by_fragment:
-        return None, {}
-
-    def rows_of(node_id: str, kind: str):
-        summaries = ops.get(node_id, [])
-        if not summaries:
-            return None, None, None
-        if kind == "join":
-            probe = [o for o in summaries if "Join" in o["operatorType"]] or summaries
-            out = sum(o["outputPositions"] for o in probe)
-        else:
-            out = max(o["outputPositions"] for o in summaries)
-        read = max((o["inputPositions"] for o in summaries), default=None)
-        wall = sum(
-            _duration(o.get(k))
-            for o in summaries
-            for k in ("addInputWall", "getOutputWall", "finishWall")
-        )
-        return out, read, wall
-
-    def walk(n: dict):
-        name, desc = n["name"], n.get("descriptor", {})
-        kids = _flatten([walk(c) for c in n.get("children", [])])
-        if (
-            "sourceFragmentIds" in desc
-        ):  # RemoteSource, RemoteMerge: the plan goes on in other fragments
-            for fid in desc.get("sourceFragmentIds", "").strip("[]").split(","):
-                if fid.strip() in by_fragment:
-                    kids += _flatten([walk(by_fragment[fid.strip()])])
-            return kids
-        if name in ("TableScan", "ScanFilter", "ScanFilterProject", "ScanProject"):
-            m = re.search(r"\.([A-Za-z0-9_]+)(?:\$|$)", desc.get("table", ""))
-            table = m.group(1) if m else None
-            out, read, wall = rows_of(n["id"], "scan")
-            return node(
-                "scan",
-                name,
-                table or name,
-                table=table,
-                rows=out,
-                read=read,
-                est=est.get(n["id"]),
-                seconds=wall,
-                detail=_short(desc.get("filterPredicate") or ""),
-            )
-        if name in _TRINO_JOINS:
-            out, _, wall = rows_of(n["id"], "join")
-            criteria = desc.get("criteria", "")
-            cross = name == "CrossJoin" or not _has_equality(criteria)
-            label = "Cross join" if cross else "Hash join"
-            detail = _short(f"{criteria} {desc.get('filter', '')}".strip())
-            return node(
-                "join",
-                name,
-                label,
-                rows=out,
-                est=est.get(n["id"]),
-                seconds=wall,
-                detail=detail,
-                cross=cross,
-                children=kids,
-            )
-        if name in ("Aggregate", "Aggregation") and desc.get("type", "FINAL") != "PARTIAL":
-            out, _, wall = rows_of(n["id"], "agg")
-            return node(
-                "agg",
-                name,
-                "Group by",
-                rows=out,
-                est=est.get(n["id"]),
-                seconds=wall,
-                detail=_short(desc.get("keys", "")),
-                children=kids,
-            )
-        if name in ("TopN", "Sort"):
-            out, _, wall = rows_of(n["id"], "sort")
-            return node(
-                "sort",
-                name,
-                "Top N" if name == "TopN" else "Sort",
-                rows=out,
-                seconds=wall,
-                children=kids,
-            )
-        return kids
-
-    out_stage = stages.get("outputStageId", "")
-    root_fragment = out_stage.rsplit(".", 1)[-1] if out_stage else min(by_fragment, key=int)
-    tree = _root(walk(by_fragment[root_fragment]))
-    stats = raw.get("queryStats") or {}
-    return tree, {
-        "peak_memory_bytes": size_bytes(stats.get("peakUserMemoryReservation")),
-        "spill_bytes": size_bytes(stats.get("spilledDataSize")),
-    }
 
 
 # --- Spark ----------------------------------------------------------------------------------------
@@ -534,7 +406,6 @@ def polars(raw: dict, suite: str) -> tuple[dict | None, dict]:
 PARSERS = {
     "duckdb_iceberg": duckdb,
     "polars_iceberg": polars,
-    "trino_iceberg": trino,
     "pyspark_iceberg": spark,
     "pyspark_gluten_iceberg": spark,
 }

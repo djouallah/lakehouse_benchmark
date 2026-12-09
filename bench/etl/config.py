@@ -32,8 +32,6 @@ ETL_ENGINES = (
     "lakesail_iceberg",
     "pyspark_iceberg",
     "pyspark_gluten_iceberg",
-    "starrocks_iceberg",
-    "trino_iceberg",
     "pandas_iceberg",
     "databend_iceberg",
 )
@@ -47,8 +45,6 @@ TABLE = {
     "lakesail_iceberg": "sail",
     "pyspark_iceberg": "spark",
     "pyspark_gluten_iceberg": "gluten",
-    "starrocks_iceberg": "starrocks",
-    "trino_iceberg": "trino",
     "pandas_iceberg": "pandas",
     "databend_iceberg": "databend",
 }

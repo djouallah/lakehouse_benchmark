@@ -31,7 +31,6 @@ import os
 import re
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
 from bench import scrub
@@ -81,34 +80,6 @@ def _duckdb(engine, sql: str) -> dict:
         "error": error,
         "spill_bytes": spill,
         "raw": {"explain": estimates, "profile": actual},
-    }
-
-
-def _trino(engine, sql: str) -> dict:
-    from bench import trino
-
-    cur = engine._conn.cursor()
-    error, start = None, time.perf_counter()
-    try:
-        cur.execute(sql)
-        cur.fetchall()
-    except Exception as exc:  # noqa: BLE001 - a failed query is a result here
-        error = scrub.scrub_exc(exc)
-    seconds = time.perf_counter() - start
-    info = None
-    if cur.query_id:
-        request = urllib.request.Request(
-            f"http://127.0.0.1:{trino.PORT}/v1/query/{cur.query_id}",
-            headers={"X-Trino-User": "bench"},
-        )
-        with urllib.request.urlopen(request, timeout=60) as response:
-            info = json.load(response)
-    stats = (info or {}).get("queryStats", {})
-    return {
-        "seconds": seconds,
-        "error": error,
-        "spill_bytes": stats.get("spilledDataSize"),
-        "raw": info,
     }
 
 
@@ -203,7 +174,6 @@ def _polars(engine, sql: str) -> dict:
 CAPTURE = {
     "duckdb_iceberg": _duckdb,
     "polars_iceberg": _polars,
-    "trino_iceberg": _trino,
     "pyspark_iceberg": _spark,
     "pyspark_gluten_iceberg": _spark,
 }

@@ -54,8 +54,6 @@ LIGHT = {
     "daft_iceberg": "#8a5cd1",  # slot 5 purple
     "pyspark_iceberg": "#d6468f",  # slot 6 magenta
     "pyspark_gluten_iceberg": "#a8642a",  # slot 7 brown
-    "starrocks_iceberg": "#980067",  # slot 8 plum
-    "trino_iceberg": "#3c0fd9",  # slot 9 indigo
     "pandas_iceberg": "#932601",  # slot 10 rust
     "databend_iceberg": "#99a7f9",  # slot 11 periwinkle
 }
@@ -67,8 +65,6 @@ DARK = {
     "daft_iceberg": "#9b6ee0",
     "pyspark_iceberg": "#e05a9c",
     "pyspark_gluten_iceberg": "#c07a3a",
-    "starrocks_iceberg": "#a0268b",
-    "trino_iceberg": "#5c43ff",
     "pandas_iceberg": "#8d4e10",
     "databend_iceberg": "#4f58b1",
 }
@@ -81,8 +77,6 @@ LABEL = {
     "daft_iceberg": "Daft",
     "pyspark_iceberg": "Spark-OSS",
     "pyspark_gluten_iceberg": "Gluten/Velox",
-    "starrocks_iceberg": "StarRocks",
-    "trino_iceberg": "Trino",
     "pandas_iceberg": "Pandas",
     "databend_iceberg": "Databend",
 }

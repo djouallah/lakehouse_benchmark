@@ -20,15 +20,14 @@ on:
         description: Which clients to ask.
         type: choice
         options:
-          - spark,sail,trino,duckdb,delta_rs,duckrun,polars
+          - spark,sail,duckdb,delta_rs,duckrun,polars
           - spark
           - sail
-          - trino
           - duckdb
           - delta_rs
           - duckrun
           - polars
-        default: spark,sail,trino,duckdb,delta_rs,duckrun,polars
+        default: spark,sail,duckdb,delta_rs,duckrun,polars
       keep:
         description: Leave the probe tables behind, to inspect them in Fabric.
         type: boolean
@@ -58,7 +57,7 @@ jobs:
     steps:
       - id: plan
         run: |
-          CLIENTS=$(printf '%s' "${{ inputs.clients || 'spark,sail,trino,duckdb,delta_rs,duckrun,polars' }}" \
+          CLIENTS=$(printf '%s' "${{ inputs.clients || 'spark,sail,duckdb,delta_rs,duckrun,polars' }}" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
           echo "clients=$CLIENTS" >> "$GITHUB_OUTPUT"
           echo "clients: $CLIENTS"
@@ -68,7 +67,6 @@ jobs:
     name: >-
       ${{ matrix.client == 'spark' && 'Spark'
       || matrix.client == 'sail' && 'LakeSail'
-      || matrix.client == 'trino' && 'Trino'
       || matrix.client == 'duckdb' && 'DuckDB'
       || matrix.client == 'delta_rs' && 'delta-rs (API)'
       || matrix.client == 'duckrun' && 'duckrun'
@@ -126,10 +124,6 @@ jobs:
             ~/.ivy2.5.2
             ~/.m2/repository
           key: ivy-spark42-delta441-azure350-v1
-
-      - name: Pull the Trino image
-        if: matrix.client == 'trino'
-        run: docker pull "$(python -c 'from bench.trino import IMAGE; print(IMAGE)')"
 
       # The same CLI as the Iceberg grid (the duckdb-cli action).
       - name: DuckDB CLI

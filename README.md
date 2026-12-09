@@ -27,7 +27,6 @@ In the bench, with gaps:
 - **Daft**: ETL only; its SQL fails on decimal precision ([Daft#7532](https://github.com/Eventual-Inc/Daft/issues/7532), OneLake paths [Daft#7533](https://github.com/Eventual-Inc/Daft/pull/7533)).
 - **pandas**: ETL only; no SQL engine, so no TPC-DS.
 - **Databend**: runs a build of main until a nightly carries the decimal fix ([databend#20588](https://github.com/databendlabs/databend/issues/20588), fixed by [#20594](https://github.com/databendlabs/databend/pull/20594)); Azure reads ([databend#20590](https://github.com/databendlabs/databend/pull/20590)) are in the nightlies, not in a stable release. Iceberg reads take a SAS; the workload identity does not reach its Azure reader. TPC-DS stops at Q5 on a `UNION ALL` bug ([databend#20732](https://github.com/databendlabs/databend/issues/20732)).
-- **StarRocks**: TPC-DS complete up to SF=100 (99/99 on 4.1.7); SF=300 not run yet.
 - **chDB**: not in TPC-DS; 6 of 99 queries fail on ClickHouse issues: Q36 and Q66 ([ClickHouse#9715](https://github.com/ClickHouse/ClickHouse/issues/9715)), Q47 and Q57 ([ClickHouse#34697](https://github.com/ClickHouse/ClickHouse/issues/34697)), Q75 ([ClickHouse#106707](https://github.com/ClickHouse/ClickHouse/issues/106707)), Q18 (`CAST(NULL AS decimal)` is an error, not NULL).
 
 Tried and not added:

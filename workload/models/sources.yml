@@ -5,7 +5,6 @@ version: 2
 # they are, and `{{ source(...) }}` compiles to that read:
 #
 #   duckdb  dbt-duckdb's meta.external_location: read_parquet('<Files/dbt>/...parquet')
-#   trino   the Hive EXTERNAL table the runner declares over the file, files.dbt.archive_log
 #   spark   (gluten, sail) a global temp view over the file, registered at run start (on-run-start)
 #   polars  dbt-polars' external.location, read through `landing`, the Azure storage catalog
 #           the profile declares over Files/dbt (a source's database names its catalog)
@@ -15,11 +14,11 @@ sources:
     description: >
       The landing zone in Files/dbt, written by download_aemo before every run and read where
       it is.
-    database: "{{ 'files' if target.type == 'trino' else 'global_temp' if target.type == 'spark' else 'landing' if target.type == 'polars' else target.database }}"
-    schema: "{{ 'dbt' if target.type == 'trino' else 'global_temp' if target.type == 'spark' else 'landing' }}"
+    database: "{{ 'global_temp' if target.type == 'spark' else 'landing' if target.type == 'polars' else target.database }}"
+    schema: "{{ 'global_temp' if target.type == 'spark' else 'landing' }}"
     tables:
       - name: csv_raw_archive_log
-        identifier: "{{ 'archive_log' if target.type == 'trino' else 'csv_raw_archive_log' }}"
+        identifier: csv_raw_archive_log
         description: >
           One row per source file landed by download_aemo, the parquet beside the CSVs. Every
           engine reads the SAME file, which is what makes the fact models' file selection

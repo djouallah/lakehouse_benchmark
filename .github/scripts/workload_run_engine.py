@@ -32,7 +32,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import time
 from datetime import UTC, datetime
@@ -57,7 +56,6 @@ PACKAGES = {
     "duckdb": ("dbt-core", "dbt-duckdb", "duckdb"),
     "polars": ("dbt-core", "dbt-polars", "dbt-polars-catalog-azure", "polars", "pyiceberg"),
     "gluten": ("dbt-core", "dbt-spark", "pyspark"),
-    "trino": ("dbt-core", "dbt-trino", "trino"),
     "sail": ("dbt-core", "dbt-spark", "pysail", "pyspark-client"),
     # Not a leg: stock Spark, the daily tests' reader of every leg (workload_test.py).
     "spark": ("dbt-core", "dbt-spark", "pyspark"),
@@ -72,15 +70,6 @@ PACKAGES = {
         "deltalake",
     ),
 }
-
-# The Hive EXTERNAL tables the trino tree reads the landing zone through (workload/macros/
-# trino_read_csv.sql): folder under Files/dbt/csv_raw, and how many VARCHAR columns, c0..c{n-1}.
-# 140 clears the widest AEMO record (price, 130); the DUID reference files are under 30.
-TRINO_CSV_TABLES = {"daily": 140, "price_today": 140, "scada_today": 140, "duid": 30}
-TRINO_ARCHIVE_LOG = (
-    "source_type varchar, source_filename varchar, archive_path varchar, archived_at timestamp(3), "
-    "row_count bigint, source_url varchar, etag varchar, csv_filename varchar"
-)
 
 
 def versions(engine: str) -> dict[str, str]:
@@ -131,58 +120,13 @@ def start_sail(cfg: WorkloadConfig):
     return engine
 
 
-def start_trino(cfg: WorkloadConfig, token: str) -> str:
-    """bench's Trino container with the OneLake catalog attached, and a Hive catalog `files` over
-    the landing zone -- the Trino ETL's shape (bench/etl/engines/trino_iceberg.py). Returns the
-    server version."""
-    from bench import trino
-
-    trino.start()
-    conn = trino.connect()
-    try:
-        trino.attach(conn, cfg, token)
-        trino.create_catalog(
-            conn,
-            "files",
-            "hive",
-            {
-                "hive.metastore": "file",
-                "hive.metastore.catalog.dir": "local:///trino-metastore",
-                "fs.native-local.enabled": "true",
-                "local.location": "/tmp",
-                **trino.storage_properties(),
-            },
-        )
-        trino.sql(conn, "CREATE SCHEMA IF NOT EXISTS files.dbt")
-        for folder, width in TRINO_CSV_TABLES.items():
-            columns = ", ".join(f"c{i} varchar" for i in range(width))
-            trino.sql(conn, f"DROP TABLE IF EXISTS files.dbt.{folder}")
-            trino.sql(
-                conn,
-                f"CREATE TABLE files.dbt.{folder} ({columns}) WITH ("
-                f"external_location = '{cfg.files_abfss}/csv_raw/{folder}', "
-                "format = 'CSV', skip_header_line_count = 1)",
-            )
-        # The archive log is the one parquet file directly under Files/dbt; Hive does not descend
-        # into csv_raw/ (hive.recursive-directories is off).
-        trino.sql(conn, "DROP TABLE IF EXISTS files.dbt.archive_log")
-        trino.sql(
-            conn,
-            f"CREATE TABLE files.dbt.archive_log ({TRINO_ARCHIVE_LOG}) WITH (external_location = "
-            f"'{cfg.files_abfss}', format = 'PARQUET')",
-        )
-        return f"{trino.version(conn)} ({trino.IMAGE})"
-    finally:
-        conn.close()
-
-
 class PeakRss:
     """Peak resident memory of the leg while dbt runs: this process and its children (dbt, the
-    engine in-process, Spark's JVM) plus, on Trino, the server's processes in its container --
-    sampled twice a second, summed, the maximum kept. A leg the runner kills records nothing.
+    engine in-process, Spark's JVM) -- sampled twice a second, summed, the maximum kept. A leg the
+    runner kills records nothing.
     The same tick keeps the runner disk's lowest free space: every engine spills there (DuckDB's
-    temp dir, Spark's local dirs, Trino's container, Polars' streaming temp files), so the free
-    space lost at the peak is the leg's spill, plus any other temp files it wrote.
+    temp dir, Spark's local dirs, Polars' streaming temp files), so the free space lost at the
+    peak is the leg's spill, plus any other temp files it wrote.
 
     The same two numbers per dbt node too (`node_start` / `node_end`, fed by dbt's NodeStart and
     NodeFinished events): the leg's peak alone cannot say whether a merge, fct_summary or a test
@@ -199,17 +143,6 @@ class PeakRss:
         self._node_free0 = self._node_lowest_free = self._free0
         self._stop = threading.Event()
         self._roots = [os.getpid()]
-        if engine == "trino":
-            from bench import trino
-
-            pid = subprocess.run(
-                ["docker", "inspect", "-f", "{{.State.Pid}}", trino.CONTAINER],
-                capture_output=True,
-                text=True,
-                check=False,
-            ).stdout.strip()
-            if pid.isdigit() and int(pid) > 0:
-                self._roots.append(int(pid))
         self._thread = threading.Thread(target=self._sample, daemon=True)
 
     def _rss(self) -> int:
@@ -427,8 +360,6 @@ def main(parts: Path) -> int:
             part["versions"]["gluten"] = gluten_version(spark.session)
         if engine == "sail":
             spark = start_sail(cfg)
-        if engine == "trino":
-            part["versions"]["trino-server"] = start_trino(cfg, token)
         os.chdir(PROJECT)
         dbt = Dbt(engine)
 

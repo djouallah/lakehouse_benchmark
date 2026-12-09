@@ -230,7 +230,7 @@ def test_an_engine_whose_runner_died_stays_on_the_page():
     previous = {
         "legs": {
             "polars_iceberg": {"status": "success", "last_ok": {"run_id": "7", "finished": "x"}},
-            "trino_iceberg": {"status": "success", "last_ok": {"run_id": "7", "finished": "x"}},
+            "lakesail_iceberg": {"status": "success", "last_ok": {"run_id": "7", "finished": "x"}},
         }
     }
     legs = {
@@ -239,7 +239,7 @@ def test_an_engine_whose_runner_died_stays_on_the_page():
     out = publish.page_data(legs, previous, asked=["duckdb", "polars"])
     assert out["legs"]["polars_iceberg"]["status"] == "died"
     assert out["legs"]["polars_iceberg"]["last_ok"]["run_id"] == "7"
-    assert out["legs"]["trino_iceberg"]["status"] == "success"
+    assert out["legs"]["lakesail_iceberg"]["status"] == "success"
     assert out["legs"]["duckdb_iceberg"]["last_ok"]["run_id"] == "8"
 
 
@@ -301,7 +301,7 @@ def test_the_page_reads_what_maintenance_writes():
     job = (ROOT / ".github" / "scripts" / "workload_maintain_engine.py").read_text("utf-8")
     assert re.search(r"^TARGET_MB = 128$", job, re.M)
     macro = (PROJECT / "macros" / "maintain_table.sql").read_text("utf-8")
-    assert "134217728" in macro and "'128MB'" in macro
+    assert "134217728" in macro
     workflow = (ROOT / ".github" / "workflows" / "table_maintenance.yml").read_text("utf-8")
     assert "git add results/maintenance docs/data/maintenance.json" in workflow
 
@@ -335,11 +335,11 @@ def test_maintenance_page_data_sums_each_engine_and_keeps_errors():
                 "error": {"compact": "IOException: boom"},
                 "seconds": 1.0,
             },
-            {"engine": "trino", "table": "dbt_trino_mart.dim_duid", "skipped": "not attempted"},
+            {"engine": "sail", "table": "dbt_sail_mart.dim_duid", "skipped": "not attempted"},
         ],
     }
     out = maintain.page_data(record)
-    assert set(out["engines"]) == {BENCH_ENGINE["duckdb"], BENCH_ENGINE["trino"]}
+    assert set(out["engines"]) == {BENCH_ENGINE["duckdb"], BENCH_ENGINE["sail"]}
     duck = out["engines"][BENCH_ENGINE["duckdb"]]
     assert duck["totals"] == {
         "tables": 2,
@@ -359,8 +359,8 @@ def test_maintenance_page_data_sums_each_engine_and_keeps_errors():
         "orphan_bytes": 5_000,
     }
     assert duck["tables"]["dbt_duckdb_mart.dim_duid"]["error"] == {"compact": "IOException: boom"}
-    trino = out["engines"][BENCH_ENGINE["trino"]]["totals"]
-    assert trino["skipped"] == 1 and trino["files_before"] is None
+    sail = out["engines"][BENCH_ENGINE["sail"]]["totals"]
+    assert sail["skipped"] == 1 and sail["files_before"] is None
     assert "IOException: boom" in maintain.summary(record)
 
 
@@ -378,7 +378,7 @@ def test_the_builds_do_not_test_and_maintenance_publishes_the_tests():
         "run_url": "u",
         "finished": "f",
         "legs": {
-            "trino_iceberg": {
+            "lakesail_iceberg": {
                 "tests": 2,
                 "tests_ok": 1,
                 "seconds": 9.0,
@@ -389,7 +389,7 @@ def test_the_builds_do_not_test_and_maintenance_publishes_the_tests():
             }
         },
     }
-    got = maintain.test_results(tests)["legs"]["trino_iceberg"]
+    got = maintain.test_results(tests)["legs"]["lakesail_iceberg"]
     assert (got["tests"], got["tests_ok"]) == (2, 1)
     assert got["not_passed"] == {"assert_fct_scada_grain": "fail"}
     assert maintain.test_results(None) == {}

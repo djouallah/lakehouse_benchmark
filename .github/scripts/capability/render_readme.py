@@ -25,8 +25,6 @@ from pathlib import Path
 ENGINES = (
     "spark",
     "sail",
-    "trino",
-    "starrocks",
     "duckdb",
     "polars",
     "chdb",
@@ -38,12 +36,10 @@ SQL = ENGINES
 # The engines asked the DDL and row-level probes that chDB has no statement for.
 FULL_SQL = (
     "spark",
-    "trino",
     "duckdb",
     "sail",
     "polars",
     "databend",
-    "starrocks",
     "pyiceberg",
     "iceberg_go",
 )
@@ -51,7 +47,7 @@ FULL_SQL = (
 # (row label, {engine: probe keys}); an engine missing from the dict has no such operation.
 ROWS = [
     # The session probe: the engine reaches the REST catalog, the way it attaches one (DuckDB's
-    # ATTACH, Trino's CREATE CATALOG, Spark's and Sail's catalog config, Polars' register_catalog).
+    # ATTACH, Spark's and Sail's catalog config, Polars' register_catalog).
     ("Attach the REST catalog", {e: ["session"] for e in ENGINES}),
     # pyiceberg creates and seeds the table; the engine reads it back by its catalog name.
     ("SELECT a table by its catalog name", {e: ["select_table"] for e in ENGINES}),
@@ -62,9 +58,7 @@ ROWS = [
         "INSERT / append",
         {
             "spark": ["insert_into"],
-            "trino": ["insert_into"],
             "databend": ["insert_into"],
-            "starrocks": ["insert_into"],
             "polars": ["insert_into"],
             "pyiceberg": ["insert_into"],
             "duckdb": ["insert_values"],
@@ -79,9 +73,7 @@ ROWS = [
         "MERGE with two actions (UPDATE + INSERT)",
         {
             "spark": ["merge_mor"],
-            "trino": ["merge_upsert"],
             "databend": ["merge_upsert"],
-            "starrocks": ["merge_upsert"],
             "duckdb": ["merge_upsert"],
             "sail": ["merge_mor"],
             "chdb": ["merge_into"],
@@ -93,9 +85,7 @@ ROWS = [
         "INSERT OVERWRITE, whole table",
         {
             "spark": ["insert_overwrite"],
-            "trino": ["insert_overwrite"],
             "databend": ["insert_overwrite"],
-            "starrocks": ["insert_overwrite"],
             "duckdb": ["insert_overwrite"],
             "sail": ["insert_overwrite"],
             "chdb": ["insert_overwrite"],
@@ -120,9 +110,7 @@ ROWS = [
         "Partitioned table",
         {
             "spark": ["partitioned"],
-            "trino": ["partitioned"],
             "databend": ["partitioned"],
-            "starrocks": ["partitioned"],
             "polars": ["partitioned"],
             "pyiceberg": ["partitioned"],
             "duckdb": ["create_partitioned"],
@@ -157,9 +145,7 @@ ROWS = [
         "Sort order evolution",
         {
             "spark": ["sort_order"],
-            "trino": ["sort_order"],
             "databend": ["sort_order"],
-            "starrocks": ["sort_order"],
             "duckdb": ["create_sorted"],
             "sail": ["sort_order"],
             "polars": ["sort_order"],
@@ -171,9 +157,7 @@ ROWS = [
         "Metadata tables",
         {
             "spark": ["metadata_tables"],
-            "trino": ["metadata_tables"],
             "databend": ["metadata_tables"],
-            "starrocks": ["metadata_tables"],
             "duckdb": ["metadata_snapshots", "metadata_files"],
             "sail": ["metadata_tables"],
             "polars": ["metadata_tables"],
@@ -233,9 +217,7 @@ ROWS = [
         "Drop table with purge",
         {
             "spark": ["drop_purge"],
-            "trino": ["drop_purge"],
             "databend": ["drop_purge"],
-            "starrocks": ["drop_purge"],
             "duckdb": ["drop_table"],
             "sail": ["drop_purge"],
             "polars": ["drop_purge"],
@@ -246,9 +228,7 @@ ROWS = [
         "Create namespace",
         {
             "spark": ["namespace_create"],
-            "trino": ["namespace_create"],
             "databend": ["namespace_create"],
-            "starrocks": ["namespace_create"],
             "duckdb": ["create_schema"],
             "sail": ["namespace_create"],
             "chdb": ["namespace_create"],
@@ -260,9 +240,7 @@ ROWS = [
         "Drop namespace",
         {
             "spark": ["namespace_drop"],
-            "trino": ["namespace_drop"],
             "databend": ["namespace_drop"],
-            "starrocks": ["namespace_drop"],
             "duckdb": ["drop_schema"],
             "sail": ["namespace_drop"],
             "chdb": ["namespace_drop"],
@@ -392,9 +370,7 @@ GROUPS = {
 # The site's engine keys, which are lakehouse_benchmark's.
 SITE_KEY = {
     "spark": "pyspark_iceberg",
-    "trino": "trino_iceberg",
     "databend": "databend_iceberg",
-    "starrocks": "starrocks_iceberg",
     "polars": "polars_iceberg",
     "duckdb": "duckdb_iceberg",
     "sail": "lakesail_iceberg",

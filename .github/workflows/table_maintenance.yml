@@ -31,7 +31,7 @@ on:
       engines:
         description: Comma-separated legs to maintain (e.g. only the ones that failed). Publishing updates only these legs.
         type: string
-        default: duckdb,polars,gluten,trino,sail,duckrun,polars_delta
+        default: duckdb,polars,gluten,sail,duckrun,polars_delta
       tests:
         description: Run every leg's dbt tests first. Off for a maintenance-only trial.
         type: boolean
@@ -66,7 +66,7 @@ jobs:
         env:
           ENGINES: ${{ inputs.engines }}
         run: |
-          ALL=duckdb,polars,gluten,trino,sail,duckrun,polars_delta
+          ALL=duckdb,polars,gluten,sail,duckrun,polars_delta
           ENGINES=$(printf '%s' "${ENGINES:-$ALL}" | tr -d ' ')
           echo "engines=$(printf '%s' "$ENGINES" | jq -Rc 'split(",") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
           if [ "$ENGINES" = "$ALL" ]; then echo "all=true"; else echo "all=false"; fi >> "$GITHUB_OUTPUT"
@@ -200,9 +200,6 @@ jobs:
       - name: Sail's spill on /mnt
         if: matrix.engine == 'sail'
         run: echo "TMPDIR=/mnt/sail_spill" >> "$GITHUB_ENV"
-      - name: Pull the Trino image
-        if: matrix.engine == 'trino'
-        run: docker pull "$(python -c 'from bench.trino import IMAGE; print(IMAGE)')"
 
       # Its own timeout, under the job's, so the part still gets uploaded. dbt prints errors
       # unscrubbed and a failing ATTACH can quote the bearer: redact JWT and SAS shapes.

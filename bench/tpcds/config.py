@@ -37,13 +37,6 @@ ENGINES = (
     # module says why), so a TPC-DS run has to finish inside that hour -- which is why
     # TpcdsConfig runs one pass.
     "pyspark_gluten_iceberg",
-    # StarRocks: added 2026-09-26 after passing candidate_engine.yml (22/22 TPC-H, OneLake reads
-    # and writes). 99/99 at SF=10 on 4.1.6 (run 39345232960). Q49 had failed on our SQL, not
-    # StarRocks: an alias written CATALOG and referenced as catalog (fixed in cbe2fe3).
-    "starrocks_iceberg",
-    # Trino: added 2026-09-28. 89/99 at SF=1 on its first smoke; the ten were query text, not
-    # Trino, and read the same on every engine once written as standard SQL (sql/tpcds.sql).
-    "trino_iceberg",
     # LakeSail: back 2026-09-30. 0.7.2 answers 99/99 at SF=10 (run 36652684303) once its
     # double-quoted aliases are backticked (bench/tpch/queries.py BACKTICK_ALIASES).
     "lakesail_iceberg",

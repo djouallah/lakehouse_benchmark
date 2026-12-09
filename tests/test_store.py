@@ -310,10 +310,10 @@ def test_a_failed_run_is_published_and_an_attach_only_run_is_not():
     )
     attach_only = EngineResult("1", rows=[Row("cold", "setup", 0, 1.0)])
     assert publish.any_engine_produced_a_measurement(
-        SimpleNamespace(engines={"trino_iceberg": failed})
+        SimpleNamespace(engines={"polars_iceberg": failed})
     )
     assert not publish.any_engine_produced_a_measurement(
-        SimpleNamespace(engines={"trino_iceberg": attach_only})
+        SimpleNamespace(engines={"polars_iceberg": attach_only})
     )
 
 
@@ -328,10 +328,10 @@ def test_a_failed_run_has_no_total_in_the_step_summary():
     spec.loader.exec_module(publish)
 
     run = _run()
-    run.engines["trino_iceberg"] = EngineResult(
+    run.engines["polars_iceberg"] = EngineResult(
         "1", rows=[Row("cold", "query", 1, 3.0), Row("cold", "query", 2, 4.0)]
     )
-    rows = publish.summarize(run, ("duckdb_iceberg", "trino_iceberg"))
-    assert [r["engine"] for r in rows] == ["trino_iceberg", "duckdb_iceberg"]
+    rows = publish.summarize(run, ("duckdb_iceberg", "polars_iceberg"))
+    assert [r["engine"] for r in rows] == ["polars_iceberg", "duckdb_iceberg"]
     assert rows[0]["cold"] == 7.0
     assert rows[1]["cold"] is None and rows[1]["failed"] == [2]

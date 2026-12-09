@@ -33,12 +33,6 @@
       "pysail": "0.8.0",
       "pyspark-client": "4.3.0"
     },
-    "trino": {
-      "dbt-core": "1.12.8",
-      "dbt-trino": "1.12.0",
-      "trino": "0.340.0",
-      "trino-server": "484 (trinodb/trino:484)"
-    },
     "duckrun": {
       "dbt-core": "1.12.8",
       "duckrun": "0.6.4",
@@ -88,11 +82,6 @@
     "lakesail_iceberg": {
       "tool": "sail",
       "version": "0.8.0",
-      "issues": []
-    },
-    "trino_iceberg": {
-      "tool": "trino",
-      "version": "484 (trinodb/trino:484)",
       "issues": []
     }
   },
@@ -689,204 +678,6 @@
         }
       }
     },
-    "trino_iceberg": {
-      "totals": {
-        "tables": 6,
-        "errors": 3,
-        "skipped": 0,
-        "files_before": 48,
-        "files_after": 43,
-        "bytes_after": 8191134545,
-        "snapshots_before": 20,
-        "snapshots_after": 23,
-        "compacted": 10,
-        "compacted_into": 5,
-        "compacted_bytes": 12364246,
-        "expired": 2,
-        "orphans_deleted": 0,
-        "orphans_failed": 0,
-        "orphan_bytes": 0
-      },
-      "tables": {
-        "dbt_trino_landing.fct_price": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 5,
-            "delete_files": 0,
-            "bytes": 528751415,
-            "rows": 4837445
-          },
-          "compact": {
-            "rewritten": 2,
-            "added": 1,
-            "rewritten_bytes": 524069
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 4,
-            "data_files": 4,
-            "delete_files": 0,
-            "bytes": 528722032,
-            "rows": 4837445
-          },
-          "error": {
-            "expired": "Database Error TrinoQueryError(type=INTERNAL_ERROR, name=GENERIC_INTERNAL_ERROR, message=\"Malformed request: Malformed request\", query_id=20261208_232444_00006_bg8pn)"
-          },
-          "seconds": 16.298
-        },
-        "dbt_trino_landing.fct_price_today": {
-          "before": {
-            "snapshots": 5,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 615726,
-            "rows": 8670
-          },
-          "compact": {
-            "rewritten": 2,
-            "added": 1,
-            "rewritten_bytes": 615726
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 6,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 601538,
-            "rows": 8670
-          },
-          "error": {
-            "expired": "Database Error TrinoQueryError(type=INTERNAL_ERROR, name=GENERIC_INTERNAL_ERROR, message=\"Malformed request: Malformed request\", query_id=20261208_232510_00009_bg8pn)"
-          },
-          "seconds": 25.736
-        },
-        "dbt_trino_landing.fct_scada": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 34,
-            "delete_files": 0,
-            "bytes": 6348273929,
-            "rows": 394049665
-          },
-          "compact": {
-            "rewritten": 2,
-            "added": 1,
-            "rewritten_bytes": 7137806
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 3,
-            "data_files": 33,
-            "delete_files": 0,
-            "bytes": 6348143025,
-            "rows": 394049665
-          },
-          "seconds": 8.876
-        },
-        "dbt_trino_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 5,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 2871802,
-            "rows": 520611
-          },
-          "compact": {
-            "rewritten": 2,
-            "added": 1,
-            "rewritten_bytes": 2871802
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 6,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 2865684,
-            "rows": 520611
-          },
-          "error": {
-            "expired": "Database Error TrinoQueryError(type=INTERNAL_ERROR, name=GENERIC_INTERNAL_ERROR, message=\"Malformed request: Malformed request\", query_id=20261208_232525_00015_bg8pn)"
-          },
-          "seconds": 6.058
-        },
-        "dbt_trino_mart.dim_duid": {
-          "before": {
-            "snapshots": 1,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 17866,
-            "rows": 691
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 0,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 1,
-            "delete_files": 0,
-            "bytes": 17866,
-            "rows": 691
-          },
-          "seconds": 6.088
-        },
-        "dbt_trino_mart.fct_summary": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 4,
-            "delete_files": 0,
-            "bytes": 1310816716,
-            "rows": 152933632
-          },
-          "compact": {
-            "rewritten": 2,
-            "added": 1,
-            "rewritten_bytes": 1214843
-          },
-          "expired": 1,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 3,
-            "data_files": 3,
-            "delete_files": 0,
-            "bytes": 1310784400,
-            "rows": 152933632
-          },
-          "seconds": 6.12
-        }
-      }
-    },
     "lakesail_iceberg": {
       "totals": {
         "tables": 6,
@@ -1463,12 +1254,6 @@
         "tests": 39,
         "tests_ok": 39,
         "seconds": 469.346,
-        "not_passed": {}
-      },
-      "trino_iceberg": {
-        "tests": 39,
-        "tests_ok": 39,
-        "seconds": 428.493,
         "not_passed": {}
       },
       "lakesail_iceberg": {

@@ -48,19 +48,6 @@
   {%- endif -%}
 {% endmacro %}
 
-{#-- Trino: ALTER TABLE EXECUTE takes a retention, not a timestamp. The catalog is attached with
-     min-retention 1d / 3d for these (workload_maintain_engine.py); Trino's default is 7d. --#}
-{% macro trino__maintenance_sql(schema, table, step, older_than, retention) %}
-  {%- set name = 'onelake.' ~ schema ~ '.' ~ table -%}
-  {%- if step == 'compact' -%}
-    ALTER TABLE {{ name }} EXECUTE optimize(file_size_threshold => '128MB')
-  {%- elif step == 'expire' -%}
-    ALTER TABLE {{ name }} EXECUTE expire_snapshots(retention_threshold => '{{ retention }}')
-  {%- else -%}
-    ALTER TABLE {{ name }} EXECUTE remove_orphan_files(retention_threshold => '{{ retention }}')
-  {%- endif -%}
-{% endmacro %}
-
 {#-- DuckDB: duckdb-iceberg's maintenance functions on the attached catalog `onelake`. --#}
 {% macro duckdb__maintenance_sql(schema, table, step, older_than, retention) %}
   {%- set name = "'onelake." ~ schema ~ "." ~ table ~ "'" -%}

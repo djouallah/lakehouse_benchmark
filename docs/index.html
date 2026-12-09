@@ -13,7 +13,7 @@
   --grid: #d8d7d2; --track: #f0efeb; --accent: #2a78d6; --yes: #23955d; --no: #c2412d; --noop: #b07d00;
   --duckdb_iceberg: #2a78d6; --chdb_iceberg: #eb6834; --polars_iceberg: #1baf7a;
   --lakesail_iceberg: #eda100; --daft_iceberg: #8a5cd1; --pyspark_iceberg: #d6468f;
-  --pyspark_gluten_iceberg: #a8642a; --starrocks_iceberg: #980067; --trino_iceberg: #3c0fd9;
+  --pyspark_gluten_iceberg: #a8642a;
   --pandas_iceberg: #932601; --databend_iceberg: #99a7f9;
   --pyiceberg: #6b7280; --delta_rs: #57534e; --duckrun: #0f766e; --iceberg_go: #0a8fb3;
   --polars_delta: #0b6b4f;
@@ -24,7 +24,7 @@
     --grid: #3a3a37; --track: #262624; --accent: #3987e5; --yes: #3fbf7f; --no: #ef6a54; --noop: #d9a520;
     --duckdb_iceberg: #3987e5; --chdb_iceberg: #d95926; --polars_iceberg: #199e70;
     --lakesail_iceberg: #c98500; --daft_iceberg: #9b6ee0; --pyspark_iceberg: #e05a9c;
-    --pyspark_gluten_iceberg: #c07a3a; --starrocks_iceberg: #a0268b; --trino_iceberg: #5c43ff;
+    --pyspark_gluten_iceberg: #c07a3a;
     --pandas_iceberg: #8d4e10; --databend_iceberg: #4f58b1;
     --pyiceberg: #9ca3af; --delta_rs: #a8a29e; --duckrun: #2dd4bf; --iceberg_go: #38bdf8;
     --polars_delta: #5fd3a7;
@@ -516,7 +516,6 @@ main .tiles > a { color: inherit; }
       <li><b>dbt-polars</b>: the dbt adapter (<a href="https://github.com/datamindedbe/dbt-polars">datamindedbe/dbt-polars</a>), not Polars itself; both legs run the 0.6.1 release. The Delta leg's merge is delta-rs', which skipped target files only by the new keys' min/max: a batch mixing a newly landed file with backlog files read the whole table and ran out of memory (2026-11-29..12-01). Filed as <a href="https://github.com/datamindedbe/dbt-polars/issues/76">#76</a>, fixed in 0.6.1: the merge now names the batch's keys (up to 100 values). Filed: <a href="https://github.com/datamindedbe/dbt-polars/issues/29">#29</a> (fixed in 0.4.0 by <a href="https://github.com/datamindedbe/dbt-polars/pull/30">PR #30</a>) a dbt source cannot name a <code>.CSV</code> file; <a href="https://github.com/datamindedbe/dbt-polars/issues/45">#45</a> (fixed in 0.5.0 by <a href="https://github.com/datamindedbe/dbt-polars/pull/49">PR #49</a>) a merge on a composite key built one predicate per row, minutes at 5k rows, a segfault at 20k; <a href="https://github.com/datamindedbe/dbt-polars/issues/32">#32</a> (open) <code>merge_clauses</code> is ignored. <a href="https://github.com/datamindedbe/dbt-polars/issues/79">#79</a> (open) <code>CALL</code> is refused. <a href="https://github.com/datamindedbe/dbt-polars/issues/80">#80</a> (open) a Delta merge with no new rows scans the whole table: the Delta leg's runner dies on a day with nothing new. <a href="https://github.com/datamindedbe/dbt-polars/issues/68">#68</a> (open; the fork's fix, <a href="https://github.com/datamindedbe/dbt-polars/pull/70">PR #70</a>, was closed: the maintainer keeps dbt-polars on delta-rs' merge) an incremental merge into a Delta table collects the whole batch in memory first, a full extra copy (12.0 GiB against 9.4 GiB streamed, 20M rows). <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#the-dbt-workload-test-the-in-production-tab">Details</a></li>
       <li><b>delta-rs</b>: the commit API's add and remove actions carry no deletion vector, so duckrun's <code>UPDATE</code> refuses a file that has one. Filed: <a href="https://github.com/delta-io/delta-rs/issues/5131">#5131</a> (open).</li>
       <li><b>LakeSail</b>: every leg runs the 0.8.0 release (2026-12-08). Filed: <a href="https://github.com/lakehq/sail/issues/2629">#2629</a> (open) the catalog reloads every table on every statement; <a href="https://github.com/lakehq/sail/issues/2642">#2642</a> (fixed in 0.7.2) TPC-DS-like Q71; <a href="https://github.com/lakehq/sail/issues/2835">#2835</a> (fixed in 0.7.3 by <a href="https://github.com/lakehq/sail/pull/2837">PR #2837</a>) <code>SELECT DISTINCT substring_index(...)</code> returns a column the Spark client cannot read, and <a href="https://github.com/lakehq/sail/issues/2836">#2836</a> (fixed in 0.7.3) <code>GROUP BY ALL</code> is read as a column named ALL, both found running the dbt project; <a href="https://github.com/lakehq/sail/issues/2839">#2839</a> (fixed in 0.7.3) <code>TRUNCATE TABLE</code> does not parse; <a href="https://github.com/lakehq/sail/issues/2844">#2844</a> (fixed in 0.7.3) a CSV row shorter than the schema fails unless <code>allowTruncatedRows</code> is set, where Spark's default PERMISSIVE mode reads it as nulls. <code>input_file_name()</code>, the source file name, is in 0.7.3 (<a href="https://github.com/lakehq/sail/pull/2571">sail#2571</a>); <a href="https://github.com/lakehq/sail/issues/2851">#2851</a> (fixed in 0.7.3) a manifest-list record was named <code>field_summary</code> where every other writer uses <code>r508</code>, so table maintenance could not read its tables; <a href="https://github.com/lakehq/sail/issues/3124">#3124</a> (fixed) an unpartitioned table is created with no <code>partition-spec</code>, so OneLake writes <code>last-partition-id: -1</code>, which DuckDB 2.0.1 refuses to read; Spark reads them, and the daily tests read every leg with Spark since 2026-11-28. <a href="https://github.com/lakehq/sail/issues/3148">#3148</a> (fixed in 0.8.0) <code>SHOW TABLES</code> and <code>SHOW NAMESPACES</code> return only the REST catalog's first page: 200 of 290 tables on OneLake. <a href="https://github.com/lakehq/sail/issues/3180">#3180</a> (fixed in 0.8.0) a write to <code>&lt;table&gt;.branch_&lt;name&gt;</code> looks for a table of that name. <a href="https://github.com/lakehq/sail/issues/3149">#3149</a> (fixed in 0.8.0) a OneLake table written through one address (names or GUIDs) can't be read back, because OneLake reports it under the other address and Sail builds a path mixing names and GUIDs, which OneLake refuses; fixed by <a href="https://github.com/lakehq/sail/pull/3150">PR #3150</a>. <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#lakesail">Details</a></li>
-      <li><b>StarRocks</b>: TPC-DS-like complete up to SF=100 (99/99 on 4.1.7). Q49 had failed on our SQL, not StarRocks (<a href="https://github.com/StarRocks/starrocks/issues/79807">#79807</a>). Filed: <a href="https://github.com/StarRocks/starrocks/issues/79806">#79806</a> (open) <code>grouping()</code> in ORDER BY, Q70 and Q86 run once it is written the standard way. <code>remove_orphan_files</code> tries to delete OneLake's <code>_delta_log/</code> as orphans, which OneLake refuses: <a href="https://github.com/StarRocks/starrocks/issues/85330">#85330</a> (open). <code>FILES()</code> has no source file name column (<a href="https://github.com/StarRocks/starrocks/pull/66975">#66975</a>). StarRocks 4.2.0 runs MERGE INTO on Iceberg, but dbt-starrocks refuses the <code>merge</code> strategy in an external catalog: <a href="https://github.com/StarRocks/dbt-starrocks/issues/150">dbt-starrocks#150</a> (open). <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#starrocks">Details</a></li>
       <li><b>Gluten/Velox</b>: Velox can't use the workload-identity token every other Spark engine reads OneLake with, so it gets a 1-hour SAS and restarts the JVM before it expires. Filed: <a href="https://github.com/velox-foundation/velox/issues/19508">velox#19508</a> (open); <a href="https://github.com/apache/gluten/issues/13429">gluten#13429</a> (open) timestamptz columns are written as non-UTC, so iceberg-go can't compact its tables; Gluten's own <code>rewrite_data_files</code> can. <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#glutenvelox">Details</a></li>
       <li><b>Daft</b>: ETL only. The ETL runs the nightly (bffd83483). Filed: <a href="https://github.com/Eventual-Inc/Daft/issues/7532">#7532</a> (open), split into <a href="https://github.com/Eventual-Inc/Daft/issues/7601">#7601</a> (open) decimal precision; <a href="https://github.com/Eventual-Inc/Daft/issues/7602">#7602</a> (open) <code>CASE</code> with a decimal and a literal; cross join (<a href="https://github.com/Eventual-Inc/Daft/pull/7573">PR #7573</a>) and <code>SUBSTRING</code> (<a href="https://github.com/Eventual-Inc/Daft/pull/7577">PR #7577</a>), in 0.8.0-rc.1; OneLake paths fix <a href="https://github.com/Eventual-Inc/Daft/pull/7533">PR #7533</a>, in 0.8.0-rc.1. <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#daft-in-the-etl-not-in-the-query-suites">Details</a></li>
       <li><b>Pandas</b>: ETL only; no SQL. Filed: <a href="https://github.com/pandas-dev/pandas/issues/71034">#71034</a> (open, marked as an Arrow limitation) and Arrow <a href="https://github.com/apache/arrow/issues/53290">#53290</a> (fixed by <a href="https://github.com/apache/arrow/pull/54691">PR #54691</a>, after 26.0.1) <code>read_csv(engine="pyarrow")</code> takes the column count from the first row, so the bench uses the one-thread C parser and reads 4 files at once on a thread pool. <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#pandas-in-the-etl-only">Details</a></li>
@@ -540,7 +539,7 @@ main .tiles > a { color: inherit; }
     <p>Every engine runs the same jobs on the same GitHub runner (16 GB RAM), against the same Iceberg tables in one
       OneLake REST catalog: load raw CSV files (<a href="#etl">Simple write</a>), TPC-DS-like (<a href="#tpcds">Complex read</a>), Iceberg
       writes and table maintenance (<a href="#iceberg">Table format support</a>), and one dbt project every day on
-      Spark, Trino, DuckDB and Polars (<a href="#workload">In production</a>).</p>
+      Spark, DuckDB and Polars (<a href="#workload">In production</a>).</p>
     <p>When a job fails, runs out of memory or returns a wrong answer, the bug is filed upstream: one issue per bug,
       with a script that reproduces it on a clean machine. The maintainers write the fix; the bench picks it up from
       main or the next release, and the result here changes (<a href="#reports">Bug reports</a>).</p>
@@ -566,7 +565,7 @@ const RECENT_RUNS = 2;
 const LABEL = {         // bench/charts.py LABEL
   duckdb_iceberg: "DuckDB", chdb_iceberg: "chDB", polars_iceberg: "Polars",
   lakesail_iceberg: "LakeSail", daft_iceberg: "Daft", pyspark_iceberg: "Spark-OSS",
-  pyspark_gluten_iceberg: "Gluten/Velox", starrocks_iceberg: "StarRocks", trino_iceberg: "Trino",
+  pyspark_gluten_iceberg: "Gluten/Velox",
   pandas_iceberg: "Pandas", databend_iceberg: "Databend",
   // bench/charts.py API_LABEL: libraries asked through their API (Python; iceberg-go's Go), in the format support grids only.
   pyiceberg: "pyiceberg (API)", iceberg_go: "iceberg-go (API)", delta_rs: "delta-rs (API)", duckrun: "duckrun",
@@ -654,7 +653,7 @@ const fmt = s => s >= 100 ? `${Math.round(s).toLocaleString()}s` : `${s.toFixed(
 const ratio = r => r < 10 ? `${r.toFixed(1)}×` : `${Math.round(r)}×`;
 const ABOUT = { id: "about", title: "About" };
 const CAPABILITY = { id: "iceberg", title: "Iceberg", json: "data/capability.json", key: "capability",
-  caption: "What each engine can do in SQL on the OneLake Iceberg REST catalog, format v2 tables only, and pyiceberg through its Python API. Spark and Trino use the Iceberg Java library (Gluten and StarRocks too); the others have their own.",
+  caption: "What each engine can do in SQL on the OneLake Iceberg REST catalog, format v2 tables only, and pyiceberg through its Python API. Spark uses the Iceberg Java library (Gluten too); the others have their own.",
   rank: total => `Operations each engine supports on the OneLake Iceberg REST catalog, in SQL or for pyiceberg its Python API, out of ${total}, split by group. Iceberg format v2 tables only; v3 is not tested.` };
 // The Delta sub-tab: the same grid and overview on data/delta.json (.github/scripts/capability/render_delta.py).
 const DELTA = { id: "delta", title: "Delta", json: "data/delta.json", key: "delta",
@@ -959,14 +958,6 @@ const ENGINE_ROWS = [
     governed: "Apache Software Foundation", licence: "Apache 2.0", lang: "C++, Scala",
     use: "Native execution inside Spark",
     scheduling: "Spark tasks, Velox pipelines", execution: "Columnar", install: "pip install pyspark, plus Java and the Gluten jar", runs: "Python drives a local JVM", machines: "Cluster" },
-  { engine: "trino_iceberg", url: "https://github.com/trinodb/trino", started: "Facebook as Presto, 2012; Trino since 2020",
-    governed: "Trino Software Foundation", licence: "Apache 2.0", lang: "Java",
-    use: "Distributed SQL over many sources",
-    scheduling: "Split pipelines in time slices", execution: "Columnar", install: "Container", runs: "Client-server", machines: "Cluster" },
-  { engine: "starrocks_iceberg", url: "https://github.com/StarRocks/starrocks", started: "Fork of Apache Doris, 2020",
-    governed: "Linux Foundation", licence: "Apache 2.0", lang: "C++, Java",
-    use: "Distributed SQL, real-time and lakehouse",
-    scheduling: "Morsel-driven, push pipelines", execution: "Columnar", install: "Container", runs: "Client-server", machines: "Cluster" },
   { engine: "databend_iceberg", url: "https://github.com/databendlabs/databend", started: "Datafuse Labs, 2020",
     governed: "Databend Labs", licence: "Apache 2.0; Elastic 2.0 for enterprise features", lang: "Rust",
     use: "Cloud data warehouse over object storage",
@@ -1031,19 +1022,17 @@ const DBT_ADAPTER_URL = {
   "dbt-duckdb": "https://github.com/duckdb/dbt-duckdb",
   "dbt-polars": "https://github.com/datamindedbe/dbt-polars",
   "dbt-spark": "https://github.com/dbt-labs/dbt-adapters/tree/main/dbt-spark",
-  "dbt-trino": "https://github.com/starburstdata/dbt-trino",
   "duckrun": "https://github.com/djouallah/duckrun",  // an adapter without the dbt- prefix, on dbt-duckdb
 };
 // The incremental strategies each adapter accepts, from its source at the version the legs run: dbt-duckdb 1.11.1
 // valid_incremental_strategies (merge and microbatch from DuckDB 1.4), dbt-spark's validate.sql (merge on Delta,
-// Iceberg or Hudi only), dbt-trino v1.12.0 valid_incremental_strategies, dbt-polars v0.6.0 _incremental_write,
+// Iceberg or Hudi only), dbt-polars v0.6.0 _incremental_write,
 // duckrun v0.6.3 materializations/incremental.sql.
 const DBT_STRATEGIES = {
   "duckrun": ["append", "insert", "merge", "delete+insert", "microbatch"],
   "dbt-duckdb": ["append", "merge", "delete+insert", "microbatch"],
   "dbt-polars": ["append", "merge", "delete+insert", "microbatch"],
   "dbt-spark": ["append", "merge", "insert_overwrite", "microbatch"],
-  "dbt-trino": ["append", "merge", "delete+insert", "microbatch"],
 };
 // Microsoft's official Fabric adapters: not run in the bench (no leg), listed for reference. They write Delta in a
 // Fabric Warehouse and a Fabric Lakehouse; djouallah/fabric-medallion-dbt runs the same AEMO models on both. Version:
@@ -1212,8 +1201,8 @@ const OV_GROUPS = [
   { title: "A server", has: r => r.runs !== "In-process" && r.engine !== "lakesail_iceberg" },  // Spark on its JVM too
 ];
 const OV_SKIP = ["pandas_iceberg"];  // no SQL: the Light ETL only
-const OV_STORY = ["duckdb_iceberg", "trino_iceberg", "polars_iceberg", "pyspark_iceberg", "chdb_iceberg",
-  "starrocks_iceberg", "lakesail_iceberg", "pyspark_gluten_iceberg", "daft_iceberg", "databend_iceberg"];
+const OV_STORY = ["duckdb_iceberg", "polars_iceberg", "pyspark_iceberg", "chdb_iceberg",
+  "lakesail_iceberg", "pyspark_gluten_iceberg", "daft_iceberg", "databend_iceberg"];
 const OV_FILES = 18;
 // Catalogs that speak the Iceberg REST API, for the catalog band's tooltip.
 const OV_CATALOGS = {
@@ -1375,7 +1364,7 @@ function dagLayout(dag) {
 // legs sharing an adapter stay together). The Spark leg runs on Gluten/Velox,
 // so it is named that, not "Spark", which would read as vanilla Spark. The Delta legs say so in their name: every
 // other leg writes Iceberg.
-const WORKLOAD_ORDER = [GLUTEN, "trino_iceberg", "duckdb_iceberg", "polars_iceberg", "lakesail_iceberg", "duckrun", "polars_delta"];
+const WORKLOAD_ORDER = [GLUTEN, "duckdb_iceberg", "polars_iceberg", "lakesail_iceberg", "duckrun", "polars_delta"];
 const WL_NAME = { duckrun: "DuckDB (Delta)", polars_delta: "Polars (Delta)" };
 const wlName = e => WL_NAME[e] ?? LABEL[e] ?? e;
 
@@ -1384,10 +1373,8 @@ function renderRealWorkload() {
   if (!loaded) { sec.innerHTML = `<div class="empty">Loading results…</div>`; return; }
   if (!w) { sec.innerHTML = `<div class="empty">No run yet.</div>`; return; }
   const rank = e => { const i = WORKLOAD_ORDER.indexOf(e); return i < 0 ? 99 : i; };
-  // Listed: legs that run in production by a pip install or natively on the platform (Fabric runs Spark). Trino
-  // is neither, so its leg runs as every other but is not listed here.
   const dl = e => data.downloads?.[(w.legs[e].adapter ?? "").split(" ")[0]] ?? -1;
-  const engines = Object.keys(w.legs).filter(e => e !== "trino_iceberg")
+  const engines = Object.keys(w.legs)
     .sort((a, b) => dl(b) - dl(a) || rank(a) - rank(b));
   const gb = mb => (mb / 1024).toFixed(1);
   // One row per leg: what it runs on, what maintains its tables, its batch, peak memory against the runner, files
@@ -1395,14 +1382,13 @@ function renderRealWorkload() {
   const engineVersion = (e, v) => {
     const spark = /^([\d.]+) \+ iceberg Apache Iceberg ([\d.]+)/.exec(v.spark ?? "");
     if (spark) return `Spark ${spark[1]}${v.gluten ? `, Gluten ${v.gluten}` : ""}, Iceberg ${spark[2]}`;
-    if (v["trino-server"]) return `Trino ${v["trino-server"].split(" ")[0]}`;
     const parts = [["duckdb", "duckdb"], ["polars", "polars"], ["pysail", "pysail"], ["deltalake", "deltalake"]]
       .filter(([k]) => v[k]).map(([k, n]) => `${n} ${v[k]}`);
     return parts.join(", ");
   };
   // Agent friendly: an agent can set the whole stack up and run it alone with `pip install`: no JVM, no
   // container, nothing fetched besides. NEEDS lists what each other leg takes on top (workload.yml's steps).
-  const NEEDS = { pyspark_gluten_iceberg: "JVM + native jar", trino_iceberg: "Docker" };
+  const NEEDS = { pyspark_gluten_iceberg: "JVM + native jar" };
   const agent = e => NEEDS[e] ? `no <span class="sub">${esc(NEEDS[e])}</span>` : "yes";
   const batch = l => l.process_limit ? `${l.process_limit} files` : "–";
   const table = `<table class="stack"><thead><tr><th>Engine</th><th>Engine version</th><th>dbt adapter</th><th>dbt adapter downloads/month</th><th>Format</th>

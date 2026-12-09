@@ -15,7 +15,7 @@ from bench.config import ICEBERG_ENDPOINT, Config
 # The dbt targets, in run order. Same names as workload/profiles.yml and the model trees under
 # workload/models/aemo/, except the legs that share a tree: gluten and sail the `spark` one,
 # duckrun the `duckdb` one (DuckDB SQL, Delta out), polars_delta the `polars` one.
-ENGINES = ("duckdb", "polars", "gluten", "trino", "sail", "duckrun", "polars_delta")
+ENGINES = ("duckdb", "polars", "gluten", "sail", "duckrun", "polars_delta")
 
 # The legs that write Delta, not Iceberg: their tables are folders under the lakehouse's Tables/,
 # outside the Iceberg REST catalog, so the catalog-side jobs (reset, table maintenance and its
@@ -29,7 +29,6 @@ BENCH_ENGINE = {
     "duckdb": "duckdb_iceberg",
     "polars": "polars_iceberg",
     "gluten": "pyspark_gluten_iceberg",
-    "trino": "trino_iceberg",
     "sail": "lakesail_iceberg",
     "duckrun": "duckrun",
     "polars_delta": "polars_delta",

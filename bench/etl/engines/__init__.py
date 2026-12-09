@@ -42,14 +42,6 @@ def get_engine(name: str, cfg: EtlConfig):
         from bench.etl.engines.pyspark_gluten_iceberg import PysparkGlutenIceberg
 
         return PysparkGlutenIceberg(cfg)
-    if name == "starrocks_iceberg":
-        from bench.etl.engines.starrocks_iceberg import StarrocksIceberg
-
-        return StarrocksIceberg(cfg)
-    if name == "trino_iceberg":
-        from bench.etl.engines.trino_iceberg import TrinoIceberg
-
-        return TrinoIceberg(cfg)
     if name == "pandas_iceberg":
         from bench.etl.engines.pandas_iceberg import PandasIceberg
 

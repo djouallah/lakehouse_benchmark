@@ -20,14 +20,13 @@ from render_readme import _one_line, cell, load
 # whose SQL has no Delta write, has no column. delta-rs and Polars are asked through their Python
 # API (delta_capability_delta_rs.py, delta_capability_polars.py); duckrun is DuckDB SQL with
 # delta-rs writing (delta_capability_duckrun.py).
-ENGINES = ("spark", "sail", "trino", "duckdb", "delta_rs", "duckrun", "polars")
+ENGINES = ("spark", "sail", "duckdb", "delta_rs", "duckrun", "polars")
 # The site's engine keys: the same as the Iceberg grid's, so each engine keeps its one label and
 # colour across the site (bench/charts.py, docs/index.html). Polars is the exception: SQL on
 # Iceberg, its Python API on Delta, so its Delta column is polars_delta, labelled "Polars (API)".
 SITE_KEY = {
     "spark": "pyspark_iceberg",
     "sail": "lakesail_iceberg",
-    "trino": "trino_iceberg",
     "duckdb": "duckdb_iceberg",
     "delta_rs": "delta_rs",
     "duckrun": "duckrun",

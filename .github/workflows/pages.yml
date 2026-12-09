@@ -49,7 +49,7 @@ jobs:
         run: |
           echo '{}' > docs/data/downloads.json
           live=$(curl -sf https://djouallah.github.io/lakehouse_benchmark/data/downloads.json || echo '{}')
-          for pkg in dbt-duckdb dbt-polars dbt-spark dbt-trino duckrun dbt-fabric dbt-fabricspark; do
+          for pkg in dbt-duckdb dbt-polars dbt-spark duckrun dbt-fabric dbt-fabricspark; do
             n=$(curl -sf --retry 4 --retry-delay 15 "https://pypistats.org/api/packages/$pkg/recent" | jq -e .data.last_month) \
               || n=$(jq -e --arg p "$pkg" '.[$p]' <<< "$live") || continue
             jq --arg p "$pkg" --argjson n "$n" '. + {($p): $n}' docs/data/downloads.json > dl.tmp && mv dl.tmp docs/data/downloads.json

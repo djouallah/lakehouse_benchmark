@@ -398,28 +398,6 @@ def tables(catalog, engine: str) -> list[tuple[str, str]]:
     return out
 
 
-def start_trino(cfg: WorkloadConfig, token: str) -> str:
-    """bench's Trino container with the OneLake catalog, its procedures' minimum retention at the
-    job's ages: Trino refuses anything under 7 days by default."""
-    from bench import trino
-
-    trino.start()
-    conn = trino.connect()
-    try:
-        trino.attach(
-            conn,
-            cfg,
-            token,
-            extra={
-                "iceberg.expire-snapshots.min-retention": f"{EXPIRE_DAYS:g}d",
-                "iceberg.remove-orphan-files.min-retention": f"{ORPHAN_DAYS:g}d",
-            },
-        )
-        return f"{trino.version(conn)} ({trino.IMAGE})"
-    finally:
-        conn.close()
-
-
 def main(parts: Path) -> int:
     cfg = WorkloadConfig.from_env()
     engine = cfg.engine
@@ -458,8 +436,6 @@ def main(parts: Path) -> int:
             record["versions"][engine]["spark"] = spark.version
         if engine == "sail":
             spark = start_sail(cfg)
-        if engine == "trino":
-            record["versions"][engine]["trino-server"] = start_trino(cfg, token)
         os.chdir(PROJECT)
         leg = DeltaLeg(engine, cfg) if engine in DELTA_ENGINES else Leg(engine, cfg)
         todo = leg.tables()

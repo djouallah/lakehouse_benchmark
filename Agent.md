@@ -67,16 +67,16 @@ gh workflow run smoke.yml                                      # catalog phase n
 gh workflow run tpcds.yml -f sf=10                             # default sf is 60; docs are built at 100
 gh workflow run etl.yml -f files=10 -f publish=false           # lands Files/csv (idempotent)
 gh workflow run etl.yml -f files=1000                          # ETL headline
-gh workflow run candidate_engine.yml -f candidate=starrocks    # needs CH0010 and Files/csv
+gh workflow run candidate_engine.yml -f candidate=databend     # needs CH0010 and Files/csv
 ```
 
 | Workflow | Inputs (default) |
 |---|---|
-| `tpcds.yml` | `sf` 1/10/30/60/100 (60), `engines` (8, no chdb), `regenerate` (false), `publish` |
-| `etl.yml` | `files` 10/100/1000 (100), `engines` (11, includes daft and pandas, both ETL only), `publish` |
+| `tpcds.yml` | `sf` 1/10/30/60/100 (60), `engines` (6, no chdb), `regenerate` (false), `publish` |
+| `etl.yml` | `files` 10/100/1000 (100), `engines` (9, includes daft and pandas, both ETL only), `publish` |
 | `smoke.yml` | `engines`, `catalog` (true), `queries` (e.g. `3,72`); TPC-DS only |
 | `candidate_engine.yml` | `candidate`, `image`, `sf` (10) |
-| `capability.yml` (iceberg support) | `clients` spark/trino/polars/duckdb/sail/chdb/databend/duckdb_isolation (all), `keep` (false), `probes` (all), `publish` (false) |
+| `capability.yml` (iceberg support) | `clients` spark/polars/duckdb/sail/chdb/databend/pyiceberg/iceberg_go/duckdb_isolation (all), `keep` (false), `probes` (all), `publish` (false) |
 | `auth_smoke.yml` | none |
 | `tmp_polars_main.yml` | `ref` (main). Builds the Polars main wheels the `requirements/*polars*.txt` files pin, until a release has that Iceberg work; also for repros and upstream issues |
 

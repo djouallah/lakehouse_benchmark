@@ -90,7 +90,6 @@ TOOL_PACKAGE = {
     "polars": "polars",
     "gluten": "spark",
     "sail": "pysail",
-    "trino": "trino-server",
 }
 
 

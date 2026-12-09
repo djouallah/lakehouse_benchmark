@@ -45,7 +45,6 @@ def test_the_grid_is_the_engines_that_write_delta_in_sql_and_the_api_columns():
     assert render_delta.ENGINES == (
         "spark",
         "sail",
-        "trino",
         "duckdb",
         "delta_rs",
         "duckrun",
@@ -60,12 +59,12 @@ def test_cells_quote_the_reading_and_columns_sort_by_yes():
     keys = [key for _, key in render_delta.ROWS]
     data = {
         "duckdb": _reading("duckdb", {k: "supported" for k in keys}),
-        "trino": _reading("trino", {k: ("no" if k == "update" else "no-op") for k in keys}),
+        "sail": _reading("sail", {k: ("no" if k == "update" else "no-op") for k in keys}),
     }
     grid = render_delta.site_matrix(data)
-    assert list(grid["engines"]) == ["duckdb_iceberg", "trino_iceberg"]
+    assert list(grid["engines"]) == ["duckdb_iceberg", "lakesail_iceberg"]
     update = next(r for r in grid["rows"] if r["label"] == "UPDATE")
-    assert update["cells"]["trino_iceberg"] == {"o": "no", "n": "update said no"}
+    assert update["cells"]["lakesail_iceberg"] == {"o": "no", "n": "update said no"}
     assert update["cells"]["duckdb_iceberg"] == {"o": "supported"}
 
 
