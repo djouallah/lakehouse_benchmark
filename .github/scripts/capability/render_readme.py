@@ -30,7 +30,6 @@ ENGINES = (
     "chdb",
     "databend",
     "pyiceberg",
-    "iceberg_go",
 )
 SQL = ENGINES
 # The engines asked the DDL and row-level probes that chDB has no statement for.
@@ -41,7 +40,6 @@ FULL_SQL = (
     "polars",
     "databend",
     "pyiceberg",
-    "iceberg_go",
 )
 
 # (row label, {engine: probe keys}); an engine missing from the dict has no such operation.
@@ -283,8 +281,6 @@ CHDB = {
 for _label, _sources in ROWS:
     if _label in CHDB:
         _sources["chdb"] = CHDB[_label]
-    # iceberg-go's probes are pyiceberg's, by the same keys (IcebergGoCapability subclasses it).
-    _sources.setdefault("iceberg_go", _sources["pyiceberg"])
 
 # THE SITE'S GRID (docs/data/capability.json, the Iceberg support tab): every row of ROWS, grouped.
 GROUPS = {
@@ -376,7 +372,6 @@ SITE_KEY = {
     "sail": "lakesail_iceberg",
     "chdb": "chdb_iceberg",
     "pyiceberg": "pyiceberg",
-    "iceberg_go": "iceberg_go",
 }
 
 # Worst first: the cell shows the worst outcome among the row's probes.

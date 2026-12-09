@@ -76,7 +76,7 @@ gh workflow run candidate_engine.yml -f candidate=databend     # needs CH0010 an
 | `etl.yml` | `files` 10/100/1000 (100), `engines` (9, includes daft and pandas, both ETL only), `publish` |
 | `smoke.yml` | `engines`, `catalog` (true), `queries` (e.g. `3,72`); TPC-DS only |
 | `candidate_engine.yml` | `candidate`, `image`, `sf` (10) |
-| `capability.yml` (iceberg support) | `clients` spark/polars/duckdb/sail/chdb/databend/pyiceberg/iceberg_go/duckdb_isolation (all), `keep` (false), `probes` (all), `publish` (false) |
+| `capability.yml` (iceberg support) | `clients` spark/polars/duckdb/sail/chdb/databend/pyiceberg/duckdb_isolation (all), `keep` (false), `probes` (all), `publish` (false) |
 | `auth_smoke.yml` | none |
 | `tmp_polars_main.yml` | `ref` (main). Builds the Polars main wheels the `requirements/*polars*.txt` files pin, until a release has that Iceberg work; also for repros and upstream issues |
 
