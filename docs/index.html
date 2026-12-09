@@ -576,7 +576,7 @@ const SUITES = [
   { id: "etl", title: "Simple write", csv: "data/etl_results.csv", headline: 1000,
     scale: n => `${n.toLocaleString()} files`,
     caption: n => `Read ${n.toLocaleString()} CSVs and write one Iceberg table.` },
-  { id: "tpcds", title: "Complex read", csv: "data/tpcds_results.csv", headline: 10, queries: 99, sfs: [10, 30, 100, 300],
+  { id: "tpcds", title: "Complex read", csv: "data/tpcds_results.csv", headline: 10, queries: 99, sfs: [10, 30, 100],
     scale: n => `SF ${n}`, caption: () => "TPC-DS-like: total cold seconds for all 99 queries, by scale factor. Each bar is against the slowest engine in its column." },
 ];
 
@@ -655,10 +655,14 @@ const ABOUT = { id: "about", title: "About" };
 const CAPABILITY = { id: "iceberg", title: "Iceberg", json: "data/capability.json", key: "capability",
   caption: "What each engine can do in SQL on the OneLake Iceberg REST catalog, format v2 tables only, and pyiceberg through its Python API. Spark uses the Iceberg Java library (Gluten too); the others have their own.",
   rank: total => `Operations each engine supports on the OneLake Iceberg REST catalog, in SQL or for pyiceberg its Python API, out of ${total}, split by group. Iceberg format v2 tables only; v3 is not tested.` };
-// The Delta sub-tab: the same grid and overview on data/delta.json (.github/scripts/capability/render_delta.py).
+// The Delta sub-tab: read-only tests from data/delta.json (.github/scripts/capability/render_delta.py).
+const DELTA_READ_ONLY = r =>
+  r.group === "Reads & history" ||
+  r.label === "SELECT a table delta-rs wrote" ||
+  (r.group === "Tables written by Spark" && r.label.startsWith("Read,"));
 const DELTA = { id: "delta", title: "Delta", json: "data/delta.json", key: "delta",
-  caption: "What each engine can do in SQL writing Delta tables into OneLake, each table a path under the lakehouse's Tables folder, and delta-rs through its Python API. Spark runs delta-spark; DuckDB writes through Delta Kernel.",
-  rank: total => `Operations each engine supports writing Delta tables into OneLake, in SQL or for delta-rs its Python API, out of ${total}, split by group.` };
+  caption: "What each engine can do reading Delta tables in OneLake, each table a path under the lakehouse's Tables folder, in SQL or through its Python API.",
+  rank: total => `Read-only operations each engine supports on Delta tables in OneLake, in SQL or through its Python API, out of ${total}, split by group.` };
 const ENGINES = { id: "engines", title: "Engines" };
 const PLANS = { id: "plans", title: "Query plans" };
 const ARCH = { id: "concurrency", title: "Concurrency" };
@@ -1072,8 +1076,8 @@ function renderDbt() {
   const strategies = r => (DBT_STRATEGIES[r.pkg] ?? [...r.used]).map(s => r.used.has(s) ? `<b>${esc(s)}</b>` : esc(s)).join(", ");
   $("dbt").innerHTML = `
     <p class="intro">In practice, writes run as a dbt project. dbt does not write: it turns each model into the engine's
-      SQL, here a <b>merge</b> on a unique key, and the engine writes. dbt-polars and duckrun are the exception: Python
-      adapters that write the table themselves, through Polars, pyiceberg or delta-rs.</p>
+      SQL, here a <b>merge</b> on a unique key, and the engine writes. dbt-polars is the exception: a Python
+      adapter that writes the table itself, through Polars or pyiceberg.</p>
     <div class="wrap"><table><thead><tr><th>Adapter</th><th>Monthly downloads</th><th>Version</th><th>Engine</th><th>Table format</th><th>Incremental strategies</th><th>dbt-core</th></tr></thead><tbody>${[...byAdapter.values()].map(r => `
       <tr style="--c: var(--${r.engines[0]}, var(--ink-3))">
         <td class="e"><i class="sw"></i>${DBT_ADAPTER_URL[r.pkg] ? `<a href="${DBT_ADAPTER_URL[r.pkg]}">${esc(r.pkg)}</a>` : esc(r.pkg)}</td>
@@ -1094,8 +1098,8 @@ function renderDbt() {
         <td class="n">${r.strategies.map(esc).join(", ")}</td>
         <td class="n"></td>
       </tr>`).join("")}</tbody></table></div>
-    <p class="d">In bold, the strategy the bench's project uses. The packages an adapter brings with it, duckrun's
-      dbt-duckdb and dbt-polars' storage catalogs, are not listed. Downloads: PyPI, the last month, from pypistats.org at the page's last deploy.</p>`;
+    <p class="d">In bold, the strategy the bench's project uses. The packages an adapter brings with it, such as
+      dbt-polars' storage catalogs, are not listed. Downloads: PyPI, the last month, from pypistats.org at the page's last deploy.</p>`;
 }
 
 // THE LAKEHOUSE TAB'S TIMELINE: how we got here, as in the talk. Three lines that run side by side to today, not
@@ -1515,7 +1519,7 @@ function openModel(w, runs, n, at) {
       <p class="d">Landed: ${LANDED.gb} GB of AEMO CSV files, measured ${LANDED.date} (<a href="${LANDED.run}">run</a>), not live.</p>
       <p class="d">One dbt project, <a href="${WORKLOAD_CODE}">in this repo</a>: AEMO CSV files in OneLake,
         ${Object.values(w.dag).filter(d => d.materialized !== "source").length} models, incremental with <code>MERGE</code>, ${Math.max(0, ...Object.values(data.maintenance?.tests?.legs ?? {}).map(t => t.tests ?? 0)) || ""} tests once a day,
-        Iceberg tables out, Delta on the duckrun and Polars (Delta) legs. Once a day, never reset: each engine folds the next batch into its own tables.
+        Iceberg tables out. Once a day, never reset: each engine folds the next batch into its own tables.
         <a href="${w.run_url}">Run ${w.run_id}</a>, ${(w.finished || "").slice(0, 10)}.</p>`
       : `<table><thead><tr><th>Engine</th><th>Builds it by</th><th class="n">Rows</th>${hasMw ? `<th class="n">SUM(mw)</th>` : ""}</tr></thead>
     <tbody>${lines}</tbody></table>`}${diffs}`;
@@ -2475,11 +2479,24 @@ Promise.all([
   fetch(CAPABILITY.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.capability = j; }).catch(() => {}),
   fetch(DELTA.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(j => { data.delta = j; }).catch(() => {}),
+    .then(j => {
+      const rows = j.rows.filter(DELTA_READ_ONLY);
+      const groups = j.groups.filter(g => rows.some(r => r.group === g));
+      const engines = Object.fromEntries(
+        Object.entries(j.engines).sort(([a], [b]) =>
+          rows.filter(r => r.cells[b].o === "supported").length -
+          rows.filter(r => r.cells[a].o === "supported").length
+        )
+      );
+      data.delta = { ...j, engines, groups, rows };
+    }).catch(() => {}),
   fetch(REPORTS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.reports = j; }).catch(() => {}),
   fetch(REAL_WORKLOAD.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(j => { data.workload = j; }).catch(() => {}),
+    .then(j => {
+      const legs = Object.fromEntries(Object.entries(j.legs || {}).filter(([k]) => !DELTA_LEGS.has(k)));
+      data.workload = { ...j, legs };
+    }).catch(() => {}),
   fetch(MAINTENANCE.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.maintenance = j; }).catch(() => {}),
   fetch(DOWNLOADS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))

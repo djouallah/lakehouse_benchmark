@@ -174,3 +174,11 @@ def test_every_api_column_has_its_colours_and_label():
         assert f"--{key}: {API_LIGHT[key]};" in PAGE, key
         assert f"--{key}: {API_DARK[key]};" in PAGE, key
         assert f'{key}: "{label}"' in PAGE, key
+
+
+def test_dashboard_drops_tpcds_300_delta_writes_and_delta_workload_legs():
+    assert "sfs: [10, 30, 100]," in PAGE
+    assert "sfs: [10, 30, 100, 300]" not in PAGE
+    assert "const DELTA_READ_ONLY = r =>" in PAGE
+    assert "j.rows.filter(DELTA_READ_ONLY)" in PAGE
+    assert "Object.entries(j.legs || {}).filter(([k]) => !DELTA_LEGS.has(k))" in PAGE
