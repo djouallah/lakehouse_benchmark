@@ -1007,6 +1007,67 @@ class DeltaProbe:
                 "INSERT INTO {t} SELECT id, id * 10 FROM range(11, 21)",
             ],
         ),
+        # v2 checkpoints, as Databricks turns on with liquid clustering: interval 2 and four
+        # commits, so the latest state sits in a v2 checkpoint the reader has to open.
+        "v2cp": (
+            "spark_v2_checkpoint_v1",
+            "v2Checkpoint",
+            "id, v",
+            [(i, i * 10) for i in range(1, 21)],
+            "(id BIGINT, v BIGINT)",
+            "'delta.checkpointPolicy' = 'v2', 'delta.checkpointInterval' = '2'",
+            [
+                f"INSERT INTO {{t}} SELECT id, id * 10 FROM range({lo}, {lo + 5})"
+                for lo in (1, 6, 11, 16)
+            ],
+        ),
+        # Partition values the reader parses from the log: spaces, a slash, %, =, non-ASCII, nulls.
+        "pv": (
+            "spark_partition_values_v1",
+            None,
+            "id, d, s",
+            [
+                (1, "2026-01-01", "a b"),
+                (2, "2026-01-01", "x/y"),
+                (3, "2026-01-02", "p%q"),
+                (4, "2026-01-02", "k=v"),
+                (5, "1999-12-31", "été"),
+                (6, None, "no date"),
+                (7, "2026-01-03", None),
+            ],
+            "(id BIGINT, d DATE, s STRING)",
+            "",
+            [
+                "INSERT INTO {t} VALUES (1, DATE'2026-01-01', 'a b'), "
+                "(2, DATE'2026-01-01', 'x/y'), (3, DATE'2026-01-02', 'p%q'), "
+                "(4, DATE'2026-01-02', 'k=v'), "
+                "(5, DATE'1999-12-31', 'été'), (6, NULL, 'no date'), (7, DATE'2026-01-03', NULL)",
+            ],
+        ),
+        "ntz": (
+            "spark_timestamp_ntz_v1",
+            "timestampNtz",
+            "id, ts",
+            [(1, "2026-01-01 00:00:00"), (2, "2026-06-30 23:59:59"), (3, None)],
+            "(id BIGINT, ts TIMESTAMP_NTZ)",
+            "",
+            [
+                "INSERT INTO {t} VALUES (1, TIMESTAMP_NTZ'2026-01-01 00:00:00'), "
+                "(2, TIMESTAMP_NTZ'2026-06-30 23:59:59'), (3, NULL)",
+            ],
+        ),
+        "var": (
+            "spark_variant_v1",
+            "variantType",
+            "id, x",
+            [(1, '{"a":1}'), (2, '{"b":[1,2],"c":"x"}')],
+            "(id BIGINT, x VARIANT)",
+            "",
+            [
+                """INSERT INTO {t} VALUES (1, parse_json('{{"a": 1}}')), """
+                """(2, parse_json('{{"b": [1, 2], "c": "x"}}'))""",
+            ],
+        ),
         "dv": (
             "spark_deletion_vectors_v1",
             "deletionVectors",
@@ -1066,6 +1127,8 @@ class DeltaProbe:
         ),
     }
 
+    FIXTURE_PARTITIONS = {"pv": "d, s"}
+
     def _spark_fixture(self, key: str) -> None:
         folder, _feature, _cols, _rows, columns, props, statements = self.FIXTURES[key]
         uri = self.oracle.fixture_uri(folder)
@@ -1073,7 +1136,13 @@ class DeltaProbe:
         try:
             self.run_all(
                 [
-                    f"CREATE TABLE {t} {columns} USING delta LOCATION '{uri}'"
+                    f"CREATE TABLE {t} {columns} USING delta"
+                    + (
+                        f" PARTITIONED BY ({self.FIXTURE_PARTITIONS[key]})"
+                        if key in self.FIXTURE_PARTITIONS
+                        else ""
+                    )
+                    + f" LOCATION '{uri}'"
                     + (f" TBLPROPERTIES ({props})" if props else "")
                 ]
                 + [q.format(t=t) for q in statements]
@@ -1091,17 +1160,34 @@ class DeltaProbe:
                 raise Skip("Spark has not written the fixture table yet")
             self._spark_fixture(key)
         features = set(self.oracle.features_at(where))
-        if feature is not None and feature not in features:
+        if feature is not None and not any(f.startswith(feature) for f in features):
             raise Broken(f"the fixture has features {sorted(features)}")
         name = f"fxr{key}_{self.run}".lower()
         try:
             self.run_all(self.register_sql(name, self.oracle.fixture_uri(folder)))
         except Refused as exc:
             raise Refused(f"the table could not be opened: {exc}") from None
-        found = self.sql(self.read_sql(self.ref(name), cols))
+        found = [tuple(_plain(c) for c in r) for r in self.sql(self.read_sql(self.ref(name), cols))]
         if not _same(found, rows):
             raise NoOp(f"reads {found[:4]}... ({len(found)} rows), expected {rows[:4]}...")
         return f"reads all {len(found)} rows right; table features {sorted(features)}"
+
+    def read_v2_checkpoint(self) -> str:
+        """A table Spark wrote with v2 checkpoints, its latest state in one, read back."""
+        return self._read_spark_fixture("v2cp")
+
+    def read_partition_values(self) -> str:
+        """A table Spark partitioned by (DATE, STRING) with spaces, /, %, =, non-ASCII and nulls in
+        the partition values, read back."""
+        return self._read_spark_fixture("pv")
+
+    def read_timestamp_ntz(self) -> str:
+        """A table Spark wrote with a TIMESTAMP_NTZ column, read back."""
+        return self._read_spark_fixture("ntz")
+
+    def read_variant(self) -> str:
+        """A table Spark wrote with a VARIANT column, read back as its JSON."""
+        return self._read_spark_fixture("var")
 
     def select_spark_table(self) -> str:
         """A plain table Spark wrote (no table feature, two commits), read back."""
@@ -1536,6 +1622,23 @@ class DeltaProbe:
         print(f"\npurged {dropped} probe table(s)" + (f"; left behind {left}" if left else ""))
 
 
+def _plain(cell):
+    """One read-back value in the fixtures' terms: dates and timestamps as ISO text (whole
+    seconds), VARIANT and JSON as compact JSON with sorted keys; the rest as it came."""
+    if hasattr(cell, "toJson"):  # pyspark VariantVal
+        cell = json.loads(cell.toJson())
+    elif isinstance(cell, str) and cell[:1] in "{[":
+        with contextlib.suppress(ValueError):
+            cell = json.loads(cell)
+    if isinstance(cell, (dict, list)):
+        return json.dumps(cell, sort_keys=True, separators=(",", ":"))
+    if isinstance(cell, dt.datetime):
+        return cell.strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(cell, dt.date):
+        return cell.isoformat()
+    return cell
+
+
 def _same(engine, oracle) -> bool:
     """The engine's rows against the oracle's, ignoring tuple vs list."""
     if isinstance(engine, str) or isinstance(oracle, str):
@@ -1590,6 +1693,14 @@ PROBES = [
     ("read", "a Spark table with deletion vectors", "read_deletion_vectors"),
     ("read", "a Spark table with column mapping (a renamed column)", "read_column_mapping"),
     ("read", "a Spark table with type widening (INT widened to BIGINT)", "read_type_widening"),
+    ("read", "a Spark table read through a v2 checkpoint", "read_v2_checkpoint"),
+    (
+        "read",
+        "a Spark table partitioned by DATE, STRING with awkward values",
+        "read_partition_values",
+    ),
+    ("read", "a Spark table with a TIMESTAMP_NTZ column", "read_timestamp_ntz"),
+    ("read", "a Spark table with a VARIANT column", "read_variant"),
     (
         "write",
         "INSERT/UPDATE/DELETE/MERGE into a Spark table with deletion vectors",
