@@ -407,9 +407,37 @@
    "question": "SELECT a Delta table Spark wrote",
    "outcome": "supported",
    "detail": "reads all 20 rows right; table features []"
+  },
+  {
+   "key": "read_v2_checkpoint",
+   "group": "read",
+   "question": "a Spark table read through a v2 checkpoint",
+   "outcome": "supported",
+   "detail": "reads all 20 rows right; table features ['appendOnly', 'invariants', 'v2Checkpoint']"
+  },
+  {
+   "key": "read_partition_values",
+   "group": "read",
+   "question": "a Spark table partitioned by DATE, STRING with awkward values",
+   "outcome": "no-op",
+   "detail": "reads [(1, '2026-01-01', 'a b'), (2, '2026-01-01', 'x/y'), (3, '2026-01-02', 'p%q'), (4, '2026-01-02', 'k=v')]... (7 rows), expected [(1, '2026-01-01', 'a b'), (2, '2026-01-01', 'x/y'), (3, '2026-01-02', 'p%q'), (4, '2026-01-02', 'k=v')]..."
+  },
+  {
+   "key": "read_timestamp_ntz",
+   "group": "read",
+   "question": "a Spark table with a TIMESTAMP_NTZ column",
+   "outcome": "no-op",
+   "detail": "reads [(1, '2026-01-01 00:00:00'), (2, '2026-06-30 23:59:59'), (3, 'NULL')]... (3 rows), expected [(1, '2026-01-01 00:00:00'), (2, '2026-06-30 23:59:59'), (3, None)]..."
+  },
+  {
+   "key": "read_variant",
+   "group": "read",
+   "question": "a Spark table with a VARIANT column",
+   "outcome": "no-op",
+   "detail": "reads [(1, \"{'a': 1}\"), (2, \"{'b': [1, 2], 'c': x}\")]... (2 rows), expected [(1, '{\"a\":1}'), (2, '{\"b\":[1,2],\"c\":\"x\"}')]..."
   }
  ],
- "run": "48545863170",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/48545863170",
+ "run": "48548697762",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/48548697762",
  "date": "2026-12-10"
 }
