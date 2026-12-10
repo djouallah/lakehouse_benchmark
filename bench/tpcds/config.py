@@ -49,6 +49,9 @@ ENGINES = (
     # the decimal fix (bench/databend.py). It stops at Q5: a UNION ALL over two tables applies one
     # table's schema to the other's file (databendlabs/databend#20732).
     "databend_iceberg",
+    # Daft: known to fail on decimal precision / CASE coercion (Eventual-Inc/Daft#7601, #7602),
+    # included to record its status on TPC-DS.
+    "daft_iceberg",
 )
 
 # The 24 tables of the spec (tpcgen-cli also emits `dbgen_version`, which is not one), LARGEST FIRST

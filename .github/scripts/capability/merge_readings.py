@@ -17,6 +17,16 @@ import os
 import sys
 
 
+def _prefer_prior_over_skip(fresh_rows: list[dict], prior_rows: list[dict]) -> list[dict]:
+    """A skipped probe never asked the engine (e.g. an aged fixture <24h old), so keep any
+    previous real reading instead of wiping it back to skipped."""
+    prior = {row["key"]: row for row in prior_rows if row.get("outcome") != "skipped"}
+    return [
+        prior[row["key"]] if row.get("outcome") == "skipped" and row.get("key") in prior else row
+        for row in fresh_rows
+    ]
+
+
 def main(parts: str, results: str) -> None:
     asked = {p.strip() for p in os.environ.get("CAPABILITY_PROBES", "").split(",") if p.strip()}
     os.makedirs(results, exist_ok=True)
@@ -24,15 +34,31 @@ def main(parts: str, results: str) -> None:
         dst = os.path.join(results, os.path.basename(src))
         with open(src, encoding="utf-8") as handle:
             fresh = json.load(handle)
-        if not asked or "rows" not in fresh or not os.path.exists(dst):
+        if "rows" not in fresh or not os.path.exists(dst):
             merged = fresh
         else:
             with open(dst, encoding="utf-8") as handle:
                 current = json.load(handle)
-            keep = asked | {"session"}
-            new = {row["key"]: row for row in fresh["rows"] if row.get("key") in keep}
-            rows = [new.pop(row["key"], row) for row in current.get("rows", [])]
-            merged = {**fresh, "rows": rows + list(new.values())}
+            prior_rows = current.get("rows", [])
+            if not asked:
+                merged = {**fresh, "rows": _prefer_prior_over_skip(fresh["rows"], prior_rows)}
+            else:
+                keep = asked | {"session"}
+                new = {row["key"]: row for row in fresh["rows"] if row.get("key") in keep}
+                rows = [
+                    row
+                    if row.get("key") not in new
+                    or (
+                        new[row["key"]].get("outcome") == "skipped"
+                        and row.get("outcome") != "skipped"
+                    )
+                    else new.pop(row["key"])
+                    for row in prior_rows
+                ]
+                for key in list(new):
+                    if any(r.get("key") == key for r in prior_rows):
+                        new.pop(key)
+                merged = {**fresh, "rows": rows + list(new.values())}
         with open(dst, "w", encoding="utf-8") as handle:
             json.dump(merged, handle, indent=1, default=str)
         how = f"merged {len(asked)} probe(s)" if asked else "replaced"

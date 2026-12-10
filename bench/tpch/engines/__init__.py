@@ -43,4 +43,8 @@ def get_engine(name: str, cfg: Config):
         from bench.tpch.engines.databend_iceberg import DatabendIceberg
 
         return DatabendIceberg(cfg)
+    if name == "daft_iceberg":
+        from bench.tpch.engines.daft_iceberg import DaftIceberg
+
+        return DaftIceberg(cfg)
     raise ValueError(f"unknown engine {name!r}; expected one of {list(ENGINES)}")

@@ -46,3 +46,45 @@ def test_an_unknown_outcome_is_refused():
 def test_the_page_draws_every_outcome_the_publisher_accepts():
     for outcome in capability_publish.OUTCOMES:
         assert f'"{outcome}"' in PAGE or f"{outcome}:" in PAGE, outcome
+
+
+def test_merge_readings_never_overwrites_a_real_reading_with_skipped(tmp_path, monkeypatch):
+    import json
+
+    script = (
+        Path(__file__).parent.parent / ".github" / "scripts" / "capability" / "merge_readings.py"
+    )
+    spec = importlib.util.spec_from_file_location("merge_readings", script)
+    merge_readings = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(merge_readings)
+
+    parts = tmp_path / "parts"
+    results = tmp_path / "results"
+    parts.mkdir()
+    results.mkdir()
+
+    prior = {
+        "engine": "sail",
+        "version": "0.8.0",
+        "rows": [
+            {"key": "remove_orphan_files", "outcome": "supported", "detail": "gone"},
+            {"key": "ctas", "outcome": "supported", "detail": "ok"},
+        ],
+    }
+    fresh = {
+        "engine": "sail",
+        "version": "0.8.0",
+        "rows": [
+            {"key": "remove_orphan_files", "outcome": "skipped", "detail": "0.7 h old"},
+            {"key": "ctas", "outcome": "no", "detail": "failed"},
+        ],
+    }
+    (results / "sail.json").write_text(json.dumps(prior), encoding="utf-8")
+    (parts / "sail.json").write_text(json.dumps(fresh), encoding="utf-8")
+
+    monkeypatch.delenv("CAPABILITY_PROBES", raising=False)
+    merge_readings.main(str(parts), str(results))
+    merged = json.loads((results / "sail.json").read_text(encoding="utf-8"))
+    by_key = {r["key"]: r for r in merged["rows"]}
+    assert by_key["remove_orphan_files"]["outcome"] == "supported"
+    assert by_key["ctas"]["outcome"] == "no"

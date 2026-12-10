@@ -64,6 +64,11 @@ def test_every_table_reference_is_rewritten(suite, engine):
         # The qualified name must survive as ONE quoted identifier.
         assert f"`{SCHEMA}.{first}`" in joined
         assert not re.search(rf"(?<!`){re.escape(SCHEMA)}\.\w+(?!`)", joined)
+    elif style == "quoted":
+        # Same single identifier, ANSI quoting. Daft rejects a backtick outright.
+        assert f'"{SCHEMA}.{first}"' in joined
+        assert "`" not in joined
+        assert not re.search(rf'(?<!"){re.escape(SCHEMA)}\.\w+(?!")', joined)
     else:
         assert f"{SCHEMA}.{first}" in joined
         if engine in BACKTICK_ALIASES:
@@ -92,6 +97,8 @@ def test_polars_and_chdb_keep_the_qualified_name_quoted():
     """
     assert IDENT_STYLE["polars_iceberg"] == "backticked"
     assert IDENT_STYLE["chdb_iceberg"] == "backticked"
+    # Daft has the same flat namespace and rejects backticks, so it gets the quoted spelling.
+    assert IDENT_STYLE["daft_iceberg"] == "quoted"
 
 
 @pytest.mark.parametrize("suite", SUITES)

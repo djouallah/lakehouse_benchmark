@@ -655,8 +655,8 @@ const fmt = s => s >= 100 ? `${Math.round(s).toLocaleString()}s` : `${s.toFixed(
 const ratio = r => r < 10 ? `${r.toFixed(1)}×` : `${Math.round(r)}×`;
 const ABOUT = { id: "about", title: "About" };
 const CAPABILITY = { id: "iceberg", title: "Iceberg", json: "data/capability.json", key: "capability",
-  caption: "What each engine can do in SQL on the OneLake Iceberg REST catalog, format v2 tables only, and pyiceberg through its Python API. Spark uses the Iceberg Java library (Gluten too); the others have their own.",
-  rank: total => `Operations each engine supports on the OneLake Iceberg REST catalog, in SQL or for pyiceberg its Python API, out of ${total}, split by group. Iceberg format v2 tables only; v3 is not tested.` };
+  caption: "What each engine can do in SQL on the OneLake Iceberg REST catalog, format v2 tables only. Spark uses the Iceberg Java library (Gluten too); the others have their own.",
+  rank: total => `Operations each engine supports in SQL on the OneLake Iceberg REST catalog, out of ${total}, split by group. Iceberg format v2 tables only; v3 is not tested.` };
 // The Delta sub-tab: read-only tests from data/delta.json (.github/scripts/capability/render_delta.py).
 const DELTA_READ_ONLY = r =>
   r.group === "Reads & history" ||
@@ -2478,7 +2478,10 @@ Promise.all([
   ...SUITES.map(s => fetch(s.csv).then(r => r.ok ? r.text() : Promise.reject(r.status))
     .then(t => { data[s.id] = summarize(parseCSV(t), s); }).catch(() => {})),
   fetch(CAPABILITY.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(j => { data.capability = j; }).catch(() => {}),
+    .then(j => {
+      const engines = Object.fromEntries(Object.entries(j.engines).filter(([k]) => k !== "pyiceberg"));
+      data.capability = { ...j, engines };
+    }).catch(() => {}),
   fetch(DELTA.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => {
       const rows = j.rows.filter(DELTA_READ_ONLY).map(r => ({ ...r, group: "Read" }));
