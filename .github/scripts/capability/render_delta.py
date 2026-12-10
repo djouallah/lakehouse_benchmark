@@ -41,6 +41,7 @@ SITE_KEY = {
 TABLE = [
     ("Basic", "CREATE TABLE at a path", "create_table"),
     ("Basic", "SELECT a table delta-rs wrote", "select_table"),
+    ("Basic", "SELECT a table Spark wrote", "select_spark_table"),
     ("Basic", "INSERT / append", "insert_into"),
     ("Basic", "INSERT ... SELECT", "insert_select"),
     ("Basic", "Concurrent append: both kept", "race_append"),

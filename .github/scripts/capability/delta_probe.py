@@ -994,6 +994,19 @@ class DeltaProbe:
     # engine and every later run (Spark is first in the matrix). key: (folder, the one reader
     # feature, columns read, rows expected, statements after CREATE TABLE ... LOCATION).
     FIXTURES = {
+        # No table feature: Spark's plain table, two INSERTs so two commits and two data files.
+        "plain": (
+            "spark_plain_v1",
+            None,
+            "id, v",
+            [(i, i * 10) for i in range(1, 21)],
+            "(id BIGINT, v BIGINT)",
+            "",
+            [
+                "INSERT INTO {t} SELECT id, id * 10 FROM range(1, 11)",
+                "INSERT INTO {t} SELECT id, id * 10 FROM range(11, 21)",
+            ],
+        ),
         "dv": (
             "spark_deletion_vectors_v1",
             "deletionVectors",
@@ -1059,7 +1072,10 @@ class DeltaProbe:
         t = f"`fx{key}_{self.run}`"
         try:
             self.run_all(
-                [f"CREATE TABLE {t} {columns} USING delta LOCATION '{uri}' TBLPROPERTIES ({props})"]
+                [
+                    f"CREATE TABLE {t} {columns} USING delta LOCATION '{uri}'"
+                    + (f" TBLPROPERTIES ({props})" if props else "")
+                ]
                 + [q.format(t=t) for q in statements]
             )
         except Refused:
@@ -1075,7 +1091,7 @@ class DeltaProbe:
                 raise Skip("Spark has not written the fixture table yet")
             self._spark_fixture(key)
         features = set(self.oracle.features_at(where))
-        if feature not in features:
+        if feature is not None and feature not in features:
             raise Broken(f"the fixture has features {sorted(features)}")
         name = f"fxr{key}_{self.run}".lower()
         try:
@@ -1086,6 +1102,10 @@ class DeltaProbe:
         if not _same(found, rows):
             raise NoOp(f"reads {found[:4]}... ({len(found)} rows), expected {rows[:4]}...")
         return f"reads all {len(found)} rows right; table features {sorted(features)}"
+
+    def select_spark_table(self) -> str:
+        """A plain table Spark wrote (no table feature, two commits), read back."""
+        return self._read_spark_fixture("plain")
 
     def read_deletion_vectors(self) -> str:
         """A table Spark wrote with a deletion vector (a DELETE of one row of 20), read back."""
@@ -1528,6 +1548,7 @@ PROBES = [
     ("session", "the engine starts", "session"),
     ("create", "CREATE TABLE at a path", "create_table"),
     ("read", "SELECT a Delta table delta-rs wrote", "select_table"),
+    ("read", "SELECT a Delta table Spark wrote", "select_spark_table"),
     ("create", "CREATE TABLE ... AS SELECT", "ctas"),
     ("create", "CREATE OR REPLACE TABLE ... AS SELECT on an existing table", "create_or_replace"),
     ("create", "CREATE TABLE IF NOT EXISTS on an existing table", "create_if_not_exists"),
