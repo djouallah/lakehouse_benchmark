@@ -57,6 +57,10 @@ class DuckdbDelta(DeltaProbe):
     def ref(self, name: str) -> str:
         return name
 
+    def fixture_cols(self, key, cols):
+        # The CLI prints a VARIANT in DuckDB's own notation; as JSON it reads back as JSON.
+        return "id, CAST(x AS JSON) AS x" if key == "var" else cols
+
     def _attach(self, name: str, uri: str | None = None) -> str:
         return f"ATTACH OR REPLACE '{uri or self.oracle.uri(name)}' AS {name} (TYPE delta)"
 

@@ -43,8 +43,15 @@ import uuid
 BINARY_ENV = "DUCKDB_CLI"
 
 # Run before the first statement. The progress bar is off for the same reason a non-interactive
-# Python connection has it off: it would write to stderr and read as an error.
-_INIT = (".bail off", ".mode csv", ".headers off", "SET enable_progress_bar = false;")
+# Python connection has it off: it would write to stderr and read as an error. NULL prints as an
+# empty cell, which callers read as None (the CSV mode otherwise prints the text NULL).
+_INIT = (
+    ".bail off",
+    ".mode csv",
+    ".headers off",
+    ".nullvalue ''",
+    "SET enable_progress_bar = false;",
+)
 
 
 def binary() -> str:

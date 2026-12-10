@@ -1129,6 +1129,10 @@ class DeltaProbe:
 
     FIXTURE_PARTITIONS = {"pv": "d, s"}
 
+    def fixture_cols(self, key: str, cols: str) -> str:
+        """The columns a fixture is read back with; a client may cast one it returns as text."""
+        return cols
+
     def _spark_fixture(self, key: str) -> None:
         folder, _feature, _cols, _rows, columns, props, statements = self.FIXTURES[key]
         uri = self.oracle.fixture_uri(folder)
@@ -1167,7 +1171,8 @@ class DeltaProbe:
             self.run_all(self.register_sql(name, self.oracle.fixture_uri(folder)))
         except Refused as exc:
             raise Refused(f"the table could not be opened: {exc}") from None
-        found = [tuple(_plain(c) for c in r) for r in self.sql(self.read_sql(self.ref(name), cols))]
+        read = self.read_sql(self.ref(name), self.fixture_cols(key, cols))
+        found = [tuple(_plain(c) for c in r) for r in self.sql(read)]
         if not _same(found, rows):
             raise NoOp(f"reads {found[:4]}... ({len(found)} rows), expected {rows[:4]}...")
         return f"reads all {len(found)} rows right; table features {sorted(features)}"
