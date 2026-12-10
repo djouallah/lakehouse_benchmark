@@ -419,25 +419,25 @@
    "key": "read_partition_values",
    "group": "read",
    "question": "a Spark table partitioned by DATE, STRING with awkward values",
-   "outcome": "no-op",
-   "detail": "reads [(1, '2026-01-01', 'a b'), (2, '2026-01-01', 'x/y'), (3, '2026-01-02', 'p%q'), (4, '2026-01-02', 'k=v')]... (7 rows), expected [(1, '2026-01-01', 'a b'), (2, '2026-01-01', 'x/y'), (3, '2026-01-02', 'p%q'), (4, '2026-01-02', 'k=v')]..."
+   "outcome": "supported",
+   "detail": "reads all 7 rows right; table features []"
   },
   {
    "key": "read_timestamp_ntz",
    "group": "read",
    "question": "a Spark table with a TIMESTAMP_NTZ column",
-   "outcome": "no-op",
-   "detail": "reads [(1, '2026-01-01 00:00:00'), (2, '2026-06-30 23:59:59'), (3, 'NULL')]... (3 rows), expected [(1, '2026-01-01 00:00:00'), (2, '2026-06-30 23:59:59'), (3, None)]..."
+   "outcome": "supported",
+   "detail": "reads all 3 rows right; table features ['appendOnly', 'invariants', 'timestampNtz']"
   },
   {
    "key": "read_variant",
    "group": "read",
    "question": "a Spark table with a VARIANT column",
-   "outcome": "no-op",
-   "detail": "reads [(1, \"{'a': 1}\"), (2, \"{'b': [1, 2], 'c': x}\")]... (2 rows), expected [(1, '{\"a\":1}'), (2, '{\"b\":[1,2],\"c\":\"x\"}')]..."
+   "outcome": "supported",
+   "detail": "reads all 2 rows right; table features ['appendOnly', 'invariants', 'variantType']"
   }
  ],
- "run": "48548697762",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/48548697762",
+ "run": "48552087155",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/48552087155",
  "date": "2026-12-10"
 }
