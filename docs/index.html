@@ -2484,10 +2484,12 @@ Promise.all([
     .then(j => {
       const rows = j.rows.filter(DELTA_READ_ONLY).map(r => ({ ...r, group: "Read" }));
       const engines = Object.fromEntries(
-        Object.entries(j.engines).sort(([a], [b]) =>
-          rows.filter(r => r.cells[b].o === "supported").length -
-          rows.filter(r => r.cells[a].o === "supported").length
-        )
+        Object.entries(j.engines)
+          .filter(([k]) => k !== "duckrun")
+          .sort(([a], [b]) =>
+            rows.filter(r => r.cells[b].o === "supported").length -
+            rows.filter(r => r.cells[a].o === "supported").length
+          )
       );
       data.delta = { ...j, engines, groups: ["Read"], rows };
     }).catch(() => {}),
