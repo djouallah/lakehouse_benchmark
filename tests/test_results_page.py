@@ -179,6 +179,8 @@ def test_every_api_column_has_its_colours_and_label():
 def test_dashboard_drops_tpcds_300_delta_writes_and_delta_workload_legs():
     assert "sfs: [10, 30, 100]," in PAGE
     assert "sfs: [10, 30, 100, 300]" not in PAGE
+    assert 'drop: new Set(["trino_iceberg", "starrocks_iceberg"])' in PAGE
+    assert "if (suite.drop?.has(r.engine)) continue;" in PAGE
     assert "const DELTA_READ_ONLY = r =>" in PAGE
     assert 'j.rows.filter(DELTA_READ_ONLY).map(r => ({ ...r, group: "Read" }))' in PAGE
     assert 'groups: ["Read"]' in PAGE

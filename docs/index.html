@@ -577,6 +577,7 @@ const SUITES = [
     scale: n => `${n.toLocaleString()} files`,
     caption: n => `Read ${n.toLocaleString()} CSVs and write one Iceberg table.` },
   { id: "tpcds", title: "Complex read", csv: "data/tpcds_results.csv", headline: 10, queries: 99, sfs: [10, 30, 100],
+    drop: new Set(["trino_iceberg", "starrocks_iceberg"]),
     scale: n => `SF ${n}`, caption: () => "TPC-DS-like: total cold seconds for all 99 queries, by scale factor. Each bar is against the slowest engine in its column." },
 ];
 
@@ -605,6 +606,7 @@ function groupRuns(rows, suite) {
   const runs = new Map();
   for (const r of rows) {
     if (r.test !== suite.id) continue;
+    if (suite.drop?.has(r.engine)) continue;
     const sf = +r.sf;
     if (suite.sfs && !suite.sfs.includes(sf)) continue;
     const key = `${r.engine}|${sf}|${r.run_id}`;
