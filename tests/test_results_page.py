@@ -183,6 +183,6 @@ def test_dashboard_drops_tpcds_300_delta_writes_and_delta_workload_legs():
     assert "if (suite.drop?.has(r.engine)) continue;" in PAGE
     assert "const DELTA_READ_ONLY = r =>" in PAGE
     assert 'j.rows.filter(DELTA_READ_ONLY).map(r => ({ ...r, group: "Read" }))' in PAGE
-    assert '.filter(([k]) => !["duckrun", "delta_rs", "pyspark_iceberg"].includes(k))' in PAGE
+    assert '.filter(([k]) => !["duckrun", "delta_rs"].includes(k))' in PAGE
     assert 'groups: ["Read"]' in PAGE
     assert "Object.entries(j.legs || {}).filter(([k]) => !DELTA_LEGS.has(k))" in PAGE
