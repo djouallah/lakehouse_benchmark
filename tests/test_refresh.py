@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -163,3 +165,56 @@ def test_sail_queries_may_run_7200_s_and_the_others_keep_the_900_s_cap():
 
     assert sail.LakesailIceberg.query_timeout_s == 7200
     assert runner.QUERY_TIMEOUT_S == 900
+
+
+def _fake_pyspark(monkeypatch, tmp_path):
+    pkg = tmp_path / "pyspark"
+    (pkg / "jars").mkdir(parents=True)
+    (pkg / "jars" / "ivy-2.5.3.jar").write_bytes(b"")
+    monkeypatch.setitem(sys.modules, "pyspark", SimpleNamespace(__file__=str(pkg / "__init__.py")))
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+
+
+def test_gluten_fetch_packages_retries_transient_ivy_failure(monkeypatch, tmp_path):
+    _fake_pyspark(monkeypatch, tmp_path)
+    calls = []
+    sleeps = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        if len(calls) == 1:
+            return subprocess.CompletedProcess(
+                cmd, 1, stdout="Server access error 503\n", stderr=""
+            )
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(gluten.subprocess, "run", fake_run)
+    monkeypatch.setattr(gluten.time, "sleep", sleeps.append)
+
+    out = gluten.fetch_packages()
+    assert out == tmp_path / "gluten-classpath"
+    assert len(calls) == len(gluten.PACKAGES.split(",")) + 1
+    assert sleeps == [gluten.IVY_BACKOFF_S]
+
+
+def test_gluten_fetch_packages_surfaces_ivy_output_after_retries(monkeypatch, tmp_path):
+    _fake_pyspark(monkeypatch, tmp_path)
+    sleeps = []
+    printed = []
+
+    def fake_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(
+            cmd,
+            1,
+            stdout=":: problems summary ::\nServer access error at https://repo1.maven.org\n",
+            stderr="",
+        )
+
+    monkeypatch.setattr(gluten.subprocess, "run", fake_run)
+    monkeypatch.setattr(gluten.time, "sleep", sleeps.append)
+    monkeypatch.setattr(gluten.scrub, "safe_print", printed.append)
+
+    with pytest.raises(RuntimeError, match="Server access error at https://repo1.maven.org"):
+        gluten.fetch_packages()
+    assert len(sleeps) == gluten.IVY_ATTEMPTS - 1
+    assert any(":: problems summary ::" in msg for msg in printed)

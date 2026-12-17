@@ -19,7 +19,7 @@
 {#-- Iceberg delta: filter the hidden '__' column out of DESCRIBE. Everything else is
      dbt-duckdb 1.11.0's body unchanged. --#}
 {% macro duckdb__get_columns_in_relation(relation) -%}
-  {% call statement('get_columns_in_relation', fetch_result=True) %}
+  {% call statement('get_columns_in_relation', fetch_result=True, auto_begin=False) %}
       select
           column_name,
           column_type as data_type,

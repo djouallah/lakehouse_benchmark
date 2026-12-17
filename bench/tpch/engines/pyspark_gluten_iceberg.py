@@ -52,6 +52,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import urllib.request
 from pathlib import Path
 
@@ -170,6 +171,51 @@ def onelake_sas(workspace_id: str, lakehouse_id: str, write: bool = False) -> tu
     return sas, expiry.timestamp()
 
 
+IVY_ATTEMPTS = 3
+IVY_BACKOFF_S = 5
+
+
+def _resolve_package(ivy: Path, coordinate: str, target: Path) -> None:
+    """Resolve one Maven coordinate with Ivy, retrying transient Central/network failures."""
+    group, artifact, version = coordinate.split(":")
+    cmd = [
+        "java",
+        "-jar",
+        str(ivy),
+        "-dependency",
+        group,
+        artifact,
+        version,
+        "-confs",
+        "default",
+        "-retrieve",
+        f"{target}/[artifact]-[revision](-[classifier]).[ext]",
+    ]
+    for attempt in range(1, IVY_ATTEMPTS + 1):
+        result = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+        if result.returncode == 0:
+            return
+        combined = "\n".join(part for part in (result.stdout, result.stderr) if part)
+        tail = [line for line in combined.splitlines() if line.strip()][-20:]
+        if attempt < IVY_ATTEMPTS:
+            wait = IVY_BACKOFF_S * attempt
+            scrub.safe_print(
+                f"  ivy failed for {coordinate} (attempt {attempt}/{IVY_ATTEMPTS}, "
+                f"exit {result.returncode}), retrying in {wait}s"
+            )
+            if tail:
+                scrub.safe_print(f"    {tail[-1]}")
+            time.sleep(wait)
+        else:
+            if tail:
+                scrub.safe_print("\n".join(tail))
+            detail = f": {tail[-1]}" if tail else ""
+            raise RuntimeError(
+                f"ivy failed for {coordinate} after {IVY_ATTEMPTS} attempts "
+                f"(exit {result.returncode}){detail}"
+            )
+
+
 def fetch_packages() -> Path:
     """pyspark_iceberg's PACKAGES, resolved onto disk BEFORE the JVM starts.
 
@@ -187,24 +233,7 @@ def fetch_packages() -> Path:
     target.mkdir(parents=True, exist_ok=True)
     ivy = next((Path(pyspark.__file__).parent / "jars").glob("ivy-*.jar"))
     for coordinate in PACKAGES.split(","):
-        group, artifact, version = coordinate.split(":")
-        subprocess.run(
-            [
-                "java",
-                "-jar",
-                str(ivy),
-                "-dependency",
-                group,
-                artifact,
-                version,
-                "-confs",
-                "default",
-                "-retrieve",
-                f"{target}/[artifact]-[revision](-[classifier]).[ext]",
-            ],
-            check=True,
-            stdout=subprocess.DEVNULL,
-        )
+        _resolve_package(ivy, coordinate, target)
     jars = sorted(target.glob("*.jar"))
     scrub.safe_print(f"  {len(jars)} Iceberg/ABFS jars on the app classpath beside Gluten")
     return target

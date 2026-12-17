@@ -9,14 +9,13 @@
 
      A view gives dbt the same relation to introspect -- DESCRIBE binds a view, it does not run
      it -- and the MERGE then streams the query once, the way dbt-spark's temp view does. Nothing
-     model-specific: every temporary SQL relation on DuckDB, everything else through dbt-duckdb's
-     own dispatch, other adapters untouched. --#}
-{% macro create_table_as(temporary, relation, compiled_code, language='sql', partitioned_by=none, sorted_by=none) -%}
+     model-specific: every temporary SQL relation on DuckDB, everything else forwarded verbatim
+     (including adapter-specific kwargs such as dbt-duckdb 1.12's `table_options`) through
+     `adapter.dispatch`. --#}
+{% macro create_table_as(temporary, relation, compiled_code, language='sql') -%}
   {%- if target.type == 'duckdb' and temporary and language == 'sql' -%}
     {{ return("create temporary view " ~ relation.include(database=false, schema=false) ~ " as (\n" ~ compiled_code ~ "\n)") }}
-  {%- elif target.type == 'duckdb' -%}
-    {{ return(adapter.dispatch('create_table_as', 'dbt')(temporary, relation, compiled_code, language, partitioned_by=partitioned_by, sorted_by=sorted_by)) }}
   {%- else -%}
-    {{ return(adapter.dispatch('create_table_as', 'dbt')(temporary, relation, compiled_code, language)) }}
+    {{ return(adapter.dispatch('create_table_as', 'dbt')(temporary, relation, compiled_code, language, *varargs, **kwargs)) }}
   {%- endif -%}
 {%- endmacro %}
