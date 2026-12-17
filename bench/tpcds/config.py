@@ -20,13 +20,12 @@ from dataclasses import dataclass
 from bench.config import SQL_DIR, Config
 from bench.tpch.config import MAX_PARTS, TARGET_PART_MB
 
-# THE ENGINES THAT FINISH. Two of TPC-H's are left out, on measurement, not taste -- run
-# 35732997698 (SF=10) and 35732283791 (SF=1) are the evidence:
+# THE ENGINES THAT RUN IN DEFAULT TPC-DS JOBS. `chdb_iceberg` is left out:
 #
 #   chdb_iceberg      chdb-core 26.9.0 ABORTED IN GLIBC on its first query (`pthread_mutex_lock.c:94
-#                     assertion failed`, exit 134). The chdb-core main build no longer crashes and
-#                     ran 99/99 at SF=10 on 2026-12-07 (run 47732045016; LEARNING.md#chdb). A run is
-#                     all or nothing. TPC-H is unaffected -- chDB still runs there.
+#                     assertion failed`, exit 134; runs 35732997698 and 35732283791). chDB 4.5.1 /
+#                     chdb-core 26.11.1 no longer crashes and passed 99/99 at SF=10 and SF=30 on
+#                     2026-12-07 (run 47732045016; LEARNING.md#chdb), failing Q67 at SF=100.
 #
 # Spark-OSS is slow -- bench/tpch/engines/pyspark_iceberg.py's `refresh` exists because of it --
 # but it answers all 99, so it stays.
@@ -45,9 +44,9 @@ ENGINES = (
     # 256 s cold (run 37943815509); 2.1.0 is the first release with both fixes.
     "polars_iceberg",
     # Databend: added 2026-10-17 after a build of main passed candidate_engine.yml (22/22 TPC-H,
-    # OneLake reads and writes; run 39015860524). The image is that build until a nightly carries
-    # the decimal fix (bench/databend.py). It stops at Q5: a UNION ALL over two tables applies one
-    # table's schema to the other's file (databendlabs/databend#20732).
+    # OneLake reads and writes; run 39015860524). Now runs Databend's nightly (bench/databend.py):
+    # the Q5 UNION ALL bug (databendlabs/databend#20732) was fixed in v1.2.970-nightly and it
+    # passes 99/99 at SF=10 and SF=30; SF=100 still hits #21264 when the 1-hour SAS expires.
     "databend_iceberg",
     # Daft: known to fail on decimal precision / CASE coercion (Eventual-Inc/Daft#7601, #7602),
     # included to record its status on TPC-DS.
