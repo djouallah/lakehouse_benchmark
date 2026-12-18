@@ -28,8 +28,10 @@ def test_geography_preflight_is_opt_in_and_skips_generic_create(monkeypatch):
     ]
 
 
-def test_geography_preflight_purges_only_after_successful_create():
+def test_geography_preflight_purges_only_after_successful_create(monkeypatch):
+    monkeypatch.setattr("bench.auth.onelake_token", lambda: "test")
     probe = Mock(ns="test")
+    probe.pyiceberg().url.return_value = "https://example.invalid/table"
     probe.name.return_value = "geo"
     probe.sql.side_effect = [harness.Refused("exists"), [], harness.Refused("insert")]
     with pytest.raises(harness.Refused, match="exists"):
@@ -37,6 +39,27 @@ def test_geography_preflight_purges_only_after_successful_create():
     probe.pyiceberg().purge_table.assert_not_called()
     with pytest.raises(harness.Refused, match="insert"):
         harness.geography_gate(probe, "create {t}", "insert {t}")
+    probe.pyiceberg().purge_table.assert_called_once_with(("test", "geo"))
+
+
+def test_geography_preflight_does_not_insert_after_ignored_upgrade(monkeypatch):
+    from io import BytesIO
+
+    monkeypatch.setattr("bench.auth.onelake_token", lambda: "test")
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda request, timeout: BytesIO(b'{"metadata":{"format-version":2}}'),
+    )
+    probe = Mock(ns="test")
+    probe.name.return_value = "geo"
+    probe.t.return_value = "test.geo"
+    probe.pyiceberg().url.return_value = "https://example.invalid/table"
+    with pytest.raises(harness.Broken, match="still reports format 2"):
+        harness.geography_gate(probe, "create {t}", "insert {t}", upgrade="upgrade {t}")
+    assert [call.args[0] for call in probe.sql.call_args_list] == [
+        "create test.geo",
+        "upgrade test.geo",
+    ]
     probe.pyiceberg().purge_table.assert_called_once_with(("test", "geo"))
 
 

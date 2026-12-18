@@ -117,7 +117,7 @@ def geography_probes(probes):
     return probes
 
 
-def geography_gate(probe, create: str, insert: str) -> str:
+def geography_gate(probe, create: str, insert: str, *, upgrade: str | None = None) -> str:
     """Opt-in Iceberg v3 preflight. A failed write isn't a reader verdict."""
     import urllib.request
 
@@ -128,14 +128,22 @@ def geography_gate(probe, create: str, insert: str) -> str:
     catalog = probe.pyiceberg()
     probe.sql(create.format(t=table))
     try:
-        probe.sql(insert.format(t=table))
         # Read the catalog response directly: older PyIceberg clients cannot parse geography.
         url = catalog.url(f"namespaces/{probe.ns}/tables/{name}")
         request = urllib.request.Request(
             url, headers={"Authorization": f"Bearer {auth.onelake_token()}"}
         )
-        with urllib.request.urlopen(request, timeout=30) as response:
-            meta = json.load(response)["metadata"]
+
+        def reload_metadata():
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.load(response)["metadata"]
+
+        if upgrade and reload_metadata()["format-version"] == 2:
+            probe.sql(upgrade.format(t=table))
+            if reload_metadata()["format-version"] != 3:
+                raise Broken("catalog still reports format 2 after explicit v3 upgrade")
+        probe.sql(insert.format(t=table))
+        meta = reload_metadata()
         schema = next(s for s in meta["schemas"] if s["schema-id"] == meta["current-schema-id"])
         kind = next(f["type"] for f in schema["fields"] if f["name"] == "g")
         snapshot = meta.get("current-snapshot-id")

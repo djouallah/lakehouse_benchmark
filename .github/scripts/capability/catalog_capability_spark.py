@@ -733,6 +733,7 @@ class SparkCapability:
             "INSERT INTO {t} VALUES "
             "(1, st_geogfromwkb(X'010100000000000000004052c00000000000004440')), "
             "(2, st_geogfromwkb(X'01010000000000000000e0624000000000008040c0')), (3, NULL)",
+            upgrade="ALTER TABLE {t} SET TBLPROPERTIES ('format-version'='3')",
         )
 
     def read_mor_deletes(self) -> str:
