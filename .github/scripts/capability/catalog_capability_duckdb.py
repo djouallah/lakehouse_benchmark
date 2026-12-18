@@ -72,6 +72,8 @@ from harness import (
     branch_check,
     evolution_check,
     expired_files_probe,
+    geography_gate,
+    geography_probes,
     iceberg_schema,
     make_branch,
     merge_duplicates,
@@ -816,6 +818,14 @@ class DuckDBCapability:
             gone,
         )
 
+    def read_geography(self) -> str:
+        self.sql("SELECT typeof(NULL::GEOGRAPHY)")
+        return geography_gate(
+            self,
+            "CREATE TABLE {t} (id BIGINT, g GEOGRAPHY) WITH ('format-version'='3')",
+            "INSERT INTO {t} VALUES (1, 'POINT (-73 40)'), (2, 'POINT (151 -33)'), (3, NULL)",
+        )
+
     def read_mor_deletes(self) -> str:
         table = mor_fixture(self.pyiceberg(), self.ns)
         return mor_read_check(self.sql(f"SELECT id, v FROM {self.t(table)}"), "SELECT id, v")
@@ -1115,7 +1125,8 @@ def write_step_summary(probe: DuckDBCapability) -> None:
 
 
 def main() -> int:
-    if not any_wanted(PROBES):
+    probes = geography_probes(PROBES)
+    if not any_wanted(probes):
         print(f"this run asks none of {', '.join(sorted(asked()))} of this client")
         return 0
     cfg = Config.from_env()
@@ -1123,7 +1134,7 @@ def main() -> int:
     print(f"workspace {cfg.workspace_id}  lakehouse {cfg.lakehouse_id}  namespace {NAMESPACE}")
 
     try:
-        for group, question, method in PROBES:
+        for group, question, method in probes:
             if not wanted(method):
                 continue
             ok = probe.report.run(group, question, getattr(probe, method))

@@ -2,6 +2,7 @@
 
 import importlib.util
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -14,6 +15,29 @@ _spec.loader.exec_module(harness)
 
 def _fails():
     raise FileNotFoundError("data file is gone")
+
+
+def test_geography_preflight_is_opt_in_and_skips_generic_create(monkeypatch):
+    probes = [("session", "", "session"), ("create", "", "create_table")]
+    monkeypatch.delenv("CAPABILITY_PROBES", raising=False)
+    assert harness.geography_probes(probes) == probes
+    monkeypatch.setenv("CAPABILITY_PROBES", "read_geography")
+    assert [k for _, _, k in harness.geography_probes(probes) if harness.wanted(k)] == [
+        "session",
+        "read_geography",
+    ]
+
+
+def test_geography_preflight_purges_only_after_successful_create():
+    probe = Mock(ns="test")
+    probe.name.return_value = "geo"
+    probe.sql.side_effect = [harness.Refused("exists"), [], harness.Refused("insert")]
+    with pytest.raises(harness.Refused, match="exists"):
+        harness.geography_gate(probe, "create {t}", "insert {t}")
+    probe.pyiceberg().purge_table.assert_not_called()
+    with pytest.raises(harness.Refused, match="insert"):
+        harness.geography_gate(probe, "create {t}", "insert {t}")
+    probe.pyiceberg().purge_table.assert_called_once_with(("test", "geo"))
 
 
 def test_right_answer_and_a_failing_full_scan_is_a_yes():

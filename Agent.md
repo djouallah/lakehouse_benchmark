@@ -38,6 +38,9 @@ each engine against it from GitHub-hosted runners, with no secret that can leak.
    - `Files/csv` plus `T10`/`T100`/`T1000` for the ETL
    - `_bench_probe` for the auth smoke test
    - `_bench_capability` for the Iceberg support probes
+     (`capability.yml`, `clients=spark` or `duckdb`, `probes=read_geography`, `publish=false`
+     runs only the opt-in Iceberg v3 geography preflight. It creates and purges a dedicated
+     table, checking the catalog metadata and native values. This is not a reader score.)
    - `_bench_delta_fixtures` for shared Delta reads. Run the Spark client of
      `delta_capability.yml` with `probes=read_geography` first to seed `spark_geography_v1`.
      Spark enables `spark.databricks.delta.geo.preview.enabled` for this probe only. The log

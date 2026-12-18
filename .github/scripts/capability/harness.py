@@ -93,7 +93,7 @@ def asked() -> set[str]:
     return {k.strip() for k in os.environ.get("CAPABILITY_PROBES", "").split(",") if k.strip()}
 
 
-# Asked on every run: the session, and CREATE TABLE, which tells the probes that need a table
+# Normally asked: the session, and CREATE TABLE, which tells the probes that need a table
 # whether the engine can make one.
 ALWAYS = ("session", "create_table")
 
@@ -109,6 +109,57 @@ def wanted(method: str) -> bool:
 def any_wanted(probes) -> bool:
     """Does this run ask this client anything beyond the ALWAYS probes?"""
     return any(wanted(method) for _, _, method in probes if method not in ALWAYS)
+
+
+def geography_probes(probes):
+    if asked() == {"read_geography"}:
+        return [*probes, ("setup", "OneLake v3 geography preflight", "read_geography")]
+    return probes
+
+
+def geography_gate(probe, create: str, insert: str) -> str:
+    """Opt-in Iceberg v3 preflight. A failed write isn't a reader verdict."""
+    import urllib.request
+
+    from bench import auth
+
+    name = probe.name("geography")
+    table = probe.t(name)
+    catalog = probe.pyiceberg()
+    probe.sql(create.format(t=table))
+    try:
+        probe.sql(insert.format(t=table))
+        # Read the catalog response directly: older PyIceberg clients cannot parse geography.
+        url = catalog.url(f"namespaces/{probe.ns}/tables/{name}")
+        request = urllib.request.Request(
+            url, headers={"Authorization": f"Bearer {auth.onelake_token()}"}
+        )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            meta = json.load(response)["metadata"]
+        schema = next(s for s in meta["schemas"] if s["schema-id"] == meta["current-schema-id"])
+        kind = next(f["type"] for f in schema["fields"] if f["name"] == "g")
+        snapshot = meta.get("current-snapshot-id")
+        if meta["format-version"] != 3 or not kind.startswith("geography"):
+            raise Broken(f"catalog returned format {meta['format-version']}, type {kind}")
+        if not snapshot or not any(s["snapshot-id"] == snapshot for s in meta["snapshots"]):
+            raise Broken("no committed geography snapshot")
+        types = probe.sql(f"SELECT typeof(g) FROM {table} LIMIT 1")
+        if not types or types[0][0].lower() not in (
+            "geography",
+            "geography(4326)",
+            "geography('ogc:crs84')",
+        ):
+            raise NoOp(f"expected native geography, got {types}")
+        found = probe.sql(f"SELECT id, hex(st_asbinary(g)) FROM {table} ORDER BY id")
+        if found != [
+            (1, "010100000000000000004052C00000000000004440"),
+            (2, "01010000000000000000E0624000000000008040C0"),
+            (3, None),
+        ]:
+            raise NoOp(f"unexpected geography values: {found}")
+        return f"OneLake v3 {kind}, snapshot {snapshot}; reads both points and null"
+    finally:
+        catalog.purge_table((probe.ns, name))
 
 
 def _merged(path: str, payload: dict) -> dict:
