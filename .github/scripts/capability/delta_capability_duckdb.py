@@ -57,6 +57,9 @@ class DuckdbDelta(DeltaProbe):
     def ref(self, name: str) -> str:
         return name
 
+    def geography_values_sql(self, t):
+        return self.read_sql(t, "id, hex(st_asbinary(g))")
+
     def fixture_cols(self, key, cols):
         # The CLI prints a VARIANT in DuckDB's own notation; as JSON it reads back as JSON.
         return "id, CAST(x AS JSON) AS x" if key == "var" else cols

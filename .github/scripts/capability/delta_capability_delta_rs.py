@@ -179,6 +179,16 @@ class DeltaRs(DeltaProbe):
 
         return Op(f"write_deltalake({_short(t)}, its own rows with id + 10, mode='append')", run_)
 
+    def geography_type_sql(self, t):
+        def run_():
+            field = _scan(self.dt(t), ["g"]).schema.field("g")
+            return [(str(field.type),)]
+
+        return Op(f"DeltaTable({_short(t)}).scan(['g']).schema", run_)
+
+    def geography_values_sql(self, t):
+        return self.read_sql(t, "id, g")
+
     def read_sql(self, t, cols="id, v", where=None, order=True):
         names = [c.strip() for c in cols.split(",")]
 

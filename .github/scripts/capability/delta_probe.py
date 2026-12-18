@@ -21,6 +21,7 @@ import contextlib
 import datetime as dt
 import json
 import os
+import struct
 import sys
 import threading
 import time
@@ -58,6 +59,26 @@ NEW_ROWS = [(7, 70), (8, 80)]
 # Delta has no UUID type, so the scalar row asks the five it has.
 SCALAR_TYPES = ("decimal", "date", "timestamp", "timestamptz", "binary")
 CHECKPOINT_COMMITS = 11
+GEO_PREVIEW = "spark.databricks.delta.geo.preview.enabled"
+GEO_ROWS = [(1, (-73, 40)), (2, (151, -33)), (3, None)]
+
+
+def _point(wkb):
+    if wkb is None:
+        return None
+    if isinstance(wkb, str):
+        try:
+            wkb = bytes.fromhex(wkb)
+        except ValueError as exc:
+            raise NoOp("invalid hex WKB") from exc
+    if not isinstance(wkb, (bytes, bytearray)) or len(wkb) != 21 or wkb[0] not in (0, 1):
+        raise NoOp("expected a 2D WKB point")
+    kind, x, y = struct.unpack_from("<Idd" if wkb[0] else ">Idd", wkb, 1)
+    if kind != 1:
+        raise NoOp(f"expected a point, got WKB type {kind}")
+    return x, y
+
+
 # A table partitioned by day: two rows a day over five days, one data file per day.
 DAYS = [f"2026-01-0{i}" for i in range(1, 6)]
 DATED = [(i * 10 + j, (i * 10 + j) * 10, day) for i, day in enumerate(DAYS, 1) for j in (1, 2)]
@@ -1056,6 +1077,19 @@ class DeltaProbe:
                 "(2, TIMESTAMP_NTZ'2026-06-30 23:59:59'), (3, NULL)",
             ],
         ),
+        "geo": (
+            "spark_geography_v1",
+            "geospatial",
+            "id, g",
+            GEO_ROWS,
+            "(id BIGINT, g GEOGRAPHY(4326))",
+            "",
+            [
+                "INSERT INTO {t} VALUES "
+                "(1, st_geogfromwkb(X'010100000000000000004052c00000000000004440')), "
+                "(2, st_geogfromwkb(X'01010000000000000000e0624000000000008040c0')), (3, NULL)",
+            ],
+        ),
         "var": (
             "spark_variant_v1",
             "variantType",
@@ -1162,7 +1196,22 @@ class DeltaProbe:
         if not self.oracle.has_log(where):
             if self.CLIENT != "spark":
                 raise Skip("Spark has not written the fixture table yet")
-            self._spark_fixture(key)
+            try:
+                self._spark_fixture(key)
+            except Refused as exc:
+                if key == "geo":
+                    raise Broken(f"Spark could not prepare the GEOGRAPHY fixture: {exc}") from exc
+                raise
+        if key == "geo":
+            kind, raw = self.oracle.geography_at(where)
+            if kind != "geography(OGC:CRS84, SPHERICAL)":
+                raise Broken(f"unexpected fixture geography type: {kind}")
+            try:
+                actual = [(i, _point(g)) for i, g in raw]
+            except NoOp as exc:
+                raise Broken(f"invalid geography fixture: {exc}") from exc
+            if actual != rows:
+                raise Broken(f"geography fixture is incomplete or incorrect: {actual}")
         features = set(self.oracle.features_at(where))
         if feature is not None and not any(f.startswith(feature) for f in features):
             raise Broken(f"the fixture has features {sorted(features)}")
@@ -1171,8 +1220,16 @@ class DeltaProbe:
             self.run_all(self.register_sql(name, self.oracle.fixture_uri(folder)))
         except Refused as exc:
             raise Refused(f"the table could not be opened: {exc}") from None
-        read = self.read_sql(self.ref(name), self.fixture_cols(key, cols))
-        found = [tuple(_plain(c) for c in r) for r in self.sql(read)]
+        if key == "geo":
+            t = self.ref(name)
+            types = self.sql(self.geography_type_sql(t))
+            native = ("geography", "geography(4326)", "geography('ogc:crs84')")
+            if len(types) != 1 or str(types[0][0]).lower() not in native:
+                raise NoOp(f"expected native GEOGRAPHY (4326), got {types}")
+            found = [(i, _point(g)) for i, g in self.sql(self.geography_values_sql(t))]
+        else:
+            read = self.read_sql(self.ref(name), self.fixture_cols(key, cols))
+            found = [tuple(_plain(c) for c in r) for r in self.sql(read)]
         if not _same(found, rows):
             raise NoOp(f"reads {found[:4]}... ({len(found)} rows), expected {rows[:4]}...")
         return f"reads all {len(found)} rows right; table features {sorted(features)}"
@@ -1193,6 +1250,22 @@ class DeltaProbe:
     def read_variant(self) -> str:
         """A table Spark wrote with a VARIANT column, read back as its JSON."""
         return self._read_spark_fixture("var")
+
+    def geography_type_sql(self, t):
+        return f"SELECT typeof(g) FROM {t} LIMIT 1"
+
+    def geography_values_sql(self, t):
+        return self.read_sql(t, "id, st_asbinary(g)")
+
+    def read_geography(self) -> str:
+        if self.CLIENT != "spark":
+            return self._read_spark_fixture("geo")
+        previous = self.sql(f"SET {GEO_PREVIEW}")[0][1]
+        self.sql(f"SET {GEO_PREVIEW}=true")
+        try:
+            return self._read_spark_fixture("geo")
+        finally:
+            self.sql(f"SET {GEO_PREVIEW}={previous}")
 
     def select_spark_table(self) -> str:
         """A plain table Spark wrote (no table feature, two commits), read back."""
@@ -1706,6 +1779,7 @@ PROBES = [
     ),
     ("read", "a Spark table with a TIMESTAMP_NTZ column", "read_timestamp_ntz"),
     ("read", "a Spark table with a VARIANT column", "read_variant"),
+    ("read", "a Spark table with a native GEOGRAPHY column", "read_geography"),
     (
         "write",
         "INSERT/UPDATE/DELETE/MERGE into a Spark table with deletion vectors",

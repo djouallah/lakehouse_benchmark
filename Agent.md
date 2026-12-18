@@ -38,6 +38,12 @@ each engine against it from GitHub-hosted runners, with no secret that can leak.
    - `Files/csv` plus `T10`/`T100`/`T1000` for the ETL
    - `_bench_probe` for the auth smoke test
    - `_bench_capability` for the Iceberg support probes
+   - `_bench_delta_fixtures` for shared Delta reads. Run the Spark client of
+     `delta_capability.yml` with `probes=read_geography` first to seed `spark_geography_v1`.
+     Spark enables `spark.databricks.delta.geo.preview.enabled` for this probe only. The log
+     must declare `geospatial` and spherical CRS84 geography. A reader must expose native
+     GEOGRAPHY and preserve both longitude/latitude points and the null. WKB is used to
+     compare values only after checking the type; a binary column does not pass.
    - `candidate` for the candidate engine
 6. **Lakehouse with schemas.** Create it with *Lakehouse schemas* enabled. The option cannot be
    turned on later. The CH and T names match the Fabric notebooks this was ported from, so a

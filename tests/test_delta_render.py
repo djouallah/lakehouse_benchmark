@@ -1,8 +1,12 @@
 """.github/scripts/capability/render_delta.py and delta_probe.py: the Delta support grid."""
 
 import importlib
+import struct
 import sys
 from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
 
 _ROOT = Path(__file__).resolve().parents[1]
 _SCRIPTS = _ROOT / ".github" / "scripts" / "capability"
@@ -73,6 +77,80 @@ def test_a_probe_with_no_reading_is_not_probed():
     cells = {r["label"]: r["cells"]["pyspark_iceberg"]["o"] for r in grid["rows"]}
     assert cells["CREATE TABLE at a path"] == "supported"
     assert cells["VACUUM"] == "skipped"
+    assert cells["Read, native GEOGRAPHY column"] == "skipped"
+
+
+def _geography_reader(kind, point=(151, -33), last=None):
+    probe = delta_probe.DeltaProbe(None)
+    probe.CLIENT = "sail"
+    probe.oracle = Mock()
+    probe.oracle.fixture_uri.return_value = "fixture"
+    probe.oracle.features_at.return_value = ["geospatial"]
+    first = struct.pack("<BIdd", 1, 1, -73, 40)
+    second = struct.pack("<BIdd", 1, 1, 151, -33)
+    probe.oracle.geography_at.return_value = (
+        "geography(OGC:CRS84, SPHERICAL)",
+        [(1, first), (2, second), (3, None)],
+    )
+    rows = [(1, first), (2, struct.pack(">BIdd", 0, 1, *point)), (3, last)]
+    probe.execute = Mock(side_effect=[[], [(kind,)], rows])
+    return probe
+
+
+def test_native_geography_compares_coordinates_across_byte_orders():
+    probe = _geography_reader("geography(4326)")
+    assert "reads all 3 rows right" in probe.read_geography()
+
+
+def test_geography_only_does_not_run_the_generic_create_probe(monkeypatch):
+    monkeypatch.setenv("CAPABILITY_PROBES", "read_geography")
+    assert [k for _, _, k in delta_probe.PROBES if delta_probe.wanted(k)] == [
+        "session",
+        "read_geography",
+    ]
+
+
+def test_duckdb_cli_geography_with_explicit_crs_and_hex_values():
+    probe = _geography_reader("GEOGRAPHY('OGC:CRS84')")
+    rows = [(i, g.hex() if g else None) for i, g in probe.oracle.geography_at.return_value[1]]
+    probe.execute.side_effect = [[], [("GEOGRAPHY('OGC:CRS84')",)], rows]
+    assert "reads all 3 rows right" in probe.read_geography()
+
+
+@pytest.mark.parametrize("kind", ["binary", "geometry(4326)", "string", "geography(4269)"])
+def test_geography_rejects_type_loss_before_serializing(kind):
+    probe = _geography_reader(kind)
+    with pytest.raises(delta_probe.NoOp, match="native GEOGRAPHY"):
+        probe.read_geography()
+    assert probe.execute.call_count == 2
+
+
+def test_geography_checks_both_coordinates_and_null():
+    for probe in (
+        _geography_reader("geography", point=(151, 33)),
+        _geography_reader("geography", last=struct.pack("<BIdd", 1, 1, 0, 0)),
+    ):
+        with pytest.raises(delta_probe.NoOp, match="expected"):
+            probe.read_geography()
+
+
+def test_missing_geography_fixture_is_not_a_reader_failure():
+    probe = _geography_reader("geography")
+    probe.oracle.has_log.return_value = False
+    with pytest.raises(delta_probe.Skip):
+        probe.read_geography()
+    probe.execute.assert_not_called()
+
+
+def test_spark_restores_preview_setting_when_geography_setup_is_invalid():
+    probe = _geography_reader("geography")
+    probe.CLIENT = "spark"
+    probe.oracle.geography_at.return_value = ("binary", [])
+    flag = delta_probe.GEO_PREVIEW
+    probe.execute.side_effect = [[(flag, "false")], [], []]
+    with pytest.raises(delta_probe.Broken, match="fixture geography type"):
+        probe.read_geography()
+    probe.execute.assert_called_with(f"SET {flag}=false")
 
 
 def test_sail_is_sent_sparks_sql_byte_for_byte():

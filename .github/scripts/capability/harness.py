@@ -99,8 +99,10 @@ ALWAYS = ("session", "create_table")
 
 
 def wanted(method: str) -> bool:
-    """Is this probe asked this run? ALWAYS ones are, whatever the list."""
+    """Geography reads use a separate fixture, not the generic create_table probe."""
     keys = asked()
+    if keys == {"read_geography"}:
+        return method in ("session", "read_geography")
     return not keys or method in keys or method in ALWAYS
 
 

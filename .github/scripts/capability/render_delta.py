@@ -99,6 +99,7 @@ TABLE = [
     ),
     ("Tables written by Spark", "Read, TIMESTAMP_NTZ column", "read_timestamp_ntz"),
     ("Tables written by Spark", "Read, VARIANT column", "read_variant"),
+    ("Tables written by Spark", "Read, native GEOGRAPHY column", "read_geography"),
     ("Tables written by Spark", "Write, deletion vectors on", "write_spark_deletion_vectors"),
     ("Tables written by Spark", "Write, column mapping on", "write_spark_column_mapping"),
     ("Tables written by Spark", "Write, change data feed on", "write_spark_change_data_feed"),

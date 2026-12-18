@@ -314,6 +314,34 @@ class DeltaOracle:
     def fixture_uri(self, fixture: str) -> str:
         return f"{self.cfg.base_path}/Tables/_bench_delta_fixtures/{fixture}"
 
+    def geography_at(self, relative: str) -> tuple[str | None, list[tuple]]:
+        """Check the immutable CREATE + INSERT fixture without relying on a Delta reader."""
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
+        kind = None
+        rows = []
+        protocol = {}
+        for version in (0, 1):
+            path = f"{relative}/_delta_log/{version:020d}.json"
+            if not self.exists(path):
+                return None, []
+            for line in self._read(path).decode().splitlines():
+                action = json.loads(line)
+                if "protocol" in action:
+                    protocol = action["protocol"]
+                if "metaData" in action:
+                    fields = json.loads(action["metaData"]["schemaString"])["fields"]
+                    kind = next((f["type"] for f in fields if f["name"] == "g"), None)
+                if "add" in action:
+                    data = self._read(f"{relative}/{action['add']['path']}")
+                    table = pq.read_table(pa.BufferReader(data), columns=["id", "g"])
+                    rows.extend((r["id"], r["g"]) for r in table.to_pylist())
+        features = ("readerFeatures", "writerFeatures")
+        if not all("geospatial" in protocol.get(k, []) for k in features):
+            return None, []
+        return kind, sorted(rows, key=lambda row: row[0])
+
     def features_at(self, relative: str) -> list[str]:
         """Table features of the table at `relative`, from every protocol action in its log."""
         found: set[str] = set()

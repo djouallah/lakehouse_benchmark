@@ -118,6 +118,12 @@ class PolarsDelta(DeltaRs):
 
         return Op(f"write_delta({_short(t)}, its own rows with id + 10, mode='append')", run_)
 
+    def geography_type_sql(self, t):
+        return Op(
+            f"polars_deltalake.scan_delta({_short(t)}).collect_schema()",
+            lambda: [(str(self._scan(t).collect_schema()["g"]),)],
+        )
+
     def read_sql(self, t, cols="id, v", where=None, order=True):
         import polars as pl
 
