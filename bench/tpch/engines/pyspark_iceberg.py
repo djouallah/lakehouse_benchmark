@@ -87,6 +87,10 @@ PACKAGES = (
     "org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.12.0,org.apache.hadoop:hadoop-azure:3.4.2"
 )
 
+# Google's mirror of Maven Central. Central at times refuses a GitHub runner's address and Ivy
+# reports that only as "not found", three attempts in a row (workload run 50963414557).
+MAVEN_MIRROR = "https://maven-central.storage-download.googleapis.com/maven2/"
+
 ASSERTION_REFRESH_S = 240
 
 
@@ -243,6 +247,7 @@ class PysparkIceberg:
             SparkSession.builder.master("local[4]")
             .appName("bench-tpch-onelake")
             .config("spark.jars.packages", PACKAGES)
+            .config("spark.jars.repositories", MAVEN_MIRROR)
             .config(
                 "spark.sql.extensions",
                 "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions",

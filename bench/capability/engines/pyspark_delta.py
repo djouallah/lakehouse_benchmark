@@ -20,6 +20,7 @@ from pathlib import Path
 
 from bench import auth, scrub
 from bench.config import ONELAKE_DFS, Config
+from bench.tpch.engines.pyspark_iceberg import MAVEN_MIRROR
 
 DELTA = "io.delta:delta-spark_4.2_2.13:4.4.1"
 PACKAGES = f"{DELTA},org.apache.hadoop:hadoop-azure:3.5.0"
@@ -73,6 +74,7 @@ class PysparkDelta:
             SparkSession.builder.master("local[4]")
             .appName("bench-delta-capability")
             .config("spark.jars.packages", PACKAGES)
+            .config("spark.jars.repositories", MAVEN_MIRROR)
             .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
             .config(
                 "spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog"

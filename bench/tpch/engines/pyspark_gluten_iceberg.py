@@ -57,7 +57,7 @@ import urllib.request
 from pathlib import Path
 
 from bench import auth, scrub
-from bench.tpch.engines.pyspark_iceberg import PACKAGES, PysparkIceberg
+from bench.tpch.engines.pyspark_iceberg import MAVEN_MIRROR, PACKAGES, PysparkIceberg
 
 # The JDK 17 directory, because every Spark job sets up Temurin 17. amd64: the hosted runners.
 # THE NEWEST SNAPSHOT IN IT, not a version in the name: when Gluten moves to the next version the
@@ -173,15 +173,31 @@ def onelake_sas(workspace_id: str, lakehouse_id: str, write: bool = False) -> tu
 
 IVY_ATTEMPTS = 3
 IVY_BACKOFF_S = 5
+# The mirror first, Central behind it: a second attempt at a repository that refuses this runner
+# only gets refused again.
+IVY_SETTINGS = f"""<ivysettings>
+  <settings defaultResolver="maven"/>
+  <resolvers>
+    <chain name="maven" returnFirst="true">
+      <ibiblio name="mirror" m2compatible="true" root="{MAVEN_MIRROR}"/>
+      <ibiblio name="central" m2compatible="true" root="https://repo1.maven.org/maven2/"/>
+    </chain>
+  </resolvers>
+</ivysettings>
+"""
 
 
 def _resolve_package(ivy: Path, coordinate: str, target: Path) -> None:
     """Resolve one Maven coordinate with Ivy, retrying transient Central/network failures."""
     group, artifact, version = coordinate.split(":")
+    settings = target / "ivysettings.xml"
+    settings.write_text(IVY_SETTINGS, encoding="utf-8")
     cmd = [
         "java",
         "-jar",
         str(ivy),
+        "-settings",
+        str(settings),
         "-dependency",
         group,
         artifact,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -195,6 +196,8 @@ def test_gluten_fetch_packages_retries_transient_ivy_failure(monkeypatch, tmp_pa
     assert out == tmp_path / "gluten-classpath"
     assert len(calls) == len(gluten.PACKAGES.split(",")) + 1
     assert sleeps == [gluten.IVY_BACKOFF_S]
+    settings = Path(calls[0][calls[0].index("-settings") + 1]).read_text(encoding="utf-8")
+    assert settings.index(gluten.MAVEN_MIRROR) < settings.index("https://repo1.maven.org/maven2/")
 
 
 def test_gluten_fetch_packages_surfaces_ivy_output_after_retries(monkeypatch, tmp_path):
