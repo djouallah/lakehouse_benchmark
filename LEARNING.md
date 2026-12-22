@@ -380,6 +380,15 @@ Largest scale each engine completes, cold, every statement answered:
 - **Its filesystem cache doesn't check free space.** A `max_size` bigger than the disk is an
   ENOSPC mid-query, not an eviction. The Fabric notebook this came from asked for 150 GiB, 10×
   the runner's disk. The cache is now 1.5× the dataset, clamped to 2–8 GiB (`chdb_cache_gib`).
+- **TPC-DS SF=100 stops at Q67, and no setting fixes it.** `RollupTransform` keeps every row of the
+  `ROLLUP` in memory and can't spill. On 4.5.1 the query died before it, in the adaptive GROUP BY's
+  merge; with `enable_adaptive_aggregator = 0` on 4.6.0 it gets to the ROLLUP and dies there, at the
+  same 11.18 GiB cap (runs 47738300205, 50939612832). Retry when ClickHouse's ROLLUP can spill.
+- **It reads Delta tables on OneLake**, with `deltaLakeAzure()` on the **blob** address: a SAS in the
+  URL (`https://onelake.blob.fabric.microsoft.com/?<sas>`) or workload identity
+  (`extra_credentials(client_id, tenant_id)` plus `AZURE_FEDERATED_TOKEN_FILE`). The dfs address is
+  refused (`IncorrectEndpointError`), a SAS in a connection string fails (`Account must be
+  specified`), and there is no bearer-token option (chDB 4.6.0, run 50945879497).
 
 ## Polars
 
