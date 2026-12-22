@@ -187,8 +187,7 @@ class ChdbCapability:
         return f"ch_{self.run}_{what}"
 
     def t(self, table: str) -> str:
-        """The catalog's `ns.table` is one table name inside the attached database."""
-        return f"{DB}.`{self.ns}.{table}`"
+        return f"{DB}.{self.ns}.{table}"
 
     def pyiceberg(self):
         if self._catalog is None:

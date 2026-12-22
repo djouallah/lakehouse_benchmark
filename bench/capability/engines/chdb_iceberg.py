@@ -8,8 +8,8 @@ The session is lakehouse_benchmark's read engine, without its cache and memory t
   * `onelake_bearer_token` does not exist below chdb-core 26.7, which chdb 4.4.0 is the first
     release to require. Anything older fails the attach with "Unknown setting", which reads like a
     OneLake permissions problem rather than a wheel problem.
-  * The catalog's `<namespace>.<table>` is ONE table name inside the attached database, so a table
-    is addressed as onelake.`ns.table`.
+  * The catalog's `<namespace>.<table>` is ONE table name inside the attached database;
+    enable_table_namespaces lets it be written onelake.ns.table.
   * The token is captured once, in CREATE DATABASE, and never refreshed.
 """
 
@@ -33,6 +33,8 @@ SESSION_SETTINGS = (
     "SET allow_experimental_insert_into_iceberg = 1",
     # JSONCompact quotes 64-bit integers by default; the probes compare them as numbers.
     "SET output_format_json_quote_64bit_integers = 0",
+    # A table is onelake.ns.table, without backticks around `ns.table` (experimental, ClickHouse 26.12).
+    "SET enable_table_namespaces = 1",
 )
 
 
