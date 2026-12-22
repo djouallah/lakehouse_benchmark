@@ -6,8 +6,9 @@ in one container, a Rust engine end to end, and Python talks to it over the MySQ
 The image is pulled by the workflow before the engine is timed, so the setup row measures a cold
 start, not a download.
 
-THE IMAGE IS DATABEND'S NIGHTLY, v1.2.978-nightly (2026-12-15), adding Iceberg delete-file fixes
-(databend#21399) and join-spill / hash-join improvements since v1.2.974-nightly (2026-12-07). The
+THE IMAGE IS DATABEND'S NIGHTLY, v1.2.979-nightly (2026-12-20): COPY INTO Iceberg tables
+(databend#21321), FULL OUTER and single joins on the new hash join (#21407, #21428) and scalar
+subqueries folded so filters push down (#21485), since v1.2.978-nightly (2026-12-15). The
 first nightly after databend#21073 was v1.2.965 (closes #20735-#20742: Iceberg CTAS, DECIMAL and
 nested columns, transformed partition values; INSERT OVERWRITE, TRUNCATE and ADD/DROP COLUMN
 refuse instead of doing nothing). Added 2026-10-17 after a build of databendlabs/databend main
@@ -68,7 +69,7 @@ from pathlib import Path
 from bench import auth, scrub
 from bench.config import ICEBERG_ENDPOINT, ONELAKE_DFS, TOKEN_MIN_LIFETIME_SECONDS, Config
 
-IMAGE = os.environ.get("DATABEND_IMAGE", "datafuselabs/databend:v1.2.978-nightly")
+IMAGE = os.environ.get("DATABEND_IMAGE", "datafuselabs/databend:v1.2.979-nightly")
 CONTAINER = "databend"
 CATALOG = "onelake"
 PORT = 3307
