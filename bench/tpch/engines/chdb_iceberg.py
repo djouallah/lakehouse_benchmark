@@ -158,6 +158,10 @@ class ChdbIceberg:
             # join_algorithm='grace_hash,hash' and 5 GB absolute thresholds, from before those
             # defaults existed. Forcing grace hash ran every join through one-bucket grace hash
             # instead of the default parallel_hash, even the joins that fit in memory.
+            # THE ORDINARY GROUP BY, NOT THE ADAPTIVE ONE (on by default since 26.8). TPC-DS SF=100 Q67
+            # ran out of memory in the adaptive merge, AdaptiveBucketMergingSource: "would use 11.18
+            # GiB", the whole query cap (chdb-core 26.11.1, run 47738300205).
+            "SET enable_adaptive_aggregator = 0",
         ):
             self._session.query(statement)
 
