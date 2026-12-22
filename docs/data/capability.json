@@ -31,10 +31,10 @@
    "date": "2026-12-07"
   },
   "chdb_iceberg": {
-   "version": "4.5.1",
-   "run": "47767995803",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47767995803",
-   "date": "2026-12-07"
+   "version": "4.6.0",
+   "run": "50934505755",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/50934505755",
+   "date": "2026-12-22"
   },
   "databend_iceberg": {
    "version": "8.0.90-v1.2.978-0c05b29fa2(rust-1.101.0-nightly-2026-12-15T04:20:04.574622685Z) (datafuselabs/databend:v1.2.978-nightly)",
@@ -348,7 +348,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_44680562433_1_merge` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s ON t.id = s.…"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_merge` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s ON t.id = s.…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -377,7 +377,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_46580141751_1_overwrite` SELECT * FROM values('id Int64, v Int64', (7, 70), (8, 80)). Expected one of:…"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_50934505755_1_overwrite` SELECT * FROM values('id Int64, v Int64', (7, 70), (8, 80)). Expected one of:…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -406,7 +406,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_46567611052_1_povw` SELECT * FROM values('id Int64, v Int64, d Date', (22, 999, '2026-01-03'), (25, 25…"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_50934505755_1_povw` SELECT * FROM values('id Int64, v Int64, d Date', (22, 999, '2026-01-03'), (25, 25…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -435,7 +435,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "no MERGE: one row per key fails too: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46567611052_1_mdupok` t USING (SELECT * FROM values('id Int64, v Int6…"
+     "n": "no MERGE: one row per key fails too: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mdupok` t USING (SELECT * FROM values('id Int64, v Int6…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -497,8 +497,7 @@
      "n": "Runs, but not as a metadata operation. The data files stay, and a delete file is written for them: slower than dropping the files, and every reader then has to apply the deletes."
     },
     "chdb_iceberg": {
-     "o": "no",
-     "n": "ChdbError: Code: 48. DB::Exception: Truncate is not supported for data lake engine. (NOT_IMPLEMENTED)"
+     "o": "supported"
     },
     "databend_iceberg": {
      "o": "no",
@@ -528,7 +527,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (.): .add_files(table => '_bench_capability.ch_44680562433_1_addfiles', source_table => 'parquet.`abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onel…"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (.): .add_files(table => '_bench_capability.ch_50934505755_1_addfiles', source_table => 'parquet.`abfss://[HIDDEN]@onelake.dfs.fabric.mic... Expect…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1142,7 +1141,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 64 (SET): SET TBLPROPERTIES ('probed-at' = '44680562433_1'). Expected one of: ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, …"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 64 (SET): SET TBLPROPERTIES ('probed-at' = '50934505755_1'). Expected one of: token, Dot, ON, a list of ALTER commands, ALTER command, ADD COLUMN, REN…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1228,8 +1227,7 @@
      "n": "SELECT max(id) fails with 4 of 4 data files deleted, so it opens them: IO Error: AzureBlobStorageFileSystem Read to 'abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-…"
     },
     "chdb_iceberg": {
-     "o": "no",
-     "n": "SELECT max(id) fails with 4 of 4 data files deleted, so it opens them: ChdbError: Code: 1001. DB::Exception: Azure::Storage::StorageException: 404 The specified blob does not exist. The specified blob does not exist. Re…"
+     "o": "supported"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1315,7 +1313,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpruneok` t USING (SELECT * F…"
+     "n": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mpruneok` t USING (SELECT * F…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1345,7 +1343,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mprunegapok` t USING (SELECT *…"
+     "n": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mprunegapok` t USING (SELECT *…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1375,7 +1373,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpartok` t USING (SELECT * FR…"
+     "n": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mpartok` t USING (SELECT * FR…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1405,7 +1403,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpartlateok` t USING (SELECT *…"
+     "n": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mpartlateok` t USING (SELECT *…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1434,7 +1432,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46567611052_1_mpartscopeok` t USING (SELECT …"
+     "n": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mpartscopeok` t USING (SELECT …"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1518,7 +1516,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 65 (CREATE): CREATE BRANCH probe_branch. Expected one of: ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE COLUMN, …"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 65 (CREATE): CREATE BRANCH probe_branch. Expected one of: token, Dot, ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIAL…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1548,7 +1546,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 62 (CREATE): CREATE TAG probe_tag. Expected one of: ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE COLUMN, DROP P…"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 62 (CREATE): CREATE TAG probe_tag. Expected one of: token, Dot, ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE CO…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1578,7 +1576,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_46791245802_1_brins.branch_audit` does not exist. (UNKNOWN_TABLE)"
+     "n": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_50934505755_1_brins.branch_audit` does not exist. (UNKNOWN_TABLE)"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1608,7 +1606,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_46791245802_1_brdel.branch_audit` does not exist. (UNKNOWN_TABLE)"
+     "n": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_50934505755_1_brdel.branch_audit` does not exist. (UNKNOWN_TABLE)"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1638,7 +1636,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46791245802_1_brmrg.branch_audit` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s…"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_brmrg.branch_audit` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -1790,7 +1788,7 @@
     },
     "chdb_iceberg": {
      "o": "no",
-     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (.): .remove_orphan_files(table => '_bench_capability.ch_46580141751_1_orphans', older_than => TIMESTAMP '2026-12-01 05:17:40'). Expected one of: t…"
+     "n": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (.): .remove_orphan_files(table => '_bench_capability.ch_50934505755_1_orphans', older_than => TIMESTAMP '2026-12-22 00:50:44'). Expected one of: t…"
     },
     "databend_iceberg": {
      "o": "no",

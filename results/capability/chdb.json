@@ -1,13 +1,13 @@
 {
  "engine": "chdb",
- "version": "4.5.1",
+ "version": "4.6.0",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "chDB attaches the catalog (DataLakeCatalog, catalog_type 'onelake')",
    "outcome": "supported",
-   "detail": "chdb 4.5.1; 688 catalog table(s) listed"
+   "detail": "chdb 4.6.0; 759 catalog table(s) listed"
   },
   {
    "key": "create_table",
@@ -42,7 +42,7 @@
    "group": "create",
    "question": "ORDER BY at create (sort order)",
    "outcome": "supported",
-   "detail": "sort order [\n  1 ASC NULLS FIRST\n]"
+   "detail": "sort order [\n  1 ASC NULLS LAST\n]"
   },
   {
    "key": "partition_bucket",
@@ -126,21 +126,28 @@
    "group": "write",
    "question": "MERGE INTO",
    "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_44680562433_1_merge` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s ON t.id = s.id WHEN MATCHED THEN UPD... Expected end of query. (SYNTAX_ERROR)"
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_merge` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s ON t.id = s.id WHEN MATCHED THEN UPD... Expected end of query. (SYNTAX_ERROR)"
   },
   {
    "key": "truncate",
    "group": "write",
    "question": "TRUNCATE TABLE",
-   "outcome": "no",
-   "detail": "ChdbError: Code: 48. DB::Exception: Truncate is not supported for data lake engine. (NOT_IMPLEMENTED)"
+   "outcome": "supported",
+   "detail": "TRUNCATE: pyiceberg reads []; chDB agrees; metadata-only: delete snapshot, deleted-data-files 1, added-data-files 0, added-delete-files None"
   },
   {
    "key": "insert_overwrite",
    "group": "write",
    "question": "INSERT OVERWRITE TABLE",
    "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_46580141751_1_overwrite` SELECT * FROM values('id Int64, v Int64', (7, 70), (8, 80)). Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_50934505755_1_overwrite` SELECT * FROM values('id Int64, v Int64', (7, 70), (8, 80)). Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, SHUFFLE, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "create_or_replace",
+   "group": "write",
+   "question": "CREATE OR REPLACE TABLE ... AS",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 80. DB::Exception: CREATE OR REPLACE TABLE query is supported only for Atomic databases. (INCORRECT_QUERY)"
   },
   {
    "key": "add_column",
@@ -189,7 +196,7 @@
    "group": "schema",
    "question": "ALTER TABLE SET TBLPROPERTIES",
    "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 64 (SET): SET TBLPROPERTIES ('probed-at' = '44680562433_1'). Expected one of: ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE COLUMN, DROP PARTITION, DROP PART, FORGET PARTITION, DROP DETACHED PARTITION, DROP DETACHED PART, DROP COLUMN, CLEAR COLUMN, ADD INDEX, DROP INDEX, CLEAR INDEX, MATERIALIZE INDEX, ADD STATISTICS, MODIFY STATISTICS, DROP STATISTICS, CLEAR STATISTICS, MATERIALIZE STATISTICS, ADD PROJECTION, DROP PROJECTION, CLEAR PROJECTION, MATERIALIZE PROJECTION, MODIFY PROJECTION, MOVE PART, MOVE PARTITION, ADD CONSTRAINT, MODIFY CONSTRAINT, DROP CONSTRAINT, DETACH PARTITION, DET\u2026"
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 64 (SET): SET TBLPROPERTIES ('probed-at' = '50934505755_1'). Expected one of: token, Dot, ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE COLUMN, DROP PARTITION, DROP PART, FORGET PARTITION, DROP DETACHED PARTITION, DROP DETACHED PART, DROP COLUMN, CLEAR COLUMN, ADD INDEX, DROP INDEX, CLEAR INDEX, MATERIALIZE INDEX, ADD STATISTICS, MODIFY STATISTICS, DROP STATISTICS, CLEAR STATISTICS, MATERIALIZE STATISTICS, ADD PROJECTION, DROP PROJECTION, CLEAR PROJECTION, MATERIALIZE PROJECTION, MODIFY PROJECTION, MOVE PART, MOVE PARTITION, ADD CONSTRAINT, MODIFY CONSTRAINT, DROP CONSTRAINT, DETACH PA\u2026"
   },
   {
    "key": "sort_order_evolution",
@@ -230,29 +237,127 @@
    "key": "max_from_metadata",
    "group": "read",
    "question": "max(id) with every data file deleted (min/max from metadata)",
+   "outcome": "supported",
+   "detail": "SELECT max(id) returns [(33,)] with 4 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "count_from_metadata",
+   "group": "read",
+   "question": "count(*) with every data file deleted (count from metadata)",
+   "outcome": "supported",
+   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "transform_pruning",
+   "group": "read",
+   "question": "WHERE on ts of a day(ts) table, no column statistics",
+   "outcome": "supported",
+   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 returns [(660,)] with 3 of 4 data files deleted, column statistics off; a full scan fails, as it should"
+  },
+  {
+   "key": "read_mor_deletes",
+   "group": "read",
+   "question": "SELECT a table with Spark's position delete files",
+   "outcome": "supported",
+   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
+  },
+  {
+   "key": "merge_pruning",
+   "group": "read",
+   "question": "MERGE, keys in one data file, others deleted",
    "outcome": "no",
-   "detail": "SELECT max(id) fails with 4 of 4 data files deleted, so it opens them: ChdbError: Code: 1001. DB::Exception: Azure::Storage::StorageException: 404 The specified blob does not exist. The specified blob does not exist. RequestId:47793182-901e-005d-61b6-784e61000000 Time:2026-11-20T06:12:43.4104524Z Request ID: 47793182-901e-005d-61b6-784e61000000. (STD_EXCEPTION)"
+   "detail": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mpruneok` t USING (SELECT * FROM values('id Int64, v Int64', (22, 999), (24, 240))) s ON t.id = s.id WHEN MATCHED TH... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_pruning_gap",
+   "group": "read",
+   "question": "MERGE, keys in the first and last files",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mprunegapok` t USING (SELECT * FROM values('id Int64, v Int64', (2, 777), (32, 777))) s ON t.id = s.id WHEN MATCHED ... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_partition",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, one day",
+   "outcome": "no",
+   "detail": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mpartok` t USING (SELECT * FROM (VALUES (CAST(22 AS BIGINT), CAST(999 AS BIGINT), CAST('2026-01-03' AS DATE)), (CAST... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_partition_late",
+   "group": "read",
+   "question": "MERGE into a date-partitioned table, today and an old day",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mpartlateok` t USING (SELECT * FROM (VALUES (CAST(2 AS BIGINT), CAST(777 AS BIGINT), CAST('2026-01-01' AS DATE)), (C... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_partition_scoped",
+   "group": "read",
+   "question": "MERGE, partitioned table, days as literals in ON",
+   "outcome": "no",
+   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mpartscopeok` t USING (SELECT * FROM (VALUES (CAST(2 AS BIGINT), CAST(777 AS BIGINT), CAST('2026-01-01' AS DATE)), (... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "merge_duplicate_keys",
+   "group": "write",
+   "question": "MERGE with two batch rows for one key",
+   "outcome": "no",
+   "detail": "no MERGE: one row per key fails too: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_mdupok` t USING (SELECT * FROM values('id Int64, v Int64', (1, 100), (99, 990))) s ON t.id = s.id WHEN MATCHED THEN ... Expected end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "partition_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE of one day, partitioned table",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_50934505755_1_povw` SELECT * FROM values('id Int64, v Int64, d Date', (22, 999, '2026-01-03'), (25, 250, '2026-01-03')). Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, SHUFFLE, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
   },
   {
    "key": "create_branch",
    "group": "refs",
    "question": "ALTER TABLE ... CREATE BRANCH",
    "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 65 (CREATE): CREATE BRANCH probe_branch. Expected one of: ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE COLUMN, DROP PARTITION, DROP PART, FORGET PARTITION, DROP DETACHED PARTITION, DROP DETACHED PART, DROP COLUMN, CLEAR COLUMN, ADD INDEX, DROP INDEX, CLEAR INDEX, MATERIALIZE INDEX, ADD STATISTICS, MODIFY STATISTICS, DROP STATISTICS, CLEAR STATISTICS, MATERIALIZE STATISTICS, ADD PROJECTION, DROP PROJECTION, CLEAR PROJECTION, MATERIALIZE PROJECTION, MODIFY PROJECTION, MOVE PART, MOVE PARTITION, ADD CONSTRAINT, MODIFY CONSTRAINT, DROP CONSTRAINT, DETACH PARTITION, DETACH PART, ATTACH PAR\u2026"
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 65 (CREATE): CREATE BRANCH probe_branch. Expected one of: token, Dot, ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE COLUMN, DROP PARTITION, DROP PART, FORGET PARTITION, DROP DETACHED PARTITION, DROP DETACHED PART, DROP COLUMN, CLEAR COLUMN, ADD INDEX, DROP INDEX, CLEAR INDEX, MATERIALIZE INDEX, ADD STATISTICS, MODIFY STATISTICS, DROP STATISTICS, CLEAR STATISTICS, MATERIALIZE STATISTICS, ADD PROJECTION, DROP PROJECTION, CLEAR PROJECTION, MATERIALIZE PROJECTION, MODIFY PROJECTION, MOVE PART, MOVE PARTITION, ADD CONSTRAINT, MODIFY CONSTRAINT, DROP CONSTRAINT, DETACH PARTITION, DETACH PART\u2026"
   },
   {
    "key": "create_tag",
    "group": "refs",
    "question": "ALTER TABLE ... CREATE TAG",
    "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 62 (CREATE): CREATE TAG probe_tag. Expected one of: ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE COLUMN, DROP PARTITION, DROP PART, FORGET PARTITION, DROP DETACHED PARTITION, DROP DETACHED PART, DROP COLUMN, CLEAR COLUMN, ADD INDEX, DROP INDEX, CLEAR INDEX, MATERIALIZE INDEX, ADD STATISTICS, MODIFY STATISTICS, DROP STATISTICS, CLEAR STATISTICS, MATERIALIZE STATISTICS, ADD PROJECTION, DROP PROJECTION, CLEAR PROJECTION, MATERIALIZE PROJECTION, MODIFY PROJECTION, MOVE PART, MOVE PARTITION, ADD CONSTRAINT, MODIFY CONSTRAINT, DROP CONSTRAINT, DETACH PARTITION, DETACH PART, ATTACH PARTITION\u2026"
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 62 (CREATE): CREATE TAG probe_tag. Expected one of: token, Dot, ON, a list of ALTER commands, ALTER command, ADD COLUMN, RENAME COLUMN, MATERIALIZE COLUMN, DROP PARTITION, DROP PART, FORGET PARTITION, DROP DETACHED PARTITION, DROP DETACHED PART, DROP COLUMN, CLEAR COLUMN, ADD INDEX, DROP INDEX, CLEAR INDEX, MATERIALIZE INDEX, ADD STATISTICS, MODIFY STATISTICS, DROP STATISTICS, CLEAR STATISTICS, MATERIALIZE STATISTICS, ADD PROJECTION, DROP PROJECTION, CLEAR PROJECTION, MATERIALIZE PROJECTION, MODIFY PROJECTION, MOVE PART, MOVE PARTITION, ADD CONSTRAINT, MODIFY CONSTRAINT, DROP CONSTRAINT, DETACH PARTITION, DETACH PART, ATTA\u2026"
+  },
+  {
+   "key": "branch_insert",
+   "group": "refs",
+   "question": "INSERT INTO a branch",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_50934505755_1_brins.branch_audit` does not exist. (UNKNOWN_TABLE)"
+  },
+  {
+   "key": "branch_delete",
+   "group": "refs",
+   "question": "DELETE on a branch",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_50934505755_1_brdel.branch_audit` does not exist. (UNKNOWN_TABLE)"
+  },
+  {
+   "key": "branch_merge",
+   "group": "refs",
+   "question": "MERGE into a branch",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_50934505755_1_brmrg.branch_audit` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s ON t.id = s.id WHEN MAT... Expected end of query. (SYNTAX_ERROR)"
   },
   {
    "key": "expire_snapshots",
    "group": "maintenance",
    "question": "ALTER TABLE ... EXECUTE expire_snapshots",
    "outcome": "no",
-   "detail": "ChdbError: Code: 736. DB::Exception: Iceberg catalog commit of the snapshot removal failed for table _bench_capability.ch_47767995803_1_expire: DB::HTTPException: Received error from remote server https://onelake.table.fabric.microsoft.com/iceberg/v1/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/namespaces/_bench_capability/tables/ch_47767995803_1_expire. HTTP status code: 400 'Bad Request', body length: 81 bytes, body: '{\"error\":{\"message\":\"Malformed request\",\"type\":\"BadRequestException\",\"code\":400}}'. (DATALAKE_DATABASE_ERROR)"
+   "detail": "ChdbError: Code: 736. DB::Exception: Iceberg catalog commit of the snapshot removal failed for table _bench_capability.ch_50934505755_1_expire: DB::HTTPException: Received error from remote server https://onelake.table.fabric.microsoft.com/iceberg/v1/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/namespaces/_bench_capability/tables/ch_50934505755_1_expire. HTTP status code: 400 'Bad Request', body length: 81 bytes, body: '{\"error\":{\"message\":\"Malformed request\",\"type\":\"BadRequestException\",\"code\":400}}'. (DATALAKE_DATABASE_ERROR)"
+  },
+  {
+   "key": "expire_deletes_files",
+   "group": "maintenance",
+   "question": "EXECUTE expire_snapshots: freed files deleted",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 736. DB::Exception: Iceberg catalog commit of the snapshot removal failed for table _bench_capability.ch_50934505755_1_expired_files: DB::HTTPException: Received error from remote server https://onelake.table.fabric.microsoft.com/iceberg/v1/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/namespaces/_bench_capability/tables/ch_50934505755_1_expired_files. HTTP status code: 400 'Bad Request', body length: 81 bytes, body: '{\"error\":{\"message\":\"Malformed request\",\"type\":\"BadRequestException\",\"code\":400}}'. (DATALAKE_DATABASE_ERROR)"
   },
   {
    "key": "compaction",
@@ -273,14 +378,21 @@
    "group": "maintenance",
    "question": "add files (Spark's CALL; no statement)",
    "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (.): .add_files(table => '_bench_capability.ch_44680562433_1_addfiles', source_table => 'parquet.`abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.mic... Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (.): .add_files(table => '_bench_capability.ch_50934505755_1_addfiles', source_table => 'parquet.`abfss://[HIDDEN]@onelake.dfs.fabric.mic... Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, SHUFFLE, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
+  },
+  {
+   "key": "remove_orphan_files",
+   "group": "maintenance",
+   "question": "remove orphan files (Spark's CALL; no statement)",
+   "outcome": "no",
+   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (.): .remove_orphan_files(table => '_bench_capability.ch_50934505755_1_orphans', older_than => TIMESTAMP '2026-12-22 00:50:44'). Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, SHUFFLE, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
   },
   {
    "key": "namespace_create",
    "group": "catalog",
    "question": "CREATE TABLE in a new namespace (no namespace statement)",
    "outcome": "supported",
-   "detail": "`ch_44680562433_1_ns` created through CREATE TABLE in it; pyiceberg lists it"
+   "detail": "`ch_50934505755_1_ns` created through CREATE TABLE in it; pyiceberg lists it"
   },
   {
    "key": "namespace_drop",
@@ -295,6 +407,20 @@
    "question": "namespace IF NOT EXISTS (no namespace statement)",
    "outcome": "no",
    "detail": "ClickHouse has no statement for a catalog namespace"
+  },
+  {
+   "key": "list_tables",
+   "group": "catalog",
+   "question": "list tables of a namespace in SQL",
+   "outcome": "supported",
+   "detail": "SHOW TABLES FROM onelake: `listed_by_every_engine` among 432 table(s)"
+  },
+  {
+   "key": "list_namespaces",
+   "group": "catalog",
+   "question": "list the catalog's namespaces in SQL",
+   "outcome": "no",
+   "detail": "ClickHouse has no statement that lists a catalog's namespaces"
   },
   {
    "key": "drop_table",
@@ -323,135 +449,9 @@
    "question": "ALTER TABLE ... UPDATE v = v + 1 on id 2; B appends",
    "outcome": "supported",
    "detail": "retried: final [(1, 10), (2, 21), (3, 30), (4, 40)]; commits [409, 200]"
-  },
-  {
-   "key": "remove_orphan_files",
-   "group": "maintenance",
-   "question": "remove orphan files (Spark's CALL; no statement)",
-   "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (.): .remove_orphan_files(table => '_bench_capability.ch_46580141751_1_orphans', older_than => TIMESTAMP '2026-12-01 05:17:40'). Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "list_tables",
-   "group": "catalog",
-   "question": "list tables of a namespace in SQL",
-   "outcome": "supported",
-   "detail": "SHOW TABLES FROM onelake: `listed_by_every_engine` among 290 table(s)"
-  },
-  {
-   "key": "list_namespaces",
-   "group": "catalog",
-   "question": "list the catalog's namespaces in SQL",
-   "outcome": "no",
-   "detail": "ClickHouse has no statement that lists a catalog's namespaces"
-  },
-  {
-   "key": "create_or_replace",
-   "group": "write",
-   "question": "CREATE OR REPLACE TABLE ... AS",
-   "outcome": "no",
-   "detail": "ChdbError: Code: 80. DB::Exception: CREATE OR REPLACE TABLE query is supported only for Atomic databases. (INCORRECT_QUERY)"
-  },
-  {
-   "key": "merge_pruning",
-   "group": "read",
-   "question": "MERGE, keys in one data file, others deleted",
-   "outcome": "no",
-   "detail": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpruneok` t USING (SELECT * FROM values('id Int64, v Int64', (22, 999), (24, 240))) s ON t.id = s.id WHEN MATCHED TH... Expected end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "merge_pruning_gap",
-   "group": "read",
-   "question": "MERGE, keys in the first and last files",
-   "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mprunegapok` t USING (SELECT * FROM values('id Int64, v Int64', (2, 777), (32, 777))) s ON t.id = s.id WHEN MATCHED ... Expected end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "merge_partition",
-   "group": "read",
-   "question": "MERGE into a date-partitioned table, one day",
-   "outcome": "no",
-   "detail": "MERGE of ids [22, 24] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpartok` t USING (SELECT * FROM (VALUES (CAST(22 AS BIGINT), CAST(999 AS BIGINT), CAST('2026-01-03' AS DATE)), (CAST... Expected end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "merge_partition_late",
-   "group": "read",
-   "question": "MERGE into a date-partitioned table, today and an old day",
-   "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46558430846_1_mpartlateok` t USING (SELECT * FROM (VALUES (CAST(2 AS BIGINT), CAST(777 AS BIGINT), CAST('2026-01-01' AS DATE)), (C... Expected end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "merge_partition_scoped",
-   "group": "read",
-   "question": "MERGE, partitioned table, days as literals in ON",
-   "outcome": "no",
-   "detail": "MERGE of ids [2, 32] fails even with every data file present: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46567611052_1_mpartscopeok` t USING (SELECT * FROM (VALUES (CAST(2 AS BIGINT), CAST(777 AS BIGINT), CAST('2026-01-01' AS DATE)), (... Expected end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "merge_duplicate_keys",
-   "group": "write",
-   "question": "MERGE with two batch rows for one key",
-   "outcome": "no",
-   "detail": "no MERGE: one row per key fails too: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46567611052_1_mdupok` t USING (SELECT * FROM values('id Int64, v Int64', (1, 100), (99, 990))) s ON t.id = s.id WHEN MATCHED THEN ... Expected end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "partition_overwrite",
-   "group": "write",
-   "question": "INSERT OVERWRITE of one day, partitioned table",
-   "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 18 (TABLE): TABLE onelake.`_bench_capability.ch_46567611052_1_povw` SELECT * FROM values('id Int64, v Int64, d Date', (22, 999, '2026-01-03'), (25, 250, '2026-01-03')). Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIFY, ORDER BY, LIMIT, OFFSET, FETCH, SETTINGS, end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "branch_insert",
-   "group": "refs",
-   "question": "INSERT INTO a branch",
-   "outcome": "no",
-   "detail": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_46791245802_1_brins.branch_audit` does not exist. (UNKNOWN_TABLE)"
-  },
-  {
-   "key": "branch_delete",
-   "group": "refs",
-   "question": "DELETE on a branch",
-   "outcome": "no",
-   "detail": "ChdbError: Code: 60. DB::Exception: Table onelake.`_bench_capability.ch_46791245802_1_brdel.branch_audit` does not exist. (UNKNOWN_TABLE)"
-  },
-  {
-   "key": "branch_merge",
-   "group": "refs",
-   "question": "MERGE into a branch",
-   "outcome": "no",
-   "detail": "ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (onelake): onelake.`_bench_capability.ch_46791245802_1_brmrg.branch_audit` t USING (SELECT * FROM values('id Int64, v Int64', (1, 777), (9, 90))) s ON t.id = s.id WHEN MAT... Expected end of query. (SYNTAX_ERROR)"
-  },
-  {
-   "key": "count_from_metadata",
-   "group": "read",
-   "question": "count(*) with every data file deleted (count from metadata)",
-   "outcome": "supported",
-   "detail": "SELECT count(*) returns [(12,)] with 4 of 4 data files deleted; a full scan fails, as it should"
-  },
-  {
-   "key": "transform_pruning",
-   "group": "read",
-   "question": "WHERE on ts of a day(ts) table, no column statistics",
-   "outcome": "supported",
-   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 returns [(660,)] with 3 of 4 data files deleted, column statistics off; a full scan fails, as it should"
-  },
-  {
-   "key": "read_mor_deletes",
-   "group": "read",
-   "question": "SELECT a table with Spark's position delete files",
-   "outcome": "supported",
-   "detail": "SELECT id, v: 4 rows, ids (2, 5) deleted by Spark's position delete files"
-  },
-  {
-   "key": "expire_deletes_files",
-   "group": "maintenance",
-   "question": "EXECUTE expire_snapshots: freed files deleted",
-   "outcome": "no",
-   "detail": "ChdbError: Code: 736. DB::Exception: Iceberg catalog commit of the snapshot removal failed for table _bench_capability.ch_47767995803_1_expired_files: DB::HTTPException: Received error from remote server https://onelake.table.fabric.microsoft.com/iceberg/v1/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/namespaces/_bench_capability/tables/ch_47767995803_1_expired_files. HTTP status code: 400 'Bad Request', body length: 81 bytes, body: '{\"error\":{\"message\":\"Malformed request\",\"type\":\"BadRequestException\",\"code\":400}}'. (DATALAKE_DATABASE_ERROR)"
   }
  ],
- "run": "47767995803",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/47767995803",
- "date": "2026-12-07"
+ "run": "50934505755",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/50934505755",
+ "date": "2026-12-22"
 }
