@@ -121,3 +121,34 @@ def test_no_probe_list_asks_everything_and_replaces_the_file(tmp_path, monkeypat
     assert harness.wanted("anything")
     harness.save_results({"engine": "spark", "version": "v", "rows": [{"key": "b"}]})
     assert [r["key"] for r in json.loads(path.read_text(encoding="utf-8"))["rows"]] == ["b"]
+
+
+def test_polars_partition_overwrite_is_dynamic_and_restores_static(monkeypatch):
+    monkeypatch.syspath_prepend(str(_ROOT / ".github" / "scripts" / "capability"))
+    script = _ROOT / ".github" / "scripts" / "capability" / "catalog_capability_polars.py"
+    spec = importlib.util.spec_from_file_location("catalog_capability_polars", script)
+    polars = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(polars)
+    probe = polars.PolarsCapability(None)
+    probe._stats_table = Mock(return_value="table")
+    probe.iceberg = Mock()
+    probe.sql = Mock()
+    check = Mock(return_value="only the day changed")
+    monkeypatch.setattr(polars, "partition_overwrite_check", check)
+
+    assert probe.partition_overwrite() == "only the day changed"
+    commands = [call.args[0] for call in probe.sql.call_args_list]
+    source = harness.merge_source(harness.OVERWRITE_DAY)
+    assert commands == [
+        "SET partition_overwrite = 'dynamic'",
+        f"INSERT OVERWRITE TABLE lake._bench_capability.table {source}",
+        "SET partition_overwrite = 'static'",
+    ]
+    probe._stats_table.assert_called_once_with("povw", True)
+    check.assert_called_once_with(probe.iceberg.return_value, "INSERT OVERWRITE TABLE")
+
+    probe.sql.reset_mock()
+    probe.sql.side_effect = [[], RuntimeError("write failed"), []]
+    with pytest.raises(RuntimeError, match="write failed"):
+        probe.partition_overwrite()
+    assert probe.sql.call_args.args == ("SET partition_overwrite = 'static'",)

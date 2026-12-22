@@ -593,7 +593,11 @@ class PolarsCapability:
         replaced."""
         table = self._stats_table("povw", True)
         source = merge_source(OVERWRITE_DAY)
-        self.sql(f"INSERT OVERWRITE TABLE {self.t(table)} {source}")
+        self.sql("SET partition_overwrite = 'dynamic'")
+        try:
+            self.sql(f"INSERT OVERWRITE TABLE {self.t(table)} {source}")
+        finally:
+            self.sql("SET partition_overwrite = 'static'")
         return partition_overwrite_check(self.iceberg(table), "INSERT OVERWRITE TABLE")
 
     def count_from_metadata(self) -> str:
