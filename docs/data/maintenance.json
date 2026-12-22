@@ -1,8 +1,8 @@
 {
-  "run_id": "50911647612",
-  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/50911647612",
-  "started": "2026-12-21T23:17:13Z",
-  "finished": "2026-12-21T23:40:53Z",
+  "run_id": "51183172359",
+  "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/51183172359",
+  "started": "2026-12-22T23:08:06Z",
+  "finished": "2026-12-22T23:23:38Z",
   "settings": {
     "target_mb": 128,
     "expire_days": 1.0,
@@ -24,7 +24,7 @@
       "dbt-core": "1.12.8",
       "dbt-polars": "0.6.1",
       "dbt-polars-catalog-azure": "0.6.1",
-      "polars": "main 79feb89156",
+      "polars": "main fb0949a5fa",
       "pyiceberg": "0.12.0"
     },
     "sail": {
@@ -69,7 +69,7 @@
     },
     "polars_iceberg": {
       "tool": "polars",
-      "version": "main 79feb89156",
+      "version": "main fb0949a5fa",
       "issues": [
         "datamindedbe/dbt-polars#79"
       ]
@@ -92,15 +92,15 @@
         "tables": 6,
         "errors": 6,
         "skipped": 0,
-        "files_before": 40,
-        "files_after": 36,
-        "bytes_after": 11865427583,
+        "files_before": 41,
+        "files_after": 33,
+        "bytes_after": 11870137935,
         "snapshots_before": 12,
-        "snapshots_after": 7,
-        "compacted": 5,
-        "compacted_into": 1,
-        "compacted_bytes": 403604722,
-        "expired": 6,
+        "snapshots_after": 9,
+        "compacted": 10,
+        "compacted_into": 2,
+        "compacted_bytes": 4955229,
+        "expired": 5,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -109,10 +109,10 @@
         "dbt_duckdb_landing.fct_price": {
           "before": {
             "snapshots": 2,
-            "data_files": 4,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 733358450,
-            "rows": 4856165
+            "bytes": 733587532,
+            "rows": 4857605
           },
           "compact": {
             "rewritten": 0,
@@ -127,23 +127,54 @@
           },
           "after": {
             "snapshots": 1,
-            "data_files": 4,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 733358450,
-            "rows": 4856165
+            "bytes": 733587532,
+            "rows": 4857605
           },
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 32.275
+          "seconds": 26.878
         },
         "dbt_duckdb_landing.fct_price_today": {
           "before": {
             "snapshots": 2,
-            "data_files": 4,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 749773,
-            "rows": 9150
+            "bytes": 767533,
+            "rows": 9180
+          },
+          "compact": {
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 767533
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 1,
+            "delete_files": 0,
+            "bytes": 703154,
+            "rows": 9180
+          },
+          "error": {
+            "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
+          },
+          "seconds": 18.221
+        },
+        "dbt_duckdb_landing.fct_scada": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 19,
+            "delete_files": 0,
+            "bytes": 9012451551,
+            "rows": 396414529
           },
           "compact": {
             "rewritten": 0,
@@ -158,59 +189,28 @@
           },
           "after": {
             "snapshots": 1,
-            "data_files": 4,
+            "data_files": 19,
             "delete_files": 0,
-            "bytes": 749773,
-            "rows": 9150
+            "bytes": 9012451551,
+            "rows": 396414529
           },
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 17.658
-        },
-        "dbt_duckdb_landing.fct_scada": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 18,
-            "delete_files": 0,
-            "bytes": 9008535636,
-            "rows": 396245425
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 2,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 18,
-            "delete_files": 0,
-            "bytes": 9008535636,
-            "rows": 396245425
-          },
-          "error": {
-            "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
-          },
-          "seconds": 26.114
+          "seconds": 9.325
         },
         "dbt_duckdb_landing.fct_scada_today": {
           "before": {
             "snapshots": 2,
-            "data_files": 4,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 4165919,
-            "rows": 552430
+            "bytes": 4187696,
+            "rows": 554604
           },
           "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 4187696
           },
           "expired": 1,
           "orphans": {
@@ -219,16 +219,16 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 4,
+            "snapshots": 2,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 4165919,
-            "rows": 552430
+            "bytes": 4163657,
+            "rows": 554604
           },
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 14.212
+          "seconds": 9.677
         },
         "dbt_duckdb_mart.dim_duid": {
           "before": {
@@ -259,20 +259,20 @@
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 15.363
+          "seconds": 6.378
         },
         "dbt_duckdb_mart.fct_summary": {
           "before": {
-            "snapshots": 2,
-            "data_files": 8,
+            "snapshots": 3,
+            "data_files": 5,
             "delete_files": 3,
-            "bytes": 2118143169,
-            "rows": 153805994
+            "bytes": 2119212724,
+            "rows": 153875382
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 403604722
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
           "expired": 1,
           "orphans": {
@@ -282,15 +282,15 @@
           },
           "after": {
             "snapshots": 2,
-            "data_files": 4,
+            "data_files": 5,
             "delete_files": 3,
-            "bytes": 2118598488,
-            "rows": 153805994
+            "bytes": 2119212724,
+            "rows": 153875382
           },
           "error": {
             "orphans": "Runtime Error Not implemented Error: iceberg_remove_orphan_files: physical deletion is only supported for local paths and s3://"
           },
-          "seconds": 39.369
+          "seconds": 9.176
         }
       }
     },
@@ -299,15 +299,15 @@
         "tables": 6,
         "errors": 0,
         "skipped": 0,
-        "files_before": 59,
-        "files_after": 47,
-        "bytes_after": 4346635388,
-        "snapshots_before": 12,
-        "snapshots_after": 9,
-        "compacted": 15,
-        "compacted_into": 3,
-        "compacted_bytes": 9404424,
-        "expired": 6,
+        "files_before": 52,
+        "files_after": 48,
+        "bytes_after": 4348662340,
+        "snapshots_before": 14,
+        "snapshots_after": 10,
+        "compacted": 5,
+        "compacted_into": 1,
+        "compacted_bytes": 2805886,
+        "expired": 5,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -316,15 +316,15 @@
         "dbt_polars_landing.fct_price": {
           "before": {
             "snapshots": 2,
-            "data_files": 8,
+            "data_files": 9,
             "delete_files": 0,
-            "bytes": 497625048,
-            "rows": 4856165
+            "bytes": 497856381,
+            "rows": 4857605
           },
           "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 2805886
           },
           "expired": 1,
           "orphans": {
@@ -333,26 +333,26 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 8,
+            "snapshots": 2,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 497625048,
-            "rows": 4856165
+            "bytes": 497491446,
+            "rows": 4857605
           },
-          "seconds": 24.219
+          "seconds": 24.822
         },
         "dbt_polars_landing.fct_price_today": {
           "before": {
-            "snapshots": 2,
-            "data_files": 5,
+            "snapshots": 3,
+            "data_files": 2,
             "delete_files": 0,
-            "bytes": 651040,
-            "rows": 9150
+            "bytes": 570759,
+            "rows": 9180
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 651040
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
           "expired": 1,
           "orphans": {
@@ -362,27 +362,27 @@
           },
           "after": {
             "snapshots": 2,
-            "data_files": 1,
+            "data_files": 2,
             "delete_files": 0,
-            "bytes": 541737,
-            "rows": 9150
+            "bytes": 570759,
+            "rows": 9180
           },
-          "seconds": 15.432
+          "seconds": 19.171
         },
         "dbt_polars_landing.fct_scada": {
           "before": {
-            "snapshots": 3,
-            "data_files": 25,
+            "snapshots": 2,
+            "data_files": 26,
             "delete_files": 0,
-            "bytes": 2713170418,
-            "rows": 396245425
+            "bytes": 2714819230,
+            "rows": 396414529
           },
           "compact": {
             "rewritten": 0,
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 2,
+          "expired": 1,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -390,25 +390,25 @@
           },
           "after": {
             "snapshots": 1,
-            "data_files": 25,
+            "data_files": 26,
             "delete_files": 0,
-            "bytes": 2713170418,
-            "rows": 396245425
+            "bytes": 2714819230,
+            "rows": 396414529
           },
-          "seconds": 12.112
+          "seconds": 13.922
         },
         "dbt_polars_landing.fct_scada_today": {
           "before": {
-            "snapshots": 2,
-            "data_files": 5,
+            "snapshots": 3,
+            "data_files": 2,
             "delete_files": 0,
-            "bytes": 2558094,
-            "rows": 552430
+            "bytes": 2539374,
+            "rows": 554604
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 2558094
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
           "expired": 1,
           "orphans": {
@@ -418,12 +418,12 @@
           },
           "after": {
             "snapshots": 2,
-            "data_files": 1,
+            "data_files": 2,
             "delete_files": 0,
-            "bytes": 2518925,
-            "rows": 552430
+            "bytes": 2539374,
+            "rows": 554604
           },
-          "seconds": 17.889
+          "seconds": 7.718
         },
         "dbt_polars_mart.dim_duid": {
           "before": {
@@ -451,20 +451,20 @@
             "bytes": 23372,
             "rows": 691
           },
-          "seconds": 19.256
+          "seconds": 8.591
         },
         "dbt_polars_mart.fct_summary": {
           "before": {
-            "snapshots": 2,
-            "data_files": 14,
+            "snapshots": 3,
+            "data_files": 11,
             "delete_files": 0,
-            "bytes": 1133047202,
-            "rows": 153805994
+            "bytes": 1133218159,
+            "rows": 153875382
           },
           "compact": {
-            "rewritten": 5,
-            "added": 1,
-            "rewritten_bytes": 6195290
+            "rewritten": 0,
+            "added": 0,
+            "rewritten_bytes": 0
           },
           "expired": 1,
           "orphans": {
@@ -474,12 +474,12 @@
           },
           "after": {
             "snapshots": 2,
-            "data_files": 10,
+            "data_files": 11,
             "delete_files": 0,
-            "bytes": 1132755888,
-            "rows": 153805994
+            "bytes": 1133218159,
+            "rows": 153875382
           },
-          "seconds": 23.241
+          "seconds": 7.498
         }
       }
     },
@@ -488,14 +488,14 @@
         "tables": 6,
         "errors": 5,
         "skipped": 0,
-        "files_before": 89,
-        "files_after": 89,
-        "bytes_after": 9955195531,
-        "snapshots_before": 97,
-        "snapshots_after": 97,
-        "compacted": 0,
-        "compacted_into": 0,
-        "compacted_bytes": 0,
+        "files_before": 101,
+        "files_after": 84,
+        "bytes_after": 9965832941,
+        "snapshots_before": 102,
+        "snapshots_after": 106,
+        "compacted": 21,
+        "compacted_into": 4,
+        "compacted_bytes": 57083975,
         "expired": 0,
         "orphans_deleted": 0,
         "orphans_failed": 0,
@@ -504,16 +504,16 @@
       "tables": {
         "dbt_gluten_landing.fct_price": {
           "before": {
-            "snapshots": 14,
-            "data_files": 8,
+            "snapshots": 15,
+            "data_files": 11,
             "delete_files": 0,
-            "bytes": 574773620,
-            "rows": 4854725
+            "bytes": 575314355,
+            "rows": 4857605
           },
           "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
+            "rewritten": 6,
+            "added": 1,
+            "rewritten_bytes": 3363065
           },
           "expired": 0,
           "orphans": {
@@ -522,29 +522,29 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 14,
-            "data_files": 8,
+            "snapshots": 16,
+            "data_files": 6,
             "delete_files": 0,
-            "bytes": 574773620,
-            "rows": 4854725
+            "bytes": 575010099,
+            "rows": 4857605
           },
           "error": {
-            "expired": "Runtime Error Runtime Error An error occurred while calling o117.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
+            "expired": "Runtime Error Runtime Error An error occurred while calling o119.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
           },
-          "seconds": 42.351
+          "seconds": 44.303
         },
         "dbt_gluten_landing.fct_price_today": {
           "before": {
-            "snapshots": 14,
-            "data_files": 4,
+            "snapshots": 15,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 765197,
-            "rows": 9120
+            "bytes": 799711,
+            "rows": 9210
           },
           "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 799711
           },
           "expired": 0,
           "orphans": {
@@ -553,29 +553,29 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 14,
-            "data_files": 4,
+            "snapshots": 16,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 765197,
-            "rows": 9120
+            "bytes": 698716,
+            "rows": 9210
           },
           "error": {
-            "expired": "Runtime Error Runtime Error An error occurred while calling o117.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
+            "expired": "Runtime Error Runtime Error An error occurred while calling o119.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
           },
-          "seconds": 21.599
+          "seconds": 23.322
         },
         "dbt_gluten_landing.fct_scada": {
           "before": {
-            "snapshots": 28,
-            "data_files": 57,
+            "snapshots": 29,
+            "data_files": 61,
             "delete_files": 0,
-            "bytes": 7594130074,
-            "rows": 396076369
+            "bytes": 7600222299,
+            "rows": 396414529
           },
           "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 49314717
           },
           "expired": 0,
           "orphans": {
@@ -584,29 +584,29 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 28,
+            "snapshots": 30,
             "data_files": 57,
             "delete_files": 0,
-            "bytes": 7594130074,
-            "rows": 396076369
+            "bytes": 7602542883,
+            "rows": 396414529
           },
           "error": {
-            "expired": "Runtime Error Runtime Error An error occurred while calling o117.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
+            "expired": "Runtime Error Runtime Error An error occurred while calling o119.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
           },
-          "seconds": 27.171
+          "seconds": 38.79
         },
         "dbt_gluten_landing.fct_scada_today": {
           "before": {
-            "snapshots": 14,
-            "data_files": 4,
+            "snapshots": 15,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 3551910,
-            "rows": 550312
+            "bytes": 3606482,
+            "rows": 556798
           },
           "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 3606482
           },
           "expired": 0,
           "orphans": {
@@ -615,16 +615,16 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 14,
-            "data_files": 4,
+            "snapshots": 16,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 3551910,
-            "rows": 550312
+            "bytes": 4460864,
+            "rows": 556798
           },
           "error": {
-            "expired": "Runtime Error Runtime Error An error occurred while calling o117.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
+            "expired": "Runtime Error Runtime Error An error occurred while calling o119.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
           },
-          "seconds": 25.552
+          "seconds": 24.204
         },
         "dbt_gluten_mart.dim_duid": {
           "before": {
@@ -652,15 +652,15 @@
             "bytes": 22466,
             "rows": 691
           },
-          "seconds": 13.07
+          "seconds": 17.5
         },
         "dbt_gluten_mart.fct_summary": {
           "before": {
-            "snapshots": 26,
-            "data_files": 14,
+            "snapshots": 27,
+            "data_files": 17,
             "delete_files": 0,
-            "bytes": 1781952264,
-            "rows": 153738807
+            "bytes": 1783097913,
+            "rows": 153876803
           },
           "compact": {
             "rewritten": 0,
@@ -674,16 +674,16 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 26,
-            "data_files": 14,
+            "snapshots": 27,
+            "data_files": 17,
             "delete_files": 0,
-            "bytes": 1781952264,
-            "rows": 153738807
+            "bytes": 1783097913,
+            "rows": 153876803
           },
           "error": {
-            "expired": "Runtime Error Runtime Error An error occurred while calling o117.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
+            "expired": "Runtime Error Runtime Error An error occurred while calling o119.sql. : org.apache.iceberg.exceptions.BadRequestException: Malformed request: Malformed request at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:341) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:137) at org.apache.iceberg.rest.ErrorHandlers$CommitErrorHandler.accept(ErrorHandlers.java:119) at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:242) at org.apache.iceberg.rest.HTTPClient.handleResponse(HTTPClient.java:367) at org.apache.iceber..."
           },
-          "seconds": 18.437
+          "seconds": 24.565
         }
       }
     },
@@ -692,15 +692,15 @@
         "tables": 6,
         "errors": 0,
         "skipped": 0,
-        "files_before": 59,
-        "files_after": 59,
-        "bytes_after": 5233074161,
-        "snapshots_before": 13,
-        "snapshots_after": 6,
-        "compacted": 0,
-        "compacted_into": 0,
-        "compacted_bytes": 0,
-        "expired": 7,
+        "files_before": 64,
+        "files_after": 52,
+        "bytes_after": 5235179939,
+        "snapshots_before": 11,
+        "snapshots_after": 9,
+        "compacted": 15,
+        "compacted_into": 3,
+        "compacted_bytes": 20249678,
+        "expired": 5,
         "orphans_deleted": 0,
         "orphans_failed": 0,
         "orphan_bytes": 0
@@ -709,15 +709,15 @@
         "dbt_sail_landing.fct_price": {
           "before": {
             "snapshots": 2,
-            "data_files": 9,
+            "data_files": 10,
             "delete_files": 0,
-            "bytes": 547824183,
-            "rows": 4856165
+            "bytes": 548060368,
+            "rows": 4857605
           },
           "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 11032338
           },
           "expired": 1,
           "orphans": {
@@ -726,26 +726,26 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 9,
+            "snapshots": 2,
+            "data_files": 6,
             "delete_files": 0,
-            "bytes": 547824183,
-            "rows": 4856165
+            "bytes": 547908543,
+            "rows": 4857605
           },
-          "seconds": 37.639
+          "seconds": 44.959
         },
         "dbt_sail_landing.fct_price_today": {
           "before": {
             "snapshots": 2,
-            "data_files": 4,
+            "data_files": 5,
             "delete_files": 0,
-            "bytes": 773788,
-            "rows": 9150
+            "bytes": 803046,
+            "rows": 9180
           },
           "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 803046
           },
           "expired": 1,
           "orphans": {
@@ -754,21 +754,49 @@
             "bytes": 0
           },
           "after": {
-            "snapshots": 1,
-            "data_files": 4,
+            "snapshots": 2,
+            "data_files": 1,
             "delete_files": 0,
-            "bytes": 773788,
-            "rows": 9150
+            "bytes": 696781,
+            "rows": 9180
           },
-          "seconds": 27.669
+          "seconds": 29.339
         },
         "dbt_sail_landing.fct_scada": {
           "before": {
             "snapshots": 2,
-            "data_files": 33,
+            "data_files": 34,
             "delete_files": 0,
-            "bytes": 3642885505,
-            "rows": 396245425
+            "bytes": 3644642777,
+            "rows": 396414529
+          },
+          "compact": {
+            "rewritten": 5,
+            "added": 1,
+            "rewritten_bytes": 8414294
+          },
+          "expired": 1,
+          "orphans": {
+            "deleted": 0,
+            "failed": 0,
+            "bytes": 0
+          },
+          "after": {
+            "snapshots": 2,
+            "data_files": 30,
+            "delete_files": 0,
+            "bytes": 3644531774,
+            "rows": 396414529
+          },
+          "seconds": 39.283
+        },
+        "dbt_sail_landing.fct_scada_today": {
+          "before": {
+            "snapshots": 2,
+            "data_files": 3,
+            "delete_files": 0,
+            "bytes": 3592804,
+            "rows": 554604
           },
           "compact": {
             "rewritten": 0,
@@ -783,40 +811,12 @@
           },
           "after": {
             "snapshots": 1,
-            "data_files": 33,
+            "data_files": 3,
             "delete_files": 0,
-            "bytes": 3642885505,
-            "rows": 396245425
+            "bytes": 3592804,
+            "rows": 554604
           },
-          "seconds": 37.81
-        },
-        "dbt_sail_landing.fct_scada_today": {
-          "before": {
-            "snapshots": 3,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 3571316,
-            "rows": 552430
-          },
-          "compact": {
-            "rewritten": 0,
-            "added": 0,
-            "rewritten_bytes": 0
-          },
-          "expired": 2,
-          "orphans": {
-            "deleted": 0,
-            "failed": 0,
-            "bytes": 0
-          },
-          "after": {
-            "snapshots": 1,
-            "data_files": 2,
-            "delete_files": 0,
-            "bytes": 3571316,
-            "rows": 552430
-          },
-          "seconds": 25.575
+          "seconds": 18.068
         },
         "dbt_sail_mart.dim_duid": {
           "before": {
@@ -844,22 +844,22 @@
             "bytes": 23382,
             "rows": 691
           },
-          "seconds": 27.125
+          "seconds": 20.492
         },
         "dbt_sail_mart.fct_summary": {
           "before": {
-            "snapshots": 3,
-            "data_files": 9,
+            "snapshots": 2,
+            "data_files": 10,
             "delete_files": 0,
-            "bytes": 1037995987,
-            "rows": 153805994
+            "bytes": 1038426655,
+            "rows": 153875382
           },
           "compact": {
             "rewritten": 0,
             "added": 0,
             "rewritten_bytes": 0
           },
-          "expired": 2,
+          "expired": 1,
           "orphans": {
             "deleted": 0,
             "failed": 0,
@@ -867,12 +867,12 @@
           },
           "after": {
             "snapshots": 1,
-            "data_files": 9,
+            "data_files": 10,
             "delete_files": 0,
-            "bytes": 1037995987,
-            "rows": 153805994
+            "bytes": 1038426655,
+            "rows": 153875382
           },
-          "seconds": 25.926
+          "seconds": 21.455
         }
       }
     },
@@ -883,125 +883,125 @@
         "skipped": 0,
         "files_before": 41,
         "files_after": 36,
-        "bytes_after": 6464746900,
-        "snapshots_before": 390,
-        "snapshots_after": 405,
+        "bytes_after": 6467568156,
+        "snapshots_before": 410,
+        "snapshots_after": 425,
         "compacted": 10,
         "compacted_into": 5,
-        "compacted_bytes": 176543641,
+        "compacted_bytes": 178842082,
         "expired": 0,
         "orphans_deleted": 10,
         "orphans_failed": 0,
-        "orphan_bytes": 169525431
+        "orphan_bytes": 172205682
       },
       "tables": {
         "dbt_duckrun_landing.fct_price": {
           "before": {
-            "snapshots": 71,
+            "snapshots": 75,
             "data_files": 6,
             "delete_files": 0,
-            "bytes": 596643143,
-            "rows": 4856165
+            "bytes": 596942756,
+            "rows": 4857605
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 126342052
+            "rewritten_bytes": 126641665
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 125944058
+            "bytes": 126162706
           },
           "after": {
-            "snapshots": 74,
+            "snapshots": 78,
             "data_files": 5,
             "delete_files": 0,
-            "bytes": 596705687,
-            "rows": 4856165
+            "bytes": 596854691,
+            "rows": 4857605
           },
-          "seconds": 19.619
+          "seconds": 16.931
         },
         "dbt_duckrun_landing.fct_price_today": {
           "before": {
-            "snapshots": 81,
+            "snapshots": 85,
             "data_files": 2,
             "delete_files": 0,
-            "bytes": 625569,
-            "rows": 9150
+            "bytes": 627871,
+            "rows": 9180
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 625569
+            "rewritten_bytes": 627871
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 622025
+            "bytes": 622280
           },
           "after": {
-            "snapshots": 84,
+            "snapshots": 88,
             "data_files": 1,
             "delete_files": 0,
-            "bytes": 612680,
-            "rows": 9150
+            "bytes": 613858,
+            "rows": 9180
           },
-          "seconds": 16.413
+          "seconds": 13.219
         },
         "dbt_duckrun_landing.fct_scada": {
           "before": {
-            "snapshots": 72,
+            "snapshots": 76,
             "data_files": 22,
             "delete_files": 0,
-            "bytes": 4467221401,
-            "rows": 396245425
+            "bytes": 4468686418,
+            "rows": 396414529
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 35331550
+            "rewritten_bytes": 36796567
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 30207168
+            "bytes": 32213960
           },
           "after": {
-            "snapshots": 75,
+            "snapshots": 79,
             "data_files": 21,
             "delete_files": 0,
-            "bytes": 4466497266,
-            "rows": 396245425
+            "bytes": 4468657103,
+            "rows": 396414529
           },
-          "seconds": 14.216
+          "seconds": 13.896
         },
         "dbt_duckrun_landing.fct_scada_today": {
           "before": {
-            "snapshots": 82,
+            "snapshots": 86,
             "data_files": 2,
             "delete_files": 0,
-            "bytes": 2633255,
-            "rows": 552430
+            "bytes": 2640570,
+            "rows": 554604
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 2633255
+            "rewritten_bytes": 2640570
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 2616386
+            "bytes": 2615356
           },
           "after": {
-            "snapshots": 85,
+            "snapshots": 89,
             "data_files": 1,
             "delete_files": 0,
-            "bytes": 2618242,
-            "rows": 552430
+            "bytes": 2629958,
+            "rows": 554604
           },
-          "seconds": 16.875
+          "seconds": 8.941
         },
         "dbt_duckrun_mart.dim_duid": {
           "before": {
@@ -1028,34 +1028,34 @@
             "bytes": 22715,
             "rows": 691
           },
-          "seconds": 5.498
+          "seconds": 1.495
         },
         "dbt_duckrun_mart.fct_summary": {
           "before": {
-            "snapshots": 83,
+            "snapshots": 87,
             "data_files": 8,
             "delete_files": 0,
-            "bytes": 1398374694,
-            "rows": 153805994
+            "bytes": 1398898888,
+            "rows": 153875382
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 11611215
+            "rewritten_bytes": 12135409
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 10135794
+            "bytes": 10591380
           },
           "after": {
-            "snapshots": 86,
+            "snapshots": 90,
             "data_files": 7,
             "delete_files": 0,
-            "bytes": 1398290310,
-            "rows": 153805994
+            "bytes": 1398789831,
+            "rows": 153875382
           },
-          "seconds": 17.807
+          "seconds": 6.228
         }
       }
     },
@@ -1066,125 +1066,125 @@
         "skipped": 0,
         "files_before": 68,
         "files_after": 63,
-        "bytes_after": 5133301787,
-        "snapshots_before": 614,
-        "snapshots_after": 629,
+        "bytes_after": 5135699920,
+        "snapshots_before": 634,
+        "snapshots_after": 649,
         "compacted": 10,
         "compacted_into": 5,
-        "compacted_bytes": 238696147,
+        "compacted_bytes": 240985695,
         "expired": 0,
         "orphans_deleted": 10,
         "orphans_failed": 0,
-        "orphan_bytes": 232733545
+        "orphan_bytes": 234595754
       },
       "tables": {
         "dbt_polars_delta_landing.fct_price": {
           "before": {
-            "snapshots": 104,
+            "snapshots": 108,
             "data_files": 7,
             "delete_files": 0,
-            "bytes": 525237420,
-            "rows": 4856165
+            "bytes": 525340490,
+            "rows": 4857605
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 97150774
+            "rewritten_bytes": 97253844
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 96617896
+            "bytes": 96776602
           },
           "after": {
-            "snapshots": 107,
+            "snapshots": 111,
             "data_files": 6,
             "delete_files": 0,
-            "bytes": 525082753,
-            "rows": 4856165
+            "bytes": 525266267,
+            "rows": 4857605
           },
-          "seconds": 22.63
+          "seconds": 7.044
         },
         "dbt_polars_delta_landing.fct_price_today": {
           "before": {
-            "snapshots": 141,
+            "snapshots": 145,
             "data_files": 2,
             "delete_files": 0,
-            "bytes": 623644,
-            "rows": 9150
+            "bytes": 625957,
+            "rows": 9180
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 623644
+            "rewritten_bytes": 625957
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 621432
+            "bytes": 621061
           },
           "after": {
-            "snapshots": 144,
+            "snapshots": 148,
             "data_files": 1,
             "delete_files": 0,
-            "bytes": 601784,
-            "rows": 9150
+            "bytes": 603980,
+            "rows": 9180
           },
-          "seconds": 14.482
+          "seconds": 5.419
         },
         "dbt_polars_delta_landing.fct_scada": {
           "before": {
-            "snapshots": 117,
+            "snapshots": 121,
             "data_files": 44,
             "delete_files": 0,
-            "bytes": 3463906409,
-            "rows": 396245425
+            "bytes": 3465415769,
+            "rows": 396414529
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 15315143
+            "rewritten_bytes": 16824503
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 11496758
+            "bytes": 12782605
           },
           "after": {
-            "snapshots": 120,
+            "snapshots": 124,
             "data_files": 43,
             "delete_files": 0,
-            "bytes": 3463395456,
-            "rows": 396245425
+            "bytes": 3465053634,
+            "rows": 396414529
           },
-          "seconds": 7.955
+          "seconds": 5.123
         },
         "dbt_polars_delta_landing.fct_scada_today": {
           "before": {
-            "snapshots": 131,
+            "snapshots": 135,
             "data_files": 2,
             "delete_files": 0,
-            "bytes": 2783673,
-            "rows": 552430
+            "bytes": 2793636,
+            "rows": 554604
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 2783673
+            "rewritten_bytes": 2793636
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 2760320
+            "bytes": 2768414
           },
           "after": {
-            "snapshots": 134,
+            "snapshots": 138,
             "data_files": 1,
             "delete_files": 0,
-            "bytes": 2770771,
-            "rows": 552430
+            "bytes": 2785723,
+            "rows": 554604
           },
-          "seconds": 5.709
+          "seconds": 3.836
         },
         "dbt_polars_delta_mart.dim_duid": {
           "before": {
@@ -1211,76 +1211,76 @@
             "bytes": 23813,
             "rows": 691
           },
-          "seconds": 0.701
+          "seconds": 0.87
         },
         "dbt_polars_delta_mart.fct_summary": {
           "before": {
-            "snapshots": 120,
+            "snapshots": 124,
             "data_files": 12,
             "delete_files": 0,
-            "bytes": 1141299007,
-            "rows": 153805994
+            "bytes": 1141963849,
+            "rows": 153875382
           },
           "compact": {
             "rewritten": 2,
             "added": 1,
-            "rewritten_bytes": 122822913
+            "rewritten_bytes": 123487755
           },
           "orphans": {
             "deleted": 2,
             "failed": 0,
-            "bytes": 121237139
+            "bytes": 121647072
           },
           "after": {
-            "snapshots": 123,
+            "snapshots": 127,
             "data_files": 11,
             "delete_files": 0,
-            "bytes": 1141427210,
-            "rows": 153805994
+            "bytes": 1141966503,
+            "rows": 153875382
           },
-          "seconds": 8.074
+          "seconds": 6.229
         }
       }
     }
   },
   "tests": {
-    "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/50911647612",
-    "finished": "2026-12-21T23:15:13Z",
+    "run_url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/51183172359",
+    "finished": "2026-12-22T23:07:18Z",
     "legs": {
       "duckdb_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 862.189,
+        "seconds": 726.146,
         "not_passed": {}
       },
       "polars_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 541.139,
+        "seconds": 486.438,
         "not_passed": {}
       },
       "pyspark_gluten_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 597.52,
+        "seconds": 534.964,
         "not_passed": {}
       },
       "lakesail_iceberg": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 505.043,
+        "seconds": 442.213,
         "not_passed": {}
       },
       "duckrun": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 494.645,
+        "seconds": 490.335,
         "not_passed": {}
       },
       "polars_delta": {
         "tests": 39,
         "tests_ok": 39,
-        "seconds": 601.599,
+        "seconds": 556.737,
         "not_passed": {}
       }
     }
