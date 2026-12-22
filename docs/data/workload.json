@@ -348,24 +348,124 @@
     "pyspark_gluten_iceberg": {
       "target": "gluten",
       "status": "failed",
-      "build_seconds": null,
-      "peak_rss_mb": null,
-      "peak_spill_mb": null,
+      "build_seconds": 101.014,
+      "peak_rss_mb": 4520,
+      "peak_spill_mb": 4149,
       "process_limit": 360,
-      "files_behind": null,
-      "models": 0,
-      "models_ok": 0,
+      "files_behind": 0,
+      "models": 6,
+      "models_ok": 6,
       "versions": {
         "dbt-core": "1.12.8",
         "dbt-spark": "1.11.1",
-        "pyspark": "4.1.1"
+        "pyspark": "4.1.1",
+        "spark": "4.1.1 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)",
+        "gluten": "1.9.0-SNAPSHOT"
       },
       "adapter": "dbt-spark 1.11.1",
-      "model_seconds": {},
-      "model_rows": {},
-      "model_mw": {},
-      "model_files": {},
-      "model_config": {},
+      "model_seconds": {
+        "dim_duid": 4.834,
+        "fct_price": 7.757,
+        "fct_price_today": 5.182,
+        "fct_scada": 10.755,
+        "fct_scada_today": 4.377,
+        "fct_summary": 60.234
+      },
+      "model_rows": {
+        "fct_price_today": 9120,
+        "fct_scada_today": 550312,
+        "fct_summary": 153738807,
+        "fct_scada": 396076369,
+        "fct_price": 4854725,
+        "dim_duid": 691
+      },
+      "model_mw": {
+        "fct_summary": "19007595082.44138"
+      },
+      "model_files": {
+        "fct_price_today": 1824,
+        "fct_scada_today": 1824,
+        "fct_scada": 3211,
+        "fct_price": 3211
+      },
+      "model_config": {
+        "csv_raw_archive_log": {
+          "materialized": "source"
+        },
+        "fct_price_today": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "REGIONID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/spark/marts/fct_price_today.sql",
+          "sql_lines": 20
+        },
+        "fct_scada_today": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "DUID",
+            "SETTLEMENTDATE"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/spark/marts/fct_scada_today.sql",
+          "sql_lines": 18
+        },
+        "fct_summary": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "date",
+            "time",
+            "DUID"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/spark/marts/fct_summary.sql",
+          "sql_lines": 90
+        },
+        "fct_scada": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "DUID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/spark/marts/fct_scada.sql",
+          "sql_lines": 22
+        },
+        "fct_price": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "file",
+            "REGIONID",
+            "SETTLEMENTDATE",
+            "INTERVENTION"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/spark/marts/fct_price.sql",
+          "sql_lines": 22
+        },
+        "dim_duid": {
+          "materialized": "incremental",
+          "strategy": "merge",
+          "unique_key": [
+            "DUID"
+          ],
+          "merge_clauses": false,
+          "path": "models/aemo/spark/dimensions/dim_duid.sql",
+          "sql_lines": 69
+        }
+      },
       "error": "RuntimeError: ivy failed for org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.12.0 after 3 attempts (exit 1): :: USE VERBOSE OR DEBUG MESSAGE LEVEL FOR MORE DETAILS",
       "last_ok": {
         "run_id": "50575735278",

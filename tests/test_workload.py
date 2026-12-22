@@ -243,6 +243,21 @@ def test_an_engine_whose_runner_died_stays_on_the_page():
     assert out["legs"]["duckdb_iceberg"]["last_ok"]["run_id"] == "8"
 
 
+def test_a_leg_that_failed_before_dbt_ran_keeps_its_last_measurements():
+    """No jars, no Spark: the part has neither Spark's version nor any node, and the page used to
+    lose the version. A leg that failed inside dbt still shows its own run."""
+    publish = _publish()
+    old = {"status": "success", "versions": {"spark": "4.1.1"}, "peak_rss_mb": 9, "error": ""}
+    leg = {"engine": "gluten", "run_id": "8", "status": "failed", "error": "ivy", "dag": {}}
+    leg["versions"] = {"pyspark": "4.1.1"}
+    previous = {"legs": {"pyspark_gluten_iceberg": old}}
+    out = publish.page_data({"gluten": leg}, previous)["legs"]["pyspark_gluten_iceberg"]
+    assert out == {**old, "status": "failed", "error": "ivy"}
+    leg["nodes"] = [{"node": "model.x.fct", "status": "error", "seconds": 1}]
+    out = publish.page_data({"gluten": leg}, previous)["legs"]["pyspark_gluten_iceberg"]
+    assert out["versions"] == {"pyspark": "4.1.1"}
+
+
 def test_the_workload_runs_on_a_schedule_and_publishes():
     import yaml
 

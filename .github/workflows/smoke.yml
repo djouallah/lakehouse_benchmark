@@ -120,8 +120,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/${{ matrix.engine }}.txt
 
       # Spark 4 needs JDK 17+. ubuntu-latest already defaults to 17, but "latest" and "default"
       # both drift, and a silent bump to a deprecated tier is not something a benchmark should
@@ -224,8 +222,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/${{ matrix.engine }}.txt
 
       # Spark 4 needs JDK 17+. ubuntu-latest already defaults to 17, but "latest" and "default"
       # both drift, and a silent bump to a deprecated tier is not something a benchmark should

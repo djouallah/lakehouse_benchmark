@@ -93,8 +93,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/workload_test_spark.txt
       - run: pip install -r requirements/workload_test_spark.txt
       - uses: actions/setup-java@v5
         with:
@@ -160,8 +158,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/workload_${{ matrix.engine }}.txt
       # The leg's own stack, as the hourly build installs it, plus what the job counts with:
       # pyiceberg reads the catalog, the ADLS client lists the files under each table.
       - name: Install ${{ matrix.engine }}

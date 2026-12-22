@@ -69,8 +69,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/${{ inputs.engine }}.txt
       - run: pip install -r "requirements/${BENCH_ENGINE}.txt"
       # Polars' plan comes back msgpack-encoded (.github/scripts/capture_plan.py, _polars).
       - if: inputs.engine == 'polars_iceberg'

@@ -135,6 +135,15 @@ def page_data(
     for engine, leg in legs.items():
         old = before.get(BENCH_ENGINE[engine], {})
         ok = leg["status"] == "success"
+        if old and not ok and not leg.get("nodes"):
+            # Failed before dbt ran (a jar download, a login): nothing was measured, so the last
+            # versions, memory and counts stay, with this run's status and error.
+            out["legs"][BENCH_ENGINE[engine]] = {
+                **old,
+                "status": leg["status"],
+                "error": (leg.get("error") or "")[:300],
+            }
+            continue
         out["legs"][BENCH_ENGINE[engine]] = {
             "target": engine,
             "status": leg["status"],

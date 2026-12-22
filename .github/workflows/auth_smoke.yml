@@ -38,10 +38,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            requirements/catalog.txt
-            requirements/duckdb_iceberg.txt
       # catalog.txt for probes 1-4. duckdb_iceberg.txt and the DuckDB CLI for probe 5, which
       # reads a real parquet through DuckDB -- installing the ENGINE's own environment rather
       # than putting duckdb in catalog.txt keeps the catalog-write environment engine-neutral,

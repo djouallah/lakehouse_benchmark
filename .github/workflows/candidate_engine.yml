@@ -56,10 +56,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            requirements/catalog.txt
-            requirements/candidate.txt
       # catalog.txt: pyiceberg (the write gate's independent read-back) and the ADLS client
       # (listing Files/csv, minting the SAS).
       - run: pip install -r requirements/catalog.txt -r requirements/candidate.txt
