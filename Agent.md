@@ -95,6 +95,20 @@ and pytest) runs on every push; the smoke test's `sql` phase runs on a push that
 results are in git history. `candidate_engine.yml` and `auth_smoke.yml` still read the TPC-H
 tables already in the lakehouse (`CH0010`).
 
+## What to run after a version bump
+
+By default, run only what can move the needle: a new Iceberg or Delta feature, or a scale the engine
+could not finish. Do not rerun a benchmark for speed unless performance is explicitly asked for.
+
+- **Iceberg or Delta support** (`capability.yml`, `delta_capability.yml`): run the bumped engine's
+  grid and publish it. If the release adds a feature behind a new setting or syntax, update the
+  probe first, or the grid keeps saying no.
+- **TPC-DS** (`tpcds.yml`): run only a scale the engine currently fails, and only when something in
+  the new version or the bench's settings could fix that failure. The last error is in
+  `docs/data/tpcds_results.csv`. Use `publish=false` until it passes 99/99.
+- **ETL** (`etl.yml`): run only if the engine fails it today.
+- If the blocking issue is still open and nothing else changed, skip the run and say so.
+
 ## Cost
 
 OneLake storage, reads and Fabric CU are billed to **your** workspace, not to GitHub. The data sizes
