@@ -384,11 +384,10 @@ Largest scale each engine completes, cold, every statement answered:
   `ROLLUP` in memory and can't spill. On 4.5.1 the query died before it, in the adaptive GROUP BY's
   merge; with `enable_adaptive_aggregator = 0` on 4.6.0 it gets to the ROLLUP and dies there, at the
   same 11.18 GiB cap (runs 47738300205, 50939612832). Retry when ClickHouse's ROLLUP can spill.
-- **It reads Delta tables on OneLake**, with `deltaLakeAzure()` on the **blob** address: a SAS in the
-  URL (`https://onelake.blob.fabric.microsoft.com/?<sas>`) or workload identity
-  (`extra_credentials(client_id, tenant_id)` plus `AZURE_FEDERATED_TOKEN_FILE`). The dfs address is
-  refused (`IncorrectEndpointError`), a SAS in a connection string fails (`Account must be
-  specified`), and there is no bearer-token option (chDB 4.6.0, run 50945879497).
+- **Delta on OneLake: no.** `deltaLakeAzure()` takes no bearer token, the only credential a Fabric
+  notebook has, so chDB is not in the Delta grid. It reads with a SAS or workload identity (chDB
+  4.6.0, run 50945879497), which doesn't count. Retry when the Delta reader takes a token, as the
+  Iceberg catalog does (`onelake_bearer_token`).
 
 ## Polars
 
