@@ -33,7 +33,7 @@ SESSION_SETTINGS = (
     "SET allow_experimental_insert_into_iceberg = 1",
     # JSONCompact quotes 64-bit integers by default; the probes compare them as numbers.
     "SET output_format_json_quote_64bit_integers = 0",
-    # A table is onelake.ns.table, without backticks around `ns.table` (experimental, ClickHouse 26.12).
+    # A table is onelake.ns.table, no backticks around `ns.table` (experimental, ClickHouse 26.12).
     "SET enable_table_namespaces = 1",
 )
 
