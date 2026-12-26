@@ -29,6 +29,7 @@ ENGINES = (
     "polars",
     "chdb",
     "databend",
+    "iceblood",
     "pyiceberg",
 )
 SQL = ENGINES
@@ -39,6 +40,7 @@ FULL_SQL = (
     "sail",
     "polars",
     "databend",
+    "iceblood",
     "pyiceberg",
 )
 
@@ -57,6 +59,7 @@ ROWS = [
         {
             "spark": ["insert_into"],
             "databend": ["insert_into"],
+            "iceblood": ["insert_into"],
             "polars": ["insert_into"],
             "pyiceberg": ["insert_into"],
             "duckdb": ["insert_values"],
@@ -72,6 +75,7 @@ ROWS = [
         {
             "spark": ["merge_mor"],
             "databend": ["merge_upsert"],
+            "iceblood": ["merge_upsert"],
             "duckdb": ["merge_upsert"],
             "sail": ["merge_mor"],
             "chdb": ["merge_into"],
@@ -84,6 +88,7 @@ ROWS = [
         {
             "spark": ["insert_overwrite"],
             "databend": ["insert_overwrite"],
+            "iceblood": ["insert_overwrite"],
             "duckdb": ["insert_overwrite"],
             "sail": ["insert_overwrite"],
             "chdb": ["insert_overwrite"],
@@ -109,6 +114,7 @@ ROWS = [
         {
             "spark": ["partitioned"],
             "databend": ["partitioned"],
+            "iceblood": ["partitioned"],
             "polars": ["partitioned"],
             "pyiceberg": ["partitioned"],
             "duckdb": ["create_partitioned"],
@@ -144,6 +150,7 @@ ROWS = [
         {
             "spark": ["sort_order"],
             "databend": ["sort_order"],
+            "iceblood": ["sort_order"],
             "duckdb": ["create_sorted"],
             "sail": ["sort_order"],
             "polars": ["sort_order"],
@@ -156,6 +163,7 @@ ROWS = [
         {
             "spark": ["metadata_tables"],
             "databend": ["metadata_tables"],
+            "iceblood": ["metadata_tables"],
             "duckdb": ["metadata_snapshots", "metadata_files"],
             "sail": ["metadata_tables"],
             "polars": ["metadata_tables"],
@@ -216,6 +224,7 @@ ROWS = [
         {
             "spark": ["drop_purge"],
             "databend": ["drop_purge"],
+            "iceblood": ["drop_purge"],
             "duckdb": ["drop_table"],
             "sail": ["drop_purge"],
             "polars": ["drop_purge"],
@@ -227,6 +236,7 @@ ROWS = [
         {
             "spark": ["namespace_create"],
             "databend": ["namespace_create"],
+            "iceblood": ["namespace_create"],
             "duckdb": ["create_schema"],
             "sail": ["namespace_create"],
             "chdb": ["namespace_create"],
@@ -239,6 +249,7 @@ ROWS = [
         {
             "spark": ["namespace_drop"],
             "databend": ["namespace_drop"],
+            "iceblood": ["namespace_drop"],
             "duckdb": ["drop_schema"],
             "sail": ["namespace_drop"],
             "chdb": ["namespace_drop"],
@@ -367,6 +378,7 @@ GROUPS = {
 SITE_KEY = {
     "spark": "pyspark_iceberg",
     "databend": "databend_iceberg",
+    "iceblood": "iceblood_iceberg",
     "polars": "polars_iceberg",
     "duckdb": "duckdb_iceberg",
     "sail": "lakesail_iceberg",

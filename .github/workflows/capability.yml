@@ -20,17 +20,18 @@ on:
         description: Which clients to ask.
         type: choice
         options:
-          - spark,polars,duckdb,sail,chdb,databend,pyiceberg,duckdb_isolation
-          - spark,polars,duckdb,sail,chdb,databend,pyiceberg
+          - spark,polars,duckdb,sail,chdb,databend,iceblood,pyiceberg,duckdb_isolation
+          - spark,polars,duckdb,sail,chdb,databend,iceblood,pyiceberg
           - spark
           - polars
           - duckdb
           - sail
           - chdb
           - databend
+          - iceblood
           - pyiceberg
           - duckdb_isolation
-        default: spark,polars,duckdb,sail,chdb,databend,pyiceberg,duckdb_isolation
+        default: spark,polars,duckdb,sail,chdb,databend,iceblood,pyiceberg,duckdb_isolation
       keep:
         description: Leave the probe tables behind, to inspect them in Fabric.
         type: boolean
@@ -60,7 +61,7 @@ jobs:
     steps:
       - id: plan
         run: |
-          CLIENTS=$(printf '%s' "${{ inputs.clients || 'spark,polars,duckdb,sail,chdb,databend,pyiceberg,duckdb_isolation' }}" \
+          CLIENTS=$(printf '%s' "${{ inputs.clients || 'spark,polars,duckdb,sail,chdb,databend,iceblood,pyiceberg,duckdb_isolation' }}" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
           echo "clients=$CLIENTS" >> "$GITHUB_OUTPUT"
           echo "clients: $CLIENTS"
@@ -74,6 +75,7 @@ jobs:
       || matrix.client == 'sail' && 'LakeSail'
       || matrix.client == 'chdb' && 'chDB'
       || matrix.client == 'databend' && 'Databend'
+      || matrix.client == 'iceblood' && 'Iceblood'
       || matrix.client == 'pyiceberg' && 'pyiceberg (API)'
       || matrix.client == 'duckdb_isolation' && 'DuckDB isolation and transactions'
       || matrix.client }}

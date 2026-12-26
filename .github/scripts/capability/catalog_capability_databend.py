@@ -163,6 +163,16 @@ def _union_days(triples) -> str:
 
 
 class DatabendCapability:
+    label = "Databend"
+    engine_clause = " ENGINE = ICEBERG"
+    partition_by = "PARTITION BY"
+    types = TYPES
+    namespace_kind = "DATABASE"
+    promote = "MODIFY COLUMN c BIGINT"
+    evolve = "PARTITION BY (id)"
+    order = "CLUSTER BY (id)"
+    properties = "SET OPTIONS (probed_at = '{run}')"
+
     def __init__(self, cfg: Config):
         self.cfg = cfg
         self.conn = None
@@ -238,9 +248,9 @@ class DatabendCapability:
         if py != expected:
             raise NoOp(
                 f"{what} returned success; expected {expected}, pyiceberg reads {py}, "
-                f"Databend reads {own}"
+                f"{self.label} reads {own}"
             )
-        agree = "Databend agrees" if own == py else f"Databend reads {own}"
+        agree = f"{self.label} agrees" if own == py else f"{self.label} reads {own}"
         return f"{what}: pyiceberg reads {py}; {agree}"
 
     def _delete_files(self, table: str) -> str:
@@ -258,7 +268,7 @@ class DatabendCapability:
 
     def _create(self, what: str, columns: str = "id BIGINT, v BIGINT", tail: str = "") -> str:
         table = self.name(what)
-        self.sql(f"CREATE TABLE {self.t(table)} ({columns}) ENGINE = ICEBERG {tail}")
+        self.sql(f"CREATE TABLE {self.t(table)} ({columns}){self.engine_clause} {tail}")
         self.created.append(table)
         return table
 
@@ -319,8 +329,8 @@ class DatabendCapability:
     def create_if_not_exists(self) -> str:
         table = self._fresh("ine")
         self.sql(
-            f"CREATE TABLE IF NOT EXISTS {self.t(table)} (id BIGINT, v BIGINT, extra BIGINT) "
-            "ENGINE = ICEBERG"
+            f"CREATE TABLE IF NOT EXISTS {self.t(table)} (id BIGINT, v BIGINT, extra BIGINT)"
+            f"{self.engine_clause}"
         )
         names = [f.name for f in self.iceberg(table).schema().fields]
         rows_ = self._py_rows(table)
@@ -331,13 +341,13 @@ class DatabendCapability:
     def ctas(self) -> str:
         table = self.name("ctas")
         self.created.append(table)
-        self.sql(f"CREATE TABLE {self.t(table)} ENGINE = ICEBERG AS {_select(SEED)}")
+        self.sql(f"CREATE TABLE {self.t(table)}{self.engine_clause} AS {_select(SEED)}")
         return self._expect(table, SEED, "CTAS")
 
     def partitioned(self) -> str:
         if not self.can_create:
             raise Skip("no table could be created")
-        table = self._create("part", "id BIGINT, v BIGINT, p VARCHAR", "PARTITION BY (p)")
+        table = self._create("part", "id BIGINT, v BIGINT, p VARCHAR", f"{self.partition_by} (p)")
         self.sql(
             f"INSERT INTO {self.t(table)} "
             + _union(
@@ -358,7 +368,7 @@ class DatabendCapability:
         columns, part, select = _transform_sql(kind)
         _, _, parts = transform_case(kind)
         try:
-            table = self._create(f"tr_{kind}", columns, f"PARTITION BY ({part})")
+            table = self._create(f"tr_{kind}", columns, f"{self.partition_by} ({part})")
             self.sql(f"INSERT INTO {self.t(table)} {select}")
         except Refused as exc:
             return kind, REFUSED, str(exc)
@@ -379,7 +389,7 @@ class DatabendCapability:
         return self._transforms(TEMPORAL)
 
     def _typed(self, name: str) -> tuple[str, str, str]:
-        column, literal = TYPES[name]
+        column, literal = self.types[name]
         try:
             table = self._create(f"type_{name}", f"id BIGINT, x {column}")
             self.sql(f"INSERT INTO {self.t(table)} SELECT CAST(1 AS BIGINT), {literal}")
@@ -400,9 +410,9 @@ class DatabendCapability:
 
     def sort_order(self) -> str:
         table = self._fresh("sorted")
-        self.sql(f"ALTER TABLE {self.t(table)} CLUSTER BY (id)")
+        self.sql(f"ALTER TABLE {self.t(table)} {self.order}")
         if not self.iceberg(table).sort_order().fields:
-            raise NoOp("CLUSTER BY returned success and the table has no sort order")
+            raise NoOp(f"{self.order} returned success and the table has no sort order")
         return "sort order set"
 
     # -- write -------------------------------------------------------------------------------
@@ -465,7 +475,9 @@ class DatabendCapability:
         holding only the new rows. A drop and a fresh create is not a replace."""
         table = self._fresh("replace")
         uuid = self.iceberg(table).metadata.table_uuid
-        self.sql(f"CREATE OR REPLACE TABLE {self.t(table)} ENGINE = ICEBERG AS {_select(NEW_ROWS)}")
+        self.sql(
+            f"CREATE OR REPLACE TABLE {self.t(table)}{self.engine_clause} AS {_select(NEW_ROWS)}"
+        )
         result = self._expect(table, NEW_ROWS, "CREATE OR REPLACE TABLE ... AS")
         if self.iceberg(table).metadata.table_uuid != uuid:
             raise Refused(f"{result}, but as a NEW table: dropped and re-created, not replaced")
@@ -502,12 +514,12 @@ class DatabendCapability:
             raise Skip("no table could be created")
         table = self._create("promote", "id BIGINT, c INT")
         self.sql(f"INSERT INTO {self.t(table)} SELECT CAST(1 AS BIGINT), CAST(7 AS INT)")
-        self.sql(f"ALTER TABLE {self.t(table)} MODIFY COLUMN c BIGINT")
+        self.sql(f"ALTER TABLE {self.t(table)} {self.promote}")
         return promotion_check(self.iceberg(table))
 
     def partition_evolution(self) -> str:
         table = self._fresh("specevo")
-        self.sql(f"ALTER TABLE {self.t(table)} PARTITION BY (id)")
+        self.sql(f"ALTER TABLE {self.t(table)} {self.evolve}")
         spec = [str(f.transform) for f in self.iceberg(table).spec().fields]
         if not spec:
             raise NoOp("returned success and the table is still unpartitioned")
@@ -526,7 +538,7 @@ class DatabendCapability:
 
     def set_property(self) -> str:
         table = self._fresh("props")
-        self.sql(f"ALTER TABLE {self.t(table)} SET OPTIONS (probed_at = '{self.run}')")
+        self.sql(f"ALTER TABLE {self.t(table)} {self.properties.format(run=self.run)}")
         if self.iceberg(table).properties.get("probed_at") != self.run:
             raise NoOp("returned success and the property is not on the table")
         return "the property is on the table"
@@ -798,7 +810,7 @@ class DatabendCapability:
 
     def namespace_create(self) -> str:
         ns = self.name("ns")
-        self.sql(f'CREATE DATABASE {CATALOG}."{ns}"')
+        self.sql(f'CREATE {self.namespace_kind} {CATALOG}."{ns}"')
         self.namespaces.append(ns)
         if (ns,) not in self.pyiceberg().list_namespaces():
             raise NoOp("CREATE DATABASE returned success and pyiceberg does not list it")
@@ -808,14 +820,14 @@ class DatabendCapability:
         if not self.namespaces:
             raise Skip("no namespace was created to drop")
         ns = self.namespaces[-1]
-        self.sql(f'DROP DATABASE {CATALOG}."{ns}"')
+        self.sql(f'DROP {self.namespace_kind} {CATALOG}."{ns}"')
         if (ns,) in self.pyiceberg().list_namespaces():
             raise NoOp("DROP DATABASE returned success and pyiceberg still lists it")
         self.namespaces.remove(ns)
         return "the empty namespace is gone"
 
     def namespace_existing(self) -> str:
-        self.sql(f'CREATE DATABASE IF NOT EXISTS {CATALOG}."{self.ns}"')
+        self.sql(f'CREATE {self.namespace_kind} IF NOT EXISTS {CATALOG}."{self.ns}"')
         return f"accepted on the existing `{self.ns}`"
 
     def list_tables(self) -> str:
@@ -824,7 +836,7 @@ class DatabendCapability:
         return tables_listed(self.pyiceberg(), self.ns, statement, lambda: self.sql(statement))
 
     def list_namespaces(self) -> str:
-        statement = f"SHOW DATABASES FROM {CATALOG}"
+        statement = f"SHOW {self.namespace_kind}S FROM {CATALOG}"
         return namespaces_listed(self.ns, self.sql(statement), statement)
 
     def drop_purge(self) -> str:
@@ -970,7 +982,7 @@ def write_step_summary(probe: DatabendCapability) -> None:
         return
     counts = probe.report.tally()
     lines = [
-        "## OneLake Iceberg REST catalog, asked by Databend",
+        f"## OneLake Iceberg REST catalog, asked by {probe.label}",
         "",
         f"{counts[SUPPORTED]} supported · {counts[REFUSED]} refused · "
         f"{counts[NOOP]} accepted then ignored · "
@@ -978,27 +990,27 @@ def write_step_summary(probe: DatabendCapability) -> None:
         "",
         *probe.report.markdown(),
         "",
-        f"Databend `{probe.version}` · namespace `{probe.ns}` · run `{probe.run}`",
+        f"{probe.label} `{probe.version}` · namespace `{probe.ns}` · run `{probe.run}`",
     ]
     with open(target, "a", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
 
 
-def main() -> int:
-    if not any_wanted(PROBES):
+def main(client=DatabendCapability, probes=PROBES) -> int:
+    if not any_wanted(probes):
         print(f"this run asks none of {', '.join(sorted(asked()))} of this client")
         return 0
     cfg = Config.from_env()
-    probe = DatabendCapability(cfg)
+    probe = client(cfg)
     print(f"workspace {cfg.workspace_id}  lakehouse {cfg.lakehouse_id}  namespace {NAMESPACE}")
 
     try:
-        for group, question, method in PROBES:
+        for group, question, method in probes:
             if not wanted(method):
                 continue
             ok = probe.report.run(group, question, getattr(probe, method))
             if not ok and method == "session":
-                print("\nstopped: no Databend session, so nothing below could be asked")
+                print(f"\nstopped: no {probe.label} session, so nothing below could be asked")
                 write_step_summary(probe)
                 return 1
     finally:
@@ -1019,7 +1031,7 @@ def main() -> int:
         f"{counts[SKIPPED]} skipped, {counts[BROKEN]} could not be asked"
     )
     write_step_summary(probe)
-    probe.report.save("databend", probe.version)
+    probe.report.save(probe.label.lower(), probe.version)
     return 0
 
 

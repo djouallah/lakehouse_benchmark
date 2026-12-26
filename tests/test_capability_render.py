@@ -1,6 +1,7 @@
 """.github/scripts/capability/render_readme.py: the site grid, from readings."""
 
 import importlib.util
+import inspect
 import json
 from pathlib import Path
 
@@ -117,6 +118,25 @@ def test_nothing_the_catalog_decides_is_probed_or_shown():
             assert word not in text, f"{script.name}: {word}"
 
 
+def _probe_source(engine, key):
+    scripts = _SCRIPT.parent
+    if engine == "iceblood":
+        # The SQL probes inherit their fixtures and checks; verify the effective method.
+        from pytest import MonkeyPatch
+
+        with MonkeyPatch.context() as patch:
+            patch.syspath_prepend(str(scripts))
+            import catalog_capability_iceblood as client
+
+            assert key in {method for _, _, method in client.PROBES}
+            return inspect.getsource(getattr(client.IcebloodCapability, key))
+    script = scripts / f"catalog_capability_{engine}.py"
+    text = script.read_text(encoding="utf-8")
+    assert f"def {key}(self)" in text, f"{script.name}: {key}"
+    assert f'"{key}"),' in text, f"{script.name}: {key} is not in PROBES"
+    return text.split(f"def {key}(self)")[1].split("\n    def ")[0]
+
+
 def test_every_engine_asks_the_metadata_read_probes():
     """File pruning and MAX from the metadata are asked of every engine, the same way."""
     sources = dict(render_readme.ROWS)
@@ -126,12 +146,7 @@ def test_every_engine_asks_the_metadata_read_probes():
     ):
         assert sources[label] == {e: [key] for e in render_readme.ENGINES}
         for engine in render_readme.ENGINES:
-            script = (
-                _ROOT / ".github" / "scripts" / "capability" / f"catalog_capability_{engine}.py"
-            )
-            text = script.read_text(encoding="utf-8")
-            assert f"def {key}(self)" in text, f"{script.name}: {key}"
-            assert f'"{key}"),' in text, f"{script.name}: {key} is not in PROBES"
+            _probe_source(engine, key)
 
 
 def test_every_spark_cell_has_a_probe():
@@ -155,14 +170,11 @@ def test_every_sql_engine_is_probed_on_every_row():
     for label, sources in render_readme.ROWS:
         assert set(render_readme.SQL) <= set(sources), label
         for engine, keys in sources.items():
-            script = scripts / f"catalog_capability_{engine}.py"
-            text = script.read_text(encoding="utf-8")
             for key in keys:
                 if engine == "duckdb" and key.startswith("race_"):
                     assert f'"{key}": (' in isolation, f"isolation_duckdb.py: {key}"
                     continue
-                assert f"def {key}(self)" in text, f"{script.name}: {key}"
-                assert f'"{key}"),' in text, f"{script.name}: {key} is not in PROBES"
+                _probe_source(engine, key)
 
 
 def test_insert_select_reads_the_table_it_writes():
@@ -171,12 +183,7 @@ def test_insert_select_reads_the_table_it_writes():
     for engine in dict(render_readme.ROWS)["INSERT ... SELECT"]:
         if engine == "pyiceberg":
             continue
-        script = _ROOT / ".github" / "scripts" / "capability" / f"catalog_capability_{engine}.py"
-        probe = (
-            script.read_text(encoding="utf-8")
-            .split("def insert_select(self)")[1]
-            .split("\n    def ")[0]
-        )
+        probe = _probe_source(engine, "insert_select")
         assert 'SELECT id + 10, v FROM {self.t(table)}"' in probe, engine
 
 
@@ -210,10 +217,7 @@ def test_a_truncate_that_is_not_metadata_only_is_a_no():
 def test_every_truncate_probe_reads_how_it_committed():
     """Each engine with a TRUNCATE row asks the same metadata-only question of its snapshot."""
     for engine in dict(render_readme.ROWS)["TRUNCATE"]:
-        script = _ROOT / ".github" / "scripts" / "capability" / f"catalog_capability_{engine}.py"
-        probe = (
-            script.read_text(encoding="utf-8").split("def truncate(self)")[1].split("\n    def ")[0]
-        )
+        probe = _probe_source(engine, "truncate")
         assert "truncate_kind(self.iceberg(table))" in probe, engine
 
 
