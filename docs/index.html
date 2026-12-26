@@ -1386,8 +1386,8 @@ function renderRealWorkload() {
   const engineVersion = (e, v) => {
     const spark = /^([\d.]+) \+ iceberg Apache Iceberg ([\d.]+)/.exec(v.spark ?? "");
     if (spark) return `Spark ${spark[1]}${v.gluten ? `, Gluten ${v.gluten}` : ""}, Iceberg ${spark[2]}`;
-    const parts = [["duckdb", "duckdb"], ["polars", "polars"], ["pysail", "pysail"], ["deltalake", "deltalake"]]
-      .filter(([k]) => v[k]).map(([k, n]) => `${n} ${v[k]}`);
+    const parts = ["duckdb", "polars", "pysail", "iceblood", "deltalake"]
+      .filter(k => v[k]).map(k => `${k} ${v[k]}`);
     return parts.join(", ");
   };
   // Agent friendly: an agent can set the whole stack up and run it alone with `pip install`: no JVM, no
