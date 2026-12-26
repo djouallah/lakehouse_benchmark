@@ -16,7 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "workload"
 # The model tree each engine runs: gluten and sail share the Spark SQL tree, and the Delta legs
 # run their engine's: duckrun the duckdb tree, polars_delta the polars tree.
-SHARED = {"gluten": "spark", "sail": "spark", "duckrun": "duckdb", "polars_delta": "polars"}
+SHARED = {
+    "gluten": "spark",
+    "sail": "spark",
+    "duckrun": "duckdb",
+    "iceblood": "duckdb",
+    "polars_delta": "polars",
+}
 TREE = {e: SHARED.get(e, e) for e in ENGINES}
 TREES = sorted(set(TREE.values()))
 

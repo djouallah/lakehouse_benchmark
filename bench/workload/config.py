@@ -10,12 +10,12 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-from bench.config import ICEBERG_ENDPOINT, Config
+from bench.config import ICEBERG_ENDPOINT, ONELAKE_BLOB, Config
 
 # The dbt targets, in run order. Same names as workload/profiles.yml and the model trees under
 # workload/models/aemo/, except the legs that share a tree: gluten and sail the `spark` one,
-# duckrun the `duckdb` one (DuckDB SQL, Delta out), polars_delta the `polars` one.
-ENGINES = ("duckdb", "polars", "gluten", "sail", "duckrun", "polars_delta")
+# duckrun and Iceblood the `duckdb` one, polars_delta the `polars` one.
+ENGINES = ("duckdb", "polars", "gluten", "sail", "duckrun", "polars_delta", "iceblood")
 
 # The legs that write Delta, not Iceberg: their tables are folders under the lakehouse's Tables/,
 # outside the Iceberg REST catalog, so the catalog-side jobs (reset, table maintenance and its
@@ -27,6 +27,7 @@ ICEBERG_ENGINES = tuple(e for e in ENGINES if e not in DELTA_ENGINES)
 # shown there.
 BENCH_ENGINE = {
     "duckdb": "duckdb_iceberg",
+    "iceblood": "iceblood_iceberg",
     "polars": "polars_iceberg",
     "gluten": "pyspark_gluten_iceberg",
     "sail": "lakesail_iceberg",
@@ -79,7 +80,7 @@ class WorkloadConfig(Config):
 
     def dbt_env(self, token: str) -> dict[str, str]:
         """What workload/profiles.yml and the models read, besides process_limit."""
-        return {
+        env = {
             "ONELAKE_TOKEN": token,
             "ONELAKE_ENDPOINT": ICEBERG_ENDPOINT,
             "WAREHOUSE_PATH": self.warehouse,
@@ -91,6 +92,13 @@ class WorkloadConfig(Config):
             # ids, FABRIC_WORKSPACE_ID / FABRIC_LAKEHOUSE_ID, from the job's environment.
             "ONELAKE_TABLES_PATH": self.tables_abfss,
         }
+        if self.engine == "iceblood":
+            env.update(
+                AZURE_STORAGE_TOKEN=token,
+                AZURE_STORAGE_ACCOUNT="onelake",
+                AZURE_STORAGE_ENDPOINT=f"https://{ONELAKE_BLOB}",
+            )
+        return env
 
     @classmethod
     def from_env(cls) -> WorkloadConfig:

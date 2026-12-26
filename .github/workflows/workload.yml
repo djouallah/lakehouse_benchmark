@@ -3,7 +3,7 @@ name: dbt workload
 # THE "MY WORKLOAD" TEST: the fabric-dbt-examples dbt project (workload/, see workload/SOURCE),
 # run by bench on its own engines and auth: five legs on Iceberg, two on Delta.
 #
-#   land  ->  dbt (matrix: duckdb, polars, gluten, trino, sail on Iceberg;
+#   land  ->  dbt (matrix: duckdb, polars, gluten, iceblood, sail on Iceberg;
 #                  duckrun, polars_delta on Delta; one at a time)  ->  grade
 #
 # ON A SCHEDULE, DAILY, NEVER RESET: new AEMO files land every run and each engine folds
@@ -23,9 +23,9 @@ on:
   workflow_dispatch:
     inputs:
       engines:
-        description: Comma-separated dbt targets (duckdb, polars, gluten, sail, duckrun, polars_delta).
+        description: Comma-separated dbt targets (duckdb, polars, gluten, sail, duckrun, polars_delta, iceblood).
         type: string
-        default: duckdb,polars,gluten,sail,duckrun,polars_delta
+        default: duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
       process_limit:
         description: Files each fact model folds per run, newest first, the same for every engine. A backlog converges over runs.
         type: string
@@ -92,7 +92,7 @@ jobs:
         run: |
           ENGINES="${{ inputs.engines }}"
           if [ -z "$ENGINES" ]; then
-            ENGINES=duckdb,polars,gluten,sail,duckrun,polars_delta
+            ENGINES=duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
           fi
           ENGINES=$(printf '%s' "$ENGINES" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
@@ -137,6 +137,7 @@ jobs:
       || matrix.engine == 'polars' && '🐻‍❄️ dbt-polars'
       || matrix.engine == 'gluten' && '🚀 dbt-spark on Gluten/Velox'
       || matrix.engine == 'sail' && '⛵ dbt-spark on LakeSail'
+      || matrix.engine == 'iceblood' && 'dbt-iceblood'
       || matrix.engine == 'duckrun' && '🦆 duckrun (Delta)'
       || matrix.engine == 'polars_delta' && '🐻‍❄️ dbt-polars (Delta)'
       || matrix.engine }}

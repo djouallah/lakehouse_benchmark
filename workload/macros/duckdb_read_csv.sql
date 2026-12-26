@@ -15,6 +15,10 @@
   {%- set spec = aemo_spec(record) -%}
   read_csv(
     {{ paths_expr }},
+    {% if target.type == 'iceblood' %}
+    parallel = false,
+    delim = ',',
+    {% endif %}
     skip = 1,
     header = 0,
     all_varchar = 1,
@@ -22,6 +26,9 @@
       {%- for name, type in spec['columns'] %}
       '{{ name }}': '{{ type }}'{{ "," if not loop.last }}
       {%- endfor %}
+      {%- if target.type == 'iceblood' %}
+        {%- for i in range(spec['columns'] | length, 130) %}, 'pad_{{ i }}': 'VARCHAR'{% endfor %}
+      {%- endif %}
     },
     filename = 1,
     null_padding = true,

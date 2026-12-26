@@ -34,6 +34,10 @@
   {%- endif -%}
 {% endmacro %}
 
+{% macro iceblood__maintenance_sql(schema, table, step, older_than, retention) %}
+  {{ return(spark__maintenance_sql(schema, table, step, older_than, retention) | replace('CALL onelake.system.', 'CALL system.')) }}
+{% endmacro %}
+
 {#-- Polars SQL: the same procedures, on the profile's catalog `onelake`. Not reached yet:
      dbt-polars refuses CALL (datamindedbe/dbt-polars#79), so workload_maintain_engine.py sends
      these statements through Polars' SQL until it is fixed. --#}

@@ -4,6 +4,18 @@
 aemo_electricity:
   target: duckdb
   outputs:
+    iceblood:
+      type: iceblood
+      database: onelake
+      schema: dbt_iceblood_mart
+      threads: 1
+      attach:
+        - path: "{{ env_var('WAREHOUSE_PATH') }}"
+          alias: onelake
+          options:
+            uri: "{{ env_var('ONELAKE_ENDPOINT') }}"
+            token: "{{ env_var('ONELAKE_TOKEN') }}"
+            stage_create_tables: false
     duckdb:
       type: duckdb
       path: ':memory:'

@@ -2,6 +2,7 @@
 # and cut down to the legs bench can run on its own engines and its own auth:
 #
 #   duckdb   dbt-duckdb, ATTACHed to the OneLake Iceberg REST catalog   (the source's `iceberg`)
+#   iceblood dbt-iceblood, OneLake Iceberg REST catalog (the duckdb SQL tree)
 #   polars   dbt-polars, pyiceberg REST catalog (+ an Azure storage catalog over the landing)
 #   gluten   dbt-spark `method: session` on Spark + Gluten/Velox, Iceberg (port of the Delta `spark`)
 #   trino    dbt-trino on bench's Trino container, Iceberg (ported from the spark tree)
@@ -59,7 +60,7 @@ models:
       # (_staging.yml, _dimensions.yml, _marts.yml) sit one level above these keys so one patch
       # documents and tests whichever tree is enabled.
       duckdb:
-        +enabled: "{{ target.name in ['duckdb', 'duckrun'] }}"
+        +enabled: "{{ target.name in ['duckdb', 'duckrun', 'iceblood'] }}"
         dimensions: {+schema: mart}
         marts:      {+schema: landing}
       polars:
@@ -82,6 +83,6 @@ data_tests:
       # the `spark` target, stock Spark, against every leg's tables, Iceberg and Delta
       # (.github/scripts/workload_test.py, WORKLOAD_LEG). The other trees' tests run only if a
       # target of theirs is tested by hand.
-      duckdb: {+enabled: "{{ target.name in ['duckdb', 'duckrun'] }}"}
+      duckdb: {+enabled: "{{ target.name in ['duckdb', 'duckrun', 'iceblood'] }}"}
       polars: {+enabled: "{{ target.name in ['polars', 'polars_delta'] }}"}
       spark:  {+enabled: "{{ target.name in ['gluten', 'sail', 'spark'] }}"}

@@ -31,7 +31,7 @@ on:
       engines:
         description: Comma-separated legs to maintain (e.g. only the ones that failed). Publishing updates only these legs.
         type: string
-        default: duckdb,polars,gluten,sail,duckrun,polars_delta
+        default: duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
       tests:
         description: Run every leg's dbt tests first. Off for a maintenance-only trial.
         type: boolean
@@ -66,7 +66,7 @@ jobs:
         env:
           ENGINES: ${{ inputs.engines }}
         run: |
-          ALL=duckdb,polars,gluten,sail,duckrun,polars_delta
+          ALL=duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
           ENGINES=$(printf '%s' "${ENGINES:-$ALL}" | tr -d ' ')
           echo "engines=$(printf '%s' "$ENGINES" | jq -Rc 'split(",") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
           if [ "$ENGINES" = "$ALL" ]; then echo "all=true"; else echo "all=false"; fi >> "$GITHUB_OUTPUT"
