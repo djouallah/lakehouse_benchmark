@@ -19,9 +19,10 @@ from bench.tpch.engines.iceblood_iceberg import IcebloodIceberg as Reader
 def csv_source(uris: list[str]) -> str:
     paths = ", ".join("'" + uri.replace("'", "''") + "'" for uri in uris)
     columns = ", ".join(f"'{name}': 'VARCHAR'" for name in (*COLUMNS, *PAD_COLS))
+    # Quoted line breaks in the 1,000-file set make mid-file splits ambiguous.
     return (
         f"read_csv([{paths}], header=false, delim=',', auto_detect=false, filename=true, "
-        f"null_padding=true, columns={{{columns}}})"
+        f"parallel=false, null_padding=true, columns={{{columns}}})"
     )
 
 
