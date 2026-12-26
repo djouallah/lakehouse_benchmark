@@ -6,7 +6,7 @@ name: dbt workload
 #   land  ->  dbt (matrix: duckdb, polars, gluten, iceblood, sail on Iceberg;
 #                  duckrun, polars_delta on Delta; one at a time)  ->  grade
 #
-# ON A SCHEDULE, DAILY, NEVER RESET: new AEMO files land every run and each engine folds
+# ON A SCHEDULE, NEVER RESET: new AEMO files land daily and each engine folds
 # process_limit of them into its own tables, which only grow. The In production tab shows how far
 # each engine has got -- files behind, peak RSS -- and an engine whose runner dies (out of memory)
 # stays on the page as "died", carried forward from the last run (workload_publish.py).
@@ -20,6 +20,8 @@ on:
     # starts queues behind it (the group keeps one pending); nothing is lost, the builds are
     # incremental.
     - cron: "23 3 * * *"
+    # Iceblood catches up on already-landed files outside the daily build window (UTC).
+    - cron: "11,41 0-2,5-23 * * *"
   workflow_dispatch:
     inputs:
       engines:
@@ -62,6 +64,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  ICEBLOOD_CATCHUP: ${{ github.event.schedule == '11,41 0-2,5-23 * * *' }}
   PYTHONPATH: ${{ github.workspace }}
   PYTHONUNBUFFERED: "1"
   FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
@@ -82,16 +85,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
+        if: env.ICEBLOOD_CATCHUP != 'true'
         with:
           python-version: "3.12"
       - run: pip install -r requirements/workload_land.txt
+        if: env.ICEBLOOD_CATCHUP != 'true'
 
-      # The schedule runs every engine; a leg still behind catches up a batch a run alongside the
-      # others. A manual dispatch runs exactly the engines it names.
+      # Only the extra schedule is gated by the last published backlog.
       - id: plan
+        env:
+          ENGINES: ${{ inputs.engines }}
         run: |
-          ENGINES="${{ inputs.engines }}"
-          if [ -z "$ENGINES" ]; then
+          if [ "$ICEBLOOD_CATCHUP" = true ]; then
+            behind=$(jq -r '.legs.iceblood_iceberg.files_behind' docs/data/workload.json)
+            if [ "$behind" = 0 ]; then
+              echo "Iceblood is caught up; skipping this batch."
+              exit 0
+            fi
+            ENGINES=iceblood
+          elif [ -z "$ENGINES" ]; then
             ENGINES=duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
           fi
           ENGINES=$(printf '%s' "$ENGINES" \
@@ -101,6 +113,7 @@ jobs:
           echo "engines: $ENGINES"
 
       - name: Land the AEMO files into Files/dbt (idempotent)
+        if: env.ICEBLOOD_CATCHUP != 'true'
         env:
           DOWNLOAD_LIMIT: ${{ inputs.download_limit || '6' }}
           DAILY_DOWNLOAD_LIMIT: ${{ inputs.daily_download_limit || '360' }}
@@ -131,7 +144,7 @@ jobs:
   dbt:
     needs: [land, reset]
     # Runs after reset, or without it when reset was not asked for (skipped is fine, failed is not).
-    if: ${{ !cancelled() && needs.land.result == 'success' && needs.reset.result != 'failure' }}
+    if: ${{ !cancelled() && needs.land.result == 'success' && needs.land.outputs.engines != '' && needs.reset.result != 'failure' }}
     name: >-
       ${{ matrix.engine == 'duckdb' && '🦆 dbt-duckdb'
       || matrix.engine == 'polars' && '🐻‍❄️ dbt-polars'
@@ -279,7 +292,7 @@ jobs:
 
   grade:
     needs: [land, dbt]
-    if: ${{ !cancelled() && needs.land.result == 'success' }}
+    if: ${{ !cancelled() && needs.land.result == 'success' && needs.land.outputs.engines != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

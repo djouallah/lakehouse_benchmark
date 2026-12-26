@@ -84,6 +84,8 @@ gh workflow run tpcds.yml -f engines=iceblood_iceberg -f sf=10
 gh workflow run capability.yml -f clients=iceblood -f publish=true
 gh workflow run iceblood_delta.yml  # read-only Delta diagnostic, not a writer score
 gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish=true
+# Extra Iceblood batches use already-landed files at :11 and :41 UTC (except 03:00-04:59).
+# A published daily backlog of zero skips these builds; the daily all-engine run stays active.
 ```
 
 | Workflow | Inputs (default) |
