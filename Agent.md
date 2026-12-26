@@ -106,6 +106,9 @@ tables already in the lakehouse (`CH0010`).
 
 ## What to run after a version bump
 
+All Iceblood jobs use the latest compatible stable release from PyPI via
+[`requirements/iceblood.txt`](requirements/iceblood.txt). Keep the dbt adapter version separate.
+
 By default, run only what can move the needle: a new Iceberg or Delta feature, or a scale the engine
 could not finish. Do not rerun a benchmark for speed unless performance is explicitly asked for.
 
