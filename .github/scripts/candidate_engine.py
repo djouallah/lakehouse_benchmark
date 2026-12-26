@@ -32,7 +32,7 @@ from collections import Counter
 from pathlib import Path
 
 from bench import auth, onelake, scrub
-from bench.config import ICEBERG_ENDPOINT, ONELAKE_DFS
+from bench.config import ICEBERG_ENDPOINT, ONELAKE_BLOB, ONELAKE_DFS
 from bench.etl.config import EtlConfig
 from bench.etl.data import csv_names
 from bench.etl.schema import COLUMNS, FILTER
@@ -1118,7 +1118,74 @@ class Databend(Candidate):
         }
 
 
+class Iceblood(Candidate):
+    name = "iceblood"
+    dialect = "duckdb_iceberg"
+    list_namespaces = "SHOW SCHEMAS FROM onelake"
+
+    def start(self) -> None:
+        import iceblood
+
+        self.image = f"iceblood=={self.version()}"
+        self.conn = iceblood.connect(
+            env={
+                "AZURE_STORAGE_ACCOUNT": "onelake",
+                "AZURE_STORAGE_ENDPOINT": f"https://{ONELAKE_BLOB}",
+                "AZURE_STORAGE_TOKEN": auth.onelake_token(),
+            }
+        )
+
+    def version(self) -> str:
+        from importlib.metadata import version
+
+        return version(self.name)
+
+    def sql(self, statement: str) -> list[tuple]:
+        return self.conn.sql(statement).fetchall()
+
+    def attach_variants(self, token: str, sas: str) -> dict[str, list[str]]:
+        return {
+            "REST bearer + Azure storage bearer": [
+                f"ATTACH '{self.cfg.warehouse}' AS onelake (TYPE iceberg, "
+                f"URI '{ICEBERG_ENDPOINT}', TOKEN getenv('AZURE_STORAGE_TOKEN'))"
+            ]
+        }
+
+    def use_catalog(self) -> list[str]:
+        return [f"USE onelake.{self.cfg.schema}"]
+
+    def _csv_source(self, path: str) -> str:
+        names = [*COLUMNS, *(f"extra{i}" for i in range(len(COLUMNS), CSV_MAX_WIDTH))]
+        columns = ", ".join(f"'{name}': 'VARCHAR'" for name in names)
+        return (
+            f"read_csv('{path}', header=false, delim=',', auto_detect=false, "
+            f"null_padding=true, columns={{{columns}}})"
+        )
+
+    def files_variants(self, path: str, sas: str) -> dict[str, str]:
+        where = " AND ".join(f"{c} = '{v}'" for c, v in FILTER)
+        return {
+            "abfss, padded CSV": f"SELECT count(*), sum(TRY_CAST(TOTALCLEARED AS DOUBLE)) "
+            f"FROM {self._csv_source(path)} WHERE {where}"
+        }
+
+    def files_diagnostics(self, path: str, sas: str) -> dict[str, str]:
+        return {
+            "I/UNIT/VERSION": f"SELECT I, UNIT, VERSION, count(*) FROM {self._csv_source(path)} "
+            "GROUP BY 1, 2, 3 ORDER BY 4 DESC LIMIT 12"
+        }
+
+    def write_variants(self, table: str, source: str) -> dict[str, list]:
+        return {
+            "catalog create + Iceblood INSERT": [
+                lambda: _create_unstaged(self.cfg, table),
+                f"INSERT INTO onelake.{WRITE_NS}.{table} SELECT * FROM {source}",
+            ]
+        }
+
+
 CANDIDATES = {
+    "iceblood": Iceblood,
     "starrocks": StarRocks,
     "trino": Trino,
     "doris": Doris,

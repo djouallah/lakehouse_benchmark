@@ -7,8 +7,7 @@ name: candidate engine
 #                   lakehouse Files section (the ETL's landed CSVs)
 #   3. write        an Iceberg table created and filled through the same catalog
 #
-# .github/scripts/candidate_engine.py starts the candidate's container itself, so this file stays
-# engine-agnostic: a new candidate is a class in that script and an option below.
+# .github/scripts/candidate_engine.py starts the candidate's container or Python session.
 
 on:
   workflow_dispatch:
@@ -16,10 +15,10 @@ on:
       candidate:
         description: Engine to try.
         type: choice
-        options: ["doris", "databend"]
+        options: ["doris", "databend", "iceblood"]
         default: databend
       image:
-        description: Container image. Empty uses the candidate's default.
+        description: Container image. Empty uses the candidate's default. Ignored for Iceblood.
         type: string
         default: ""
       sf:
@@ -59,6 +58,8 @@ jobs:
       # catalog.txt: pyiceberg (the write gate's independent read-back) and the ADLS client
       # (listing Files/csv, minting the SAS).
       - run: pip install -r requirements/catalog.txt -r requirements/candidate.txt
+      - if: inputs.candidate == 'iceblood'
+        run: pip install iceblood==0.1.4
 
       # OIDC only. No client secret exists on this app registration.
       - uses: azure/login@v3
