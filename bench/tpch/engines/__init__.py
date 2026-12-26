@@ -39,6 +39,10 @@ def get_engine(name: str, cfg: Config):
         from bench.tpch.engines.pyspark_iceberg import PysparkIceberg
 
         return PysparkIceberg(cfg)
+    if name == "iceblood_iceberg":
+        from bench.tpch.engines.iceblood_iceberg import IcebloodIceberg
+
+        return IcebloodIceberg(cfg)
     if name == "databend_iceberg":
         from bench.tpch.engines.databend_iceberg import DatabendIceberg
 

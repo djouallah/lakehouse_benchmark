@@ -29,6 +29,7 @@ ENGINES = (
     "pyspark_gluten_iceberg",
     # Rust end to end: currently the all-in-one nightly image over MySQL (bench/databend.py).
     "databend_iceberg",
+    "iceblood_iceberg",
     "daft_iceberg",
 )
 

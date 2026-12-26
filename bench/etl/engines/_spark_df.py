@@ -13,9 +13,8 @@ as extra string columns gives every token a home; they are dropped right after t
 
 from __future__ import annotations
 
-from bench.etl.schema import COLUMNS, TIMESTAMP_FORMAT_SPARK
+from bench.etl.schema import COLUMNS, PAD_COLS, TIMESTAMP_FORMAT_SPARK
 
-PAD_COLS = [f"COL_{i}" for i in range(54, 131)]
 BASE_SCHEMA = ",".join(f"{column} STRING" for column in COLUMNS)
 USER_SCHEMA = BASE_SCHEMA + "," + ",".join(f"{column} STRING" for column in PAD_COLS)
 KEEP_AS_IS = {"SETTLEMENTDATE", "DUID", "UNIT", "filename"}

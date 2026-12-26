@@ -32,7 +32,7 @@ from bench import auth, databend, scrub
 from bench.config import ONELAKE_BLOB
 from bench.etl import iceberg
 from bench.etl.config import TABLE, EtlConfig
-from bench.etl.schema import COLUMNS, FILTER, numeric_columns
+from bench.etl.schema import COLUMNS, FILTER, arrow_schema, numeric_columns
 
 FORMAT = "aemo_csv"
 # Ragged AEMO rows: short ones NULL-padded, long ones cut, rather than an error.
@@ -41,21 +41,6 @@ CREATE_FORMAT = (
     "FIELD_DELIMITER = ',' QUOTE = '\"' ERROR_ON_COLUMN_COUNT_MISMATCH = false"
 )
 POSITION = {c: f"${i + 1}" for i, c in enumerate(COLUMNS)}
-
-
-def arrow_schema():
-    """The table's columns, in the order the INSERT's SELECT lists them."""
-    import pyarrow as pa
-
-    return pa.schema(
-        [("UNIT", pa.string()), ("DUID", pa.string())]
-        + [(c, pa.float64()) for c in numeric_columns()]
-        + [
-            ("SETTLEMENTDATE", pa.timestamp("us")),
-            ("filename", pa.string()),
-            ("year", pa.int32()),
-        ]
-    )
 
 
 class DatabendIceberg:

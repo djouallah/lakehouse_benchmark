@@ -34,6 +34,7 @@ ETL_ENGINES = (
     "pyspark_gluten_iceberg",
     "pandas_iceberg",
     "databend_iceberg",
+    "iceblood_iceberg",
 )
 
 # The Iceberg table each engine writes inside namespace T{n}. The notebook's names, kept.
@@ -47,6 +48,7 @@ TABLE = {
     "pyspark_gluten_iceberg": "gluten",
     "pandas_iceberg": "pandas",
     "databend_iceberg": "databend",
+    "iceblood_iceberg": "iceblood",
 }
 
 # Where the landed CSVs live inside the lakehouse. The notebook's `/lakehouse/default/Files/csv/`.

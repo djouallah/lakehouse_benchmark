@@ -61,6 +61,8 @@ IDENT_STYLE = {
     "lakesail_iceberg": "dotted",
     # catalog.database.table, and `USE CATALOG onelake` makes `CH0010.lineitem` resolve.
     "databend_iceberg": "dotted",
+    # Iceblood folds unquoted namespaces to lowercase; OneLake is case-sensitive.
+    "iceblood_iceberg": "quoted_schema",
 }
 
 
@@ -108,6 +110,8 @@ def rewrite_identifiers(sql: str, engine: str, schema: str) -> str:
     pattern = re.compile(rf"`{re.escape(schema)}\.(\w+)`")
     if style == "quoted":
         return pattern.sub(rf'"{schema}.\1"', sql)
+    if style == "quoted_schema":
+        return pattern.sub(rf'"{schema}".\1', sql)
     return pattern.sub(rf"{schema}.\1", sql)
 
 

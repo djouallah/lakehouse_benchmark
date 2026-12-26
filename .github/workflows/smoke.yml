@@ -28,7 +28,7 @@ on:
       engines:
         description: Comma-separated engines to smoke.
         type: string
-        default: duckdb_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,lakesail_iceberg,polars_iceberg,databend_iceberg
+        default: duckdb_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,lakesail_iceberg,polars_iceberg,databend_iceberg,iceblood_iceberg
       catalog:
         description: Also run phase 2 against OneLake. Off runs the local SQL phase only.
         type: boolean
@@ -72,7 +72,7 @@ jobs:
     steps:
       - id: plan
         run: |
-          ENGINES=$(printf '%s' "${{ inputs.engines || 'duckdb_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,lakesail_iceberg,polars_iceberg,databend_iceberg' }}" \
+          ENGINES=$(printf '%s' "${{ inputs.engines || 'duckdb_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,lakesail_iceberg,polars_iceberg,databend_iceberg,iceblood_iceberg' }}" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
           echo "engines=$ENGINES" >> "$GITHUB_OUTPUT"
           echo "engines: $ENGINES"

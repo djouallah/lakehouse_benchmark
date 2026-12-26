@@ -71,6 +71,7 @@ COLUMNS = (
 
 # The row filter, as (column, value). Every engine applies exactly these three.
 FILTER = (("I", "D"), ("UNIT", "DUNIT"), ("VERSION", "3"))
+PAD_COLS = [f"COL_{i}" for i in range(len(COLUMNS) + 1, 131)]
 
 # Dropped after the filter: they carry nothing once the filter has run.
 DROP = ("I", "XX")
@@ -87,3 +88,18 @@ def numeric_columns() -> list[str]:
     """The columns cast to double, in file order (the notebook built this from a set, so its
     column order differed run to run)."""
     return [c for c in COLUMNS if c not in TEXT and c not in DROP]
+
+
+def arrow_schema():
+    """Column order for engines that INSERT into an empty catalog table."""
+    import pyarrow as pa
+
+    return pa.schema(
+        [("UNIT", pa.string()), ("DUID", pa.string())]
+        + [(c, pa.float64()) for c in numeric_columns()]
+        + [
+            ("SETTLEMENTDATE", pa.timestamp("us")),
+            ("filename", pa.string()),
+            ("year", pa.int32()),
+        ]
+    )

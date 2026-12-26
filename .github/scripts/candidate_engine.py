@@ -32,7 +32,7 @@ from collections import Counter
 from pathlib import Path
 
 from bench import auth, onelake, scrub
-from bench.config import ICEBERG_ENDPOINT, ONELAKE_BLOB, ONELAKE_DFS
+from bench.config import ICEBERG_ENDPOINT, ONELAKE_DFS
 from bench.etl.config import EtlConfig
 from bench.etl.data import csv_names
 from bench.etl.schema import COLUMNS, FILTER
@@ -1120,21 +1120,14 @@ class Databend(Candidate):
 
 class Iceblood(Candidate):
     name = "iceblood"
-    dialect = "duckdb_iceberg"
+    dialect = "iceblood_iceberg"
     list_namespaces = "SHOW SCHEMAS FROM onelake"
-    csv_width = len(COLUMNS)
 
     def start(self) -> None:
-        import iceblood
+        from bench.tpch.engines.iceblood_iceberg import connect
 
         self.image = f"iceblood=={self.version()}"
-        self.conn = iceblood.connect(
-            env={
-                "AZURE_STORAGE_ACCOUNT": "onelake",
-                "AZURE_STORAGE_ENDPOINT": f"https://{ONELAKE_BLOB}",
-                "AZURE_STORAGE_TOKEN": auth.onelake_token(),
-            }
-        )
+        self.conn = connect(auth.onelake_token())
 
     def version(self) -> str:
         from importlib.metadata import version
@@ -1147,23 +1140,17 @@ class Iceblood(Candidate):
         return self.conn.sql(statement).fetchall()
 
     def attach_variants(self, token: str, sas: str) -> dict[str, list[str]]:
-        return {
-            "REST bearer + Azure storage bearer": [
-                f"ATTACH '{self.cfg.warehouse}' AS onelake (TYPE iceberg, "
-                f"URI '{ICEBERG_ENDPOINT}', TOKEN getenv('AZURE_STORAGE_TOKEN'))"
-            ]
-        }
+        from bench.tpch.engines.iceblood_iceberg import attach_sql
+
+        return {"REST bearer + Azure storage bearer": [attach_sql(self.cfg)]}
 
     def use_catalog(self) -> list[str]:
         return [f'USE onelake."{self.cfg.schema}"', "SHOW TABLES"]
 
     def _csv_source(self, path: str) -> str:
-        names = [*COLUMNS, *(f"extra{i}" for i in range(len(COLUMNS), self.csv_width))]
-        columns = ", ".join(f"'{name}': 'VARCHAR'" for name in names)
-        return (
-            f"read_csv('{path}', header=false, delim=',', auto_detect=false, "
-            f"null_padding=true, columns={{{columns}}})"
-        )
+        from bench.etl.engines.iceblood_iceberg import csv_source
+
+        return csv_source([path])
 
     def files_variants(self, path: str, sas: str) -> dict[str, str]:
         where = " AND ".join(f"{c} = '{v}'" for c, v in FILTER)
@@ -1211,7 +1198,7 @@ def _try(engine: Candidate, label: str, statements: list) -> tuple[bool, list[tu
     return True, rows
 
 
-def _reference(etl: EtlConfig, name: str) -> tuple[int, float, int]:
+def _reference(etl: EtlConfig, name: str) -> tuple[int, float]:
     """DUNIT v3 row count and sum(TOTALCLEARED) of one CSV, by Python's csv module alone.
 
     Same rules as the ETL: skip the first line, filter by position on bench/etl/schema.py's
@@ -1228,9 +1215,7 @@ def _reference(etl: EtlConfig, name: str) -> tuple[int, float, int]:
     cleared = position["TOTALCLEARED"]
     rows, total = 0, 0.0
     widths: Counter[int] = Counter()
-    max_width = len(COLUMNS)
     for record in csv.reader(io.StringIO(raw).readlines()[1:]):
-        max_width = max(max_width, len(record))
         if all(len(record) > position[c] and record[position[c]] == v for c, v in FILTER):
             rows += 1
             widths[len(record)] += 1
@@ -1238,7 +1223,7 @@ def _reference(etl: EtlConfig, name: str) -> tuple[int, float, int]:
                 total += float(record[cleared])
     # The field count of the rows kept: what a schema-by-position reader has to cope with.
     _say(f"  reference: DUNIT v3 row widths {dict(widths)} (COLUMNS has {len(COLUMNS)})")
-    return rows, total, max_width
+    return rows, total
 
 
 def _first_passing(
@@ -1300,9 +1285,7 @@ def main() -> int:
         etl = EtlConfig.from_env()
         names, _ = csv_names(etl, 1)
         path = f"{etl.csv_abfss}/{names[0]}"
-        want_rows, want_sum, max_width = _reference(etl, names[0])
-        if isinstance(engine, Iceblood):
-            engine.csv_width = max_width
+        want_rows, want_sum = _reference(etl, names[0])
         _say(f"\nfile {path}\n  reference (python csv): {want_rows} DUNIT v3 rows, sum {want_sum}")
 
         def matches(rows) -> bool:

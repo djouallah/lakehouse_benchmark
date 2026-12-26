@@ -304,7 +304,26 @@ def _databend(cfg: Config, paths: dict[str, Path]):
     return engine
 
 
+def _iceblood(cfg: Config, paths: dict[str, Path]):
+    import iceblood
+
+    from bench.tpch.engines.iceblood_iceberg import IcebloodIceberg
+
+    engine = IcebloodIceberg(cfg)
+    folder = Path(next(iter(paths.values()))).resolve().parent / "iceblood"
+    folder.mkdir(exist_ok=True)
+    engine._conn = iceblood.connect(str(folder), init=False)
+    engine._conn.sql(f'CREATE SCHEMA IF NOT EXISTS "{cfg.schema}"')
+    for table, path in paths.items():
+        engine._conn.sql(
+            f'CREATE OR REPLACE TABLE "{cfg.schema}".{table} AS '
+            f"SELECT * FROM read_parquet('{path}')"
+        )
+    return engine
+
+
 ADAPTERS = {
+    "iceblood_iceberg": _iceblood,
     "duckdb_iceberg": _duckdb,
     "chdb_iceberg": _chdb,
     "polars_iceberg": _polars,

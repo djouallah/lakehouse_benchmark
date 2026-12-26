@@ -30,7 +30,7 @@ on:
       engines:
         description: Comma-separated engines to run.
         type: string
-        default: duckdb_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,lakesail_iceberg,polars_iceberg,databend_iceberg,daft_iceberg
+        default: duckdb_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,lakesail_iceberg,polars_iceberg,databend_iceberg,daft_iceberg,iceblood_iceberg
       regenerate:
         description: Drop and rewrite the namespace even if it is marked complete.
         type: boolean
@@ -101,7 +101,7 @@ jobs:
         # The matrix needs a JSON array; the input is a human-friendly CSV. `started` is stamped
         # once here so every artifact in the run shares one timestamp.
         run: |
-          ENGINES=$(printf '%s' "${{ inputs.engines || 'duckdb_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,lakesail_iceberg,polars_iceberg,databend_iceberg,daft_iceberg' }}" \
+          ENGINES=$(printf '%s' "${{ inputs.engines || 'duckdb_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,lakesail_iceberg,polars_iceberg,databend_iceberg,daft_iceberg,iceblood_iceberg' }}" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
           echo "engines=$ENGINES" >> "$GITHUB_OUTPUT"
           echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
@@ -130,6 +130,7 @@ jobs:
       || matrix.engine == 'pyspark_iceberg' && '✨ Spark-OSS'
       || matrix.engine == 'pyspark_gluten_iceberg' && '🚀 Gluten/Velox'
       || matrix.engine == 'databend_iceberg' && '🦀 Databend'
+      || matrix.engine == 'iceblood_iceberg' && 'Iceblood'
       || matrix.engine == 'daft_iceberg' && '🦥 Daft'
       || matrix.engine }}
     runs-on: ubuntu-latest

@@ -46,6 +46,10 @@ def get_engine(name: str, cfg: EtlConfig):
         from bench.etl.engines.pandas_iceberg import PandasIceberg
 
         return PandasIceberg(cfg)
+    if name == "iceblood_iceberg":
+        from bench.etl.engines.iceblood_iceberg import IcebloodIceberg
+
+        return IcebloodIceberg(cfg)
     if name == "databend_iceberg":
         from bench.etl.engines.databend_iceberg import DatabendIceberg
 

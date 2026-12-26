@@ -48,6 +48,7 @@ ENGINES = (
     # the Q5 UNION ALL bug (databendlabs/databend#20732) was fixed in v1.2.970-nightly and it
     # passes 99/99 at SF=10 and SF=30; SF=100 still hits #21264 when the 1-hour SAS expires.
     "databend_iceberg",
+    "iceblood_iceberg",
     # Daft: known to fail on decimal precision / CASE coercion (Eventual-Inc/Daft#7601, #7602),
     # included to record its status on TPC-DS.
     "daft_iceberg",

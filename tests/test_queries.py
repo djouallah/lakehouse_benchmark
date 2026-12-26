@@ -64,6 +64,10 @@ def test_every_table_reference_is_rewritten(suite, engine):
         # The qualified name must survive as ONE quoted identifier.
         assert f"`{SCHEMA}.{first}`" in joined
         assert not re.search(rf"(?<!`){re.escape(SCHEMA)}\.\w+(?!`)", joined)
+    elif style == "quoted_schema":
+        assert f'"{SCHEMA}".{first}' in joined
+        assert "`" not in joined
+        assert f"{SCHEMA}." not in joined
     elif style == "quoted":
         # Same single identifier, ANSI quoting. Daft rejects a backtick outright.
         assert f'"{SCHEMA}.{first}"' in joined

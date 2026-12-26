@@ -56,6 +56,7 @@ LIGHT = {
     "pyspark_gluten_iceberg": "#a8642a",  # slot 7 brown
     "pandas_iceberg": "#932601",  # slot 10 rust
     "databend_iceberg": "#99a7f9",  # slot 11 periwinkle
+    "iceblood_iceberg": "#008b9e",
 }
 DARK = {
     "duckdb_iceberg": "#3987e5",
@@ -67,6 +68,7 @@ DARK = {
     "pyspark_gluten_iceberg": "#c07a3a",
     "pandas_iceberg": "#8d4e10",
     "databend_iceberg": "#4f58b1",
+    "iceblood_iceberg": "#42c9dc",
 }
 
 LABEL = {
@@ -79,6 +81,7 @@ LABEL = {
     "pyspark_gluten_iceberg": "Gluten/Velox",
     "pandas_iceberg": "Pandas",
     "databend_iceberg": "Databend",
+    "iceblood_iceberg": "Iceblood",
 }
 
 # NOT ENGINES: the libraries the table format support grids ask through their Python API, beside

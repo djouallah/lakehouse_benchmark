@@ -15,6 +15,7 @@
   --lakesail_iceberg: #eda100; --daft_iceberg: #8a5cd1; --pyspark_iceberg: #d6468f;
   --pyspark_gluten_iceberg: #a8642a;
   --pandas_iceberg: #932601; --databend_iceberg: #99a7f9;
+  --iceblood_iceberg: #008b9e;
   --pyiceberg: #6b7280; --delta_rs: #57534e; --duckrun: #0f766e;
   --polars_delta: #0b6b4f;
 }
@@ -26,6 +27,7 @@
     --lakesail_iceberg: #c98500; --daft_iceberg: #9b6ee0; --pyspark_iceberg: #e05a9c;
     --pyspark_gluten_iceberg: #c07a3a;
     --pandas_iceberg: #8d4e10; --databend_iceberg: #4f58b1;
+    --iceblood_iceberg: #42c9dc;
     --pyiceberg: #9ca3af; --delta_rs: #a8a29e; --duckrun: #2dd4bf;
     --polars_delta: #5fd3a7;
   }
@@ -568,6 +570,7 @@ const LABEL = {         // bench/charts.py LABEL
   lakesail_iceberg: "LakeSail", daft_iceberg: "Daft", pyspark_iceberg: "Spark-OSS",
   pyspark_gluten_iceberg: "Gluten/Velox",
   pandas_iceberg: "Pandas", databend_iceberg: "Databend",
+  iceblood_iceberg: "Iceblood",
   // bench/charts.py API_LABEL: libraries asked through their Python API, in the format support grids only.
   pyiceberg: "pyiceberg (API)", delta_rs: "delta-rs (API)", duckrun: "duckrun",
   polars_delta: "Polars (API)",
@@ -957,6 +960,10 @@ function renderCapabilityRank(grid, sec) {
 // a column: Cluster when the open-source engine can spread one query over several machines, One when it cannot.
 // Every engine in LABEL has a row (tests/test_results_page.py).
 const ENGINE_ROWS = [
+  { engine: "iceblood_iceberg", url: "https://iceblood.org/", started: "nicosuave, 2026",
+    governed: "nicosuave", licence: "MIT", lang: "Blood",
+    use: "Analytical SQL over Iceberg on object storage",
+    scheduling: "Parallel workers", execution: "Columnar", install: "pip install iceblood", runs: "Python drives a local process", machines: "One" },
   { engine: "pyspark_iceberg", url: "https://github.com/apache/spark", started: "UC Berkeley AMPLab, 2009",
     governed: "Apache Software Foundation", licence: "Apache 2.0", lang: "Scala",
     use: "Distributed batch and streaming",
@@ -1204,12 +1211,12 @@ TL_WIDE.addEventListener("change", () => { if (state.suite === TIMELINE.id) rend
 // from all of them. Hovering an engine holds the story on it; reduced motion shows the picture still.
 const OV_GROUPS = [
   // LakeSail is a library too: pysail starts its Spark Connect server inside the Python process.
-  { title: "A library in Python", has: r => r.runs === "In-process" || r.engine === "lakesail_iceberg" },
-  { title: "A server", has: r => r.runs !== "In-process" && r.engine !== "lakesail_iceberg" },  // Spark on its JVM too
+  { title: "A library in Python", has: r => r.runs === "In-process" || ["lakesail_iceberg", "iceblood_iceberg"].includes(r.engine) },
+  { title: "A server", has: r => r.runs !== "In-process" && !["lakesail_iceberg", "iceblood_iceberg"].includes(r.engine) },  // Spark on its JVM too
 ];
 const OV_SKIP = ["pandas_iceberg"];  // no SQL: the Light ETL only
 const OV_STORY = ["duckdb_iceberg", "polars_iceberg", "pyspark_iceberg", "chdb_iceberg",
-  "lakesail_iceberg", "pyspark_gluten_iceberg", "daft_iceberg", "databend_iceberg"];
+  "lakesail_iceberg", "pyspark_gluten_iceberg", "daft_iceberg", "databend_iceberg", "iceblood_iceberg"];
 const OV_FILES = 18;
 // Catalogs that speak the Iceberg REST API, for the catalog band's tooltip.
 const OV_CATALOGS = {

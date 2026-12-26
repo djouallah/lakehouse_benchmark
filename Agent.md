@@ -78,6 +78,9 @@ gh workflow run etl.yml -f files=10 -f publish=false           # lands Files/csv
 gh workflow run etl.yml -f files=1000                          # ETL headline
 gh workflow run candidate_engine.yml -f candidate=databend     # needs CH0010 and Files/csv
 gh workflow run candidate_engine.yml -f candidate=iceblood     # same gates, Python wheel (no image)
+gh workflow run smoke.yml -f engines=iceblood_iceberg
+gh workflow run etl.yml -f engines=iceblood_iceberg -f files=10
+gh workflow run tpcds.yml -f engines=iceblood_iceberg -f sf=10
 ```
 
 | Workflow | Inputs (default) |
