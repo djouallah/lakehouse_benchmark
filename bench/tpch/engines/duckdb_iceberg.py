@@ -4,10 +4,9 @@ THE ENGINE IS THE RELEASED CLI, not the PyPI wheel: one `duckdb` process per run
 on stdin (bench/duckdb_cli.py says how, and why the CLI).
 
 THE EXTERNAL FILE CACHE. Since 1.3 DuckDB keeps the byte ranges it reads from remote files in
-its buffer pool (`enable_external_file_cache`, on by default), so a statement that touches a
-parquet file the session has already read does not go back to OneLake for it. It is the only
-cache DuckDB turns on by itself -- `enable_object_cache`, `enable_http_metadata_cache` and
-`parquet_metadata_cache` all default to off. Left at its default.
+its buffer pool (`enable_external_file_cache`, on by default). Enable external_file_cache_spill
+so evicted blocks can be read from local disk instead of OneLake during the same run. The
+spill probe therefore measures both cached file blocks and query intermediates.
 
 THE STORAGE SECRET AND THE CATALOG ATTACH ARE BOTH REPLACED WHEN THE TOKEN IS. Each holds a token
 STRING, good for about an hour, and TPC-DS at SF=100 runs DuckDB longer than that: run 35862492772
@@ -70,20 +69,22 @@ class DuckDBIceberg:
         token = auth.onelake_token()
         self._conn = DuckDBCli()
         self._conn.sql(f"""
+            SET GLOBAL external_file_cache_spill = true;
             SET GLOBAL azure_transport_option_type = '{azure_transport() or "default"}';
         """)
         self._storage_secret(token)
         self._attach(token)
         scrub.safe_print(f"  duckdb {self.version} attached to {self.cfg.schema}")
         scrub.safe_print(f"  extensions: {self._conn.extensions()}")
-        temp_dir, cap = self._conn.sql(
-            "SELECT current_setting('temp_directory'), current_setting('max_temp_directory_size')"
+        temp_dir, cap, cache_spill = self._conn.sql(
+            "SELECT current_setting('temp_directory'), current_setting('max_temp_directory_size'), "
+            "current_setting('external_file_cache_spill')"
         ).fetchone()
         temp_dir = os.path.abspath(temp_dir)
         free = shutil.disk_usage(os.path.dirname(temp_dir) or ".").free / 2**30
         scrub.safe_print(
             f"  spill: temp_directory {temp_dir}, max_temp_directory_size {cap}, "
-            f"disk free {free:.1f} GiB"
+            f"disk free {free:.1f} GiB, external_file_cache_spill={cache_spill}"
         )
         self._spill = _SpillProbe(temp_dir)
 

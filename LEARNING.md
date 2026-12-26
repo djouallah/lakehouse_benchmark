@@ -186,8 +186,9 @@ Largest scale each engine completes, cold, every statement answered:
 
 ## DuckDB
 
-- **The fastest wherever it finishes**, and it runs on defaults: no `memory_limit`, no
-  `temp_directory`, no `threads`.
+- The read benchmark keeps the defaults for `memory_limit`, `temp_directory` and `threads`.
+  It enables `external_file_cache_spill` so evicted remote blocks can be reused from disk
+  within a run. Earlier results used the RAM-only file cache.
 - **The external file cache is the only cache it turns on by itself**, and it is worth
   1.8–4× in a single cold pass (see the table at the top). The object, HTTP-metadata and
   parquet-metadata caches stay off.
