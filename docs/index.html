@@ -1035,6 +1035,7 @@ function renderEngines() {
 // not adapters and get no row. An adapter with no link here still shows, unlinked.
 const DBT_ADAPTER_URL = {
   "dbt-duckdb": "https://github.com/duckdb/dbt-duckdb",
+  "dbt-iceblood": "https://github.com/nicosuave/iceblood/tree/main/dbt",
   "dbt-polars": "https://github.com/datamindedbe/dbt-polars",
   "dbt-spark": "https://github.com/dbt-labs/dbt-adapters/tree/main/dbt-spark",
   "duckrun": "https://github.com/djouallah/duckrun",  // an adapter without the dbt- prefix, on dbt-duckdb
@@ -1042,10 +1043,11 @@ const DBT_ADAPTER_URL = {
 // The incremental strategies each adapter accepts, from its source at the version the legs run: dbt-duckdb 1.11.1
 // valid_incremental_strategies (merge and microbatch from DuckDB 1.4), dbt-spark's validate.sql (merge on Delta,
 // Iceberg or Hudi only), dbt-polars v0.6.0 _incremental_write,
-// duckrun v0.6.3 materializations/incremental.sql.
+// dbt-iceblood v0.1.0 dbt/README.md, duckrun v0.6.3 materializations/incremental.sql.
 const DBT_STRATEGIES = {
   "duckrun": ["append", "insert", "merge", "delete+insert", "microbatch"],
   "dbt-duckdb": ["append", "merge", "delete+insert", "microbatch"],
+  "dbt-iceblood": ["append", "merge", "delete+insert", "microbatch"],
   "dbt-polars": ["append", "merge", "delete+insert", "microbatch"],
   "dbt-spark": ["append", "merge", "insert_overwrite", "microbatch"],
 };
