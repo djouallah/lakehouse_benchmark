@@ -1,0 +1,66 @@
+name: Iceblood TPC-DS answer check
+on:
+  push:
+    paths: ['.github/workflows/iceblood_answers.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install duckdb==2.0.1 -r requirements/smoke.txt -r requirements/iceblood_iceberg.txt
+      - name: Compare all 99 answer multisets on identical SF1 data
+        env:
+          BENCH_SUITE: tpcds
+          PYTHONPATH: .:.github/scripts
+        run: |
+          python -u - <<'PY'
+          import math
+          from collections import Counter
+          from pathlib import Path
+          import duckdb
+          import smoke_sql as smoke
+
+          suite = smoke.suite_class()
+          cfg = smoke.local_config(suite, "iceblood_iceberg")
+          paths = smoke.generate(Path("tpcds-local").resolve(), suite)
+          ice = smoke._iceblood(cfg, paths)
+          db = duckdb.connect()
+          db.execute(f'CREATE SCHEMA "{cfg.schema}"')
+          for table, path in paths.items():
+              db.execute(f'''CREATE VIEW "{cfg.schema}".{table} AS SELECT * FROM read_parquet('{path}')''')
+
+          def equal(a, b):
+              if isinstance(a, float) or isinstance(b, float):
+                  return a is not None and b is not None and math.isclose(a, b, rel_tol=1e-8, abs_tol=1e-8)
+              return a == b
+
+          failures = []
+          sqls = smoke.queries.load("iceblood_iceberg", cfg.schema, cfg.sf, cfg.SQL_PATH, cfg.N_QUERIES)
+          for q, sql in enumerate(sqls, 1):
+              actual = Counter(ice._conn.sql(sql).fetchall())
+              expected = Counter(db.execute(sql).fetchall())
+              extra = list((actual - expected).elements())
+              missing = list((expected - actual).elements())
+              for row in extra:
+                  for i, other in enumerate(missing):
+                      if len(row) == len(other) and all(equal(a,b) for a,b in zip(row,other)):
+                          missing.pop(i)
+                          break
+                  else:
+                      print(f"Q{q}: unexpected {row}, missing sample {missing[:1]}")
+                      failures.append(q)
+                      break
+              else:
+                  if missing:
+                      print(f"Q{q}: missing {missing[0]}")
+                      failures.append(q)
+              print(f"Q{q}: {actual.total()} vs {expected.total()}")
+          print(f"Different answers: {failures}")
+          assert len(sqls) == 99 and not failures
+          PY
