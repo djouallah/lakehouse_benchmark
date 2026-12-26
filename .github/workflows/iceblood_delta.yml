@@ -1,0 +1,30 @@
+name: Iceblood Delta read diagnostic
+
+# gh workflow run iceblood_delta.yml --ref main
+# Local fixture only. No OneLake credentials or publication to the Delta writer grid.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+      RESULTS_FILE: iceblood-delta-read.json
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/capability_delta_iceblood.txt
+      - run: python .github/scripts/capability/iceblood_delta_read.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: iceblood-delta-read
+          path: iceblood-delta-read.json
+          if-no-files-found: warn
