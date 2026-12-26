@@ -96,6 +96,18 @@ def test_read_ranking_prefers_largest_completed_scale(page, base):
         return [...document.querySelectorAll('#chart .sf .nm')].map(td => td.textContent);
     }""")
     assert order == ["f", "e", "c", "d", "a", "b"]
+    assert page.locator("#chart .sf th").all_text_contents() == [
+        "Engine",
+        "SF 100",
+        "SF 30",
+        "SF 10",
+    ]
+    assert page.locator("#chart .sf tbody tr").nth(2).locator("td").all_text_contents() == [
+        "c",
+        "failed",
+        "5.0s",
+        "3.0s",
+    ]
 
 
 def settle(page):

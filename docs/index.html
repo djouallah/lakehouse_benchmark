@@ -788,19 +788,18 @@ function render() {
   if (!items.length) chart.innerHTML = `<div class="empty">No runs at this scale yet.</div>`;
 }
 
-// Keep columns ascending, but rank by the largest scale first.
-function renderScaleTable(suite, results, scales) {
+function renderScaleTable(suite, results, availableScales) {
   $("caption").textContent = results ? suite.caption() : "";
   const chart = $("chart");
   if (!results) { chart.innerHTML = `<div class="empty">Could not load ${suite.csv}.</div>`; return; }
+  const scales = [...availableScales].sort((a, b) => b - a);
   const cell = {}, top = {};
   for (const sf of scales) {
     for (const item of results[sf]) (cell[item.engine] ??= {})[sf] = item;
     top[sf] = Math.max(1, ...results[sf].filter(i => !i.failed).map(i => i.seconds));
   }
-  const priority = [...scales].reverse();
   const engines = Object.keys(cell).sort((a, b) => {
-    for (const sf of priority) {
+    for (const sf of scales) {
       const left = cell[a][sf]?.seconds ?? Infinity;
       const right = cell[b][sf]?.seconds ?? Infinity;
       if (left !== right) return left - right;
