@@ -83,6 +83,21 @@ def test_latest_run_replaces_older_time_even_on_failure(page, base, suite, phase
     assert failed["failed"] and failed["seconds"] is None and failed["url"] == "2026-12-03"
 
 
+def test_read_ranking_prefers_largest_completed_scale(page, base):
+    page.goto(base)
+    order = page.evaluate("""() => {
+        const suite = SUITES.find(s => s.id === 'tpcds');
+        const entry = (engine, seconds) => ({engine, seconds, failed: seconds == null});
+        renderScaleTable(suite, {
+            10: [entry('a', 1), entry('b', 2), entry('c', 3), entry('d', 4)],
+            30: [entry('c', 5), entry('d', 8), entry('a', null)],
+            100: [entry('f', 20), entry('e', 40), entry('c', null)]
+        }, suite.sfs);
+        return [...document.querySelectorAll('#chart .sf .nm')].map(td => td.textContent);
+    }""")
+    assert order == ["f", "e", "c", "d", "a", "b"]
+
+
 def settle(page):
     """Wait for the data, then put a Query plans race at its end: its tallest state."""
     page.wait_for_load_state("networkidle")

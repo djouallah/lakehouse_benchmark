@@ -575,9 +575,9 @@ const SUITES = [
   { id: "etl", title: "Simple write", csv: "data/etl_results.csv", headline: 1000,
     scale: n => `${n.toLocaleString()} files`,
     caption: n => `Read ${n.toLocaleString()} CSVs and write one Iceberg table.` },
-  { id: "tpcds", title: "Complex read", csv: "data/tpcds_results.csv", headline: 10, queries: 99, sfs: [10, 30, 100],
+  { id: "tpcds", title: "Complex read", csv: "data/tpcds_results.csv", headline: 100, queries: 99, sfs: [10, 30, 100],
     drop: new Set(["trino_iceberg", "starrocks_iceberg"]),
-    scale: n => `SF ${n}`, caption: () => "TPC-DS-like: total cold seconds for all 99 queries, by scale factor. Each bar is against the slowest engine in its column." },
+    scale: n => `SF ${n}`, caption: () => "TPC-DS-like: cold seconds for 99 queries. Ranked by SF100, then SF30, then SF10. Bars are relative to the slowest engine in each column." },
 ];
 
 function parseCSV(text) {
@@ -788,8 +788,7 @@ function render() {
   if (!items.length) chart.innerHTML = `<div class="empty">No runs at this scale yet.</div>`;
 }
 
-// Complex read: every scale factor in one table. Rows in the order of the headline scale factor (engines without
-// a result there last); a cell holds the latest time, a bar against the column's slowest, and the run on hover and click.
+// Keep columns ascending, but rank by the largest scale first.
 function renderScaleTable(suite, results, scales) {
   $("caption").textContent = results ? suite.caption() : "";
   const chart = $("chart");
@@ -799,9 +798,15 @@ function renderScaleTable(suite, results, scales) {
     for (const item of results[sf]) (cell[item.engine] ??= {})[sf] = item;
     top[sf] = Math.max(1, ...results[sf].filter(i => !i.failed).map(i => i.seconds));
   }
-  const head = results[suite.headline] ?? [];
-  const rank = e => { const i = head.findIndex(x => x.engine === e && !x.failed); return i < 0 ? 99 : i; };
-  const engines = Object.keys(cell).sort((a, b) => rank(a) - rank(b));
+  const priority = [...scales].reverse();
+  const engines = Object.keys(cell).sort((a, b) => {
+    for (const sf of priority) {
+      const left = cell[a][sf]?.seconds ?? Infinity;
+      const right = cell[b][sf]?.seconds ?? Infinity;
+      if (left !== right) return left - right;
+    }
+    return 0;
+  });
   chart.innerHTML = `<table class="sf"><thead><tr><th>Engine</th>${scales.map(n => `<th>${suite.scale(n)}</th>`).join("")}</tr></thead>
     <tbody>${engines.map(e => `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</td>${scales.map(sf => {
       const it = cell[e][sf];
