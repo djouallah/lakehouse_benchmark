@@ -81,6 +81,8 @@ gh workflow run candidate_engine.yml -f candidate=iceblood     # same gates, Pyt
 gh workflow run smoke.yml -f engines=iceblood_iceberg
 gh workflow run etl.yml -f engines=iceblood_iceberg -f files=10
 gh workflow run tpcds.yml -f engines=iceblood_iceberg -f sf=10
+gh workflow run capability.yml -f clients=iceblood -f publish=true
+gh workflow run iceblood_delta.yml  # read-only Delta diagnostic, not a writer score
 ```
 
 | Workflow | Inputs (default) |

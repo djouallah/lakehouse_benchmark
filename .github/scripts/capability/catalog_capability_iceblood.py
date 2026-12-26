@@ -12,11 +12,13 @@ from harness import (
     ADD_FILES_ROWS,
     NoOp,
     Refused,
+    aged_cutoff,
+    aged_orphan,
     geography_gate,
     geography_probes,
     namespaces_listed,
     orphan_check,
-    stage_orphan,
+    restage_aged,
     stage_parquet,
     utc_now,
 )
@@ -118,6 +120,7 @@ class IcebloodCapability(DatabendCapability):
             self,
             "CREATE TABLE {t} (id BIGINT, g GEOGRAPHY) WITH ('format-version'='3')",
             "INSERT INTO {t} VALUES (1, 'POINT (-73 40)'), (2, 'POINT (151 -33)'), (3, NULL)",
+            upgrade="ALTER TABLE {t} SET ('format-version' = '3')",
         )
 
     def _expire(self, table: str) -> None:
@@ -158,13 +161,16 @@ class IcebloodCapability(DatabendCapability):
         return self._expect(table, sorted(SEED + ADD_FILES_ROWS), "add_files")
 
     def remove_orphan_files(self) -> str:
-        table = self._fresh("orphans")
-        path = stage_orphan(self.iceberg(table))
-        self.sql(
-            f"CALL system.remove_orphan_files(table => '{self.ns}.{table}', "
-            f"older_than => TIMESTAMP '{utc_now()}')"
-        )
-        return self._expect(table, SEED, orphan_check(self.iceberg(table), path))
+        table, path, age = aged_orphan(self.pyiceberg(), self.ns, "iceblood", SEED)
+        cutoff = aged_cutoff(self.sql("SELECT current_timestamp")[0][0], age)
+        try:
+            self.sql(
+                f"CALL system.remove_orphan_files(table => '{self.ns}.{table}', "
+                f"older_than => TIMESTAMP '{cutoff}')"
+            )
+            return self._expect(table, SEED, orphan_check(self.iceberg(table), path))
+        finally:
+            restage_aged(self.pyiceberg(), self.ns, table)
 
 
 if __name__ == "__main__":

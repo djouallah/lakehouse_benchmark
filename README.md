@@ -24,6 +24,7 @@ Bonus:
 
 In the bench, with gaps:
 
+- **[Iceblood](https://iceblood.org/)**: runs SQL and ETL on OneLake. `CREATE OR REPLACE TABLE AS` reports a concurrent writer on a fresh table ([#1291](https://github.com/nicosuave/iceblood/issues/1291)). Version 0.1.4 has neither `delta_scan` nor `read_delta` ([Delta read probe](https://github.com/djouallah/lakehouse_benchmark/actions/runs/51909834205)).
 - **Daft**: ETL only; its SQL fails on decimal precision ([Daft#7532](https://github.com/Eventual-Inc/Daft/issues/7532), OneLake paths [Daft#7533](https://github.com/Eventual-Inc/Daft/pull/7533)).
 - **pandas**: ETL only; no SQL engine, so no TPC-DS.
 - **Databend**: runs Databend's nightly (`v1.2.979-nightly`, [`bench/databend.py`](bench/databend.py)); Azure reads ([databend#20590](https://github.com/databendlabs/databend/pull/20590)) and the decimal ([databend#20588](https://github.com/databendlabs/databend/issues/20588), fixed by [#20594](https://github.com/databendlabs/databend/pull/20594)) and `UNION ALL` ([databend#20732](https://github.com/databendlabs/databend/issues/20732)) fixes are in the nightlies, not in a stable release. Iceberg reads take a SAS because workload identity does not reach its Azure reader; it passes TPC-DS 99/99 at SF=10 and SF=30, while runs over one hour hit a cached-SAS bug ([databend#21264](https://github.com/databendlabs/databend/issues/21264)).
