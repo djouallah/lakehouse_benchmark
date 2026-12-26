@@ -59,6 +59,8 @@ env:
   BENCH_SUITE: tpcds
   TPCDS_SF: ${{ inputs.sf || '60' }}
   TPCDS_REGENERATE: ${{ inputs.regenerate || 'false' }}
+  # Test the spill and cache changes on reads without changing the write workloads.
+  DATABEND_IMAGE: datafuselabs/databend:v1.2.980-nightly
   FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
   FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
   AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
