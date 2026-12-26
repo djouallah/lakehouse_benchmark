@@ -55,7 +55,7 @@ On small data a query computes in under a second, so a fixed per-statement cost 
   | TPC-DS SF=10 | 92.1 s | 68.5 s | 26% |
   | TPC-DS SF=60 (~18 GiB > RAM) | 1,367.0 s | 1,280.7 s | 6% |
 
-  So both suites now run **cold only**, and the averages are over 3 runs. Past RAM, a warm pass
+  So both suites now run **cold only**, and the page shows the latest run per engine and scale. Past RAM, a warm pass
   measures little and doubles the run.
 - Size the cache to the disk, not the data. ClickHouse does not check free space, so an
   oversized chDB cache gives ENOSPC in the middle of a query rather than evicting. It is clamped

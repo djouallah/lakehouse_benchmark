@@ -12,9 +12,8 @@ each engine against it from GitHub-hosted runners, with no secret that can leak.
 - **Public is required.** 4 vCPU / 16 GB runners are for public repos only. A private fork
   gets 2 vCPU / 7 GB, and SF=10 is OOM-killed.
 - **Actions are off on a new fork.** Enable them in the fork's Actions tab.
-- **The fork inherits the owner's `results/` and `docs/`.** The results page averages each
-  engine's last 2 complete runs (`RECENT_RUNS` in [`docs/index.html`](docs/index.html)), so your
-  own numbers only show once 2 of your runs replace the owner's.
+- **The fork inherits the owner's `results/` and `docs/`.** The results page shows the latest
+  published run per engine and scale. Your first published run replaces the owner's for that cell.
 
 ## 2. Azure and Fabric setup
 

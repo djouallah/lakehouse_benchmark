@@ -61,6 +61,28 @@ def page(base):
         browser.close()
 
 
+@pytest.mark.parametrize("suite, phase", [("tpcds", "query"), ("etl", "load")])
+def test_latest_run_replaces_older_time_even_on_failure(page, base, suite, phase):
+    page.goto(base)
+    results = page.evaluate(
+        """([id, phase]) => {
+            const suite = {id, queries: id === 'tpcds' ? 1 : undefined};
+            const row = (date, dur, status) => ({
+                test: id, phase, engine: 'duckdb_iceberg', sf: '10', run_type: 'cold',
+                run_id: date, run_started_at: date, run_url: date, dur, status
+            });
+            const rows = [row('2026-12-02', '12', 'ok'), row('2026-12-01', '30', 'ok')];
+            const latest = summarize(rows, suite)[10][0];
+            rows.push(row('2026-12-03', '', 'error'));
+            return [latest, summarize(rows, suite)[10][0]];
+        }""",
+        [suite, phase],
+    )
+    latest, failed = results
+    assert (latest["seconds"], latest["url"]) == (12, "2026-12-02")
+    assert failed["failed"] and failed["seconds"] is None and failed["url"] == "2026-12-03"
+
+
 def settle(page):
     """Wait for the data, then put a Query plans race at its end: its tallest state."""
     page.wait_for_load_state("networkidle")

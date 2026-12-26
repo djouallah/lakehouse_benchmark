@@ -560,12 +560,6 @@ main .tiles > a { color: inherit; }
 <div class="tip" id="tip"></div>
 
 <script>
-// The only aggregation of the results: each engine's mean over its last RECENT_RUNS runs.
-// ALL-HISTORY AVERAGING IS A TRAP, and it bit this repo: every config change -- credential vending
-// on and off, the catalog cache, an engine that was failing outright -- stayed blended into the
-// published number forever, invisibly. A short window shows a fix within two runs while still
-// smoothing the run-to-run noise of a shared runner, which a single run cannot do.
-const RECENT_RUNS = 2;
 const LABEL = {         // bench/charts.py LABEL
   duckdb_iceberg: "DuckDB", chdb_iceberg: "chDB", polars_iceberg: "Polars",
   lakesail_iceberg: "LakeSail", daft_iceberg: "Daft", pyspark_iceberg: "Spark-OSS",
@@ -627,30 +621,20 @@ function groupRuns(rows, suite) {
   return [...runs.values()];
 }
 
-// {sf: [{engine, mean, n, version, url} | {engine, failed: true}]}
+// Keep the time, status and link from the same latest run per engine and scale.
 function summarize(rows, suite) {
   const by = {};
-  for (const run of groupRuns(rows, suite)) ((by[run.sf] ??= {})[run.engine] ??= []).push(run);
+  for (const run of groupRuns(rows, suite)) {
+    if (!suite.queries && run.load == null && !run.error) continue;
+    const engines = by[run.sf] ??= {};
+    if (!engines[run.engine] || run.started > engines[run.engine].started) engines[run.engine] = run;
+  }
   const out = {};
   for (const [sf, engines] of Object.entries(by)) {
-    out[sf] = Object.entries(engines).map(([engine, runs]) => {
-      runs.sort((a, b) => b.started.localeCompare(a.started));
-      // Queries: last N COMPLETE runs. ETL: the engine's own last N runs, successful loads averaged.
-      const window = suite.queries
-        ? runs.filter(r => r.ok === suite.queries).slice(0, RECENT_RUNS)
-        : runs.slice(0, RECENT_RUNS);
-      const values = window.map(r => suite.queries ? r.dur : r.load).filter(v => v != null);
-      if (!values.length) {
-        const ran = suite.queries || window.some(r => r.error);
-        return ran ? { engine, failed: true, version: runs[0].version, url: runs[0].url } : null;
-      }
-      const latest = window.find(r => (suite.queries ? r.dur : r.load) != null);
-      return { engine, mean: values.reduce((a, b) => a + b, 0) / values.length, n: values.length,
-               version: latest.version, url: latest.url, started: latest.started };
-    }).filter(Boolean);
-  }
-  for (const items of Object.values(out)) {
-    items.sort((a, b) => (a.mean ?? Infinity) - (b.mean ?? Infinity));
+    out[sf] = Object.values(engines).map(run => {
+      const failed = suite.queries ? run.ok !== suite.queries : run.error;
+      return { ...run, failed, seconds: failed ? null : (suite.queries ? run.dur : run.load) };
+    }).sort((a, b) => (a.seconds ?? Infinity) - (b.seconds ?? Infinity));
   }
   return out;
 }
@@ -778,7 +762,7 @@ function render() {
   if (!results) { chart.innerHTML = `<div class="empty">Could not load ${suite.csv}.</div>`; return; }
   const items = results[sf] || [];
   const ok = items.filter(i => !i.failed);
-  const top = Math.max(...ok.map(i => i.mean), 1), fastest = ok[0]?.mean;
+  const top = Math.max(...ok.map(i => i.seconds), 1), fastest = ok[0]?.seconds;
 
   items.forEach((item, idx) => {
     const row = document.createElement("div");
@@ -786,7 +770,7 @@ function render() {
     row.style.animationDelay = `${idx * 45}ms`;
     row.style.setProperty("--c", `var(--${item.engine}, var(--ink-3))`);
     const value = item.failed ? "failed"
-      : fmt(item.mean) + (idx ? ` <span class="x">· ${ratio(item.mean / fastest)}</span>` : "");
+      : fmt(item.seconds) + (idx ? ` <span class="x">· ${ratio(item.seconds / fastest)}</span>` : "");
     row.innerHTML = `<div class="name">${LABEL[item.engine] ?? item.engine}</div>
       <div class="lane" tabindex="0"><div class="bar"></div><div class="val">${value}</div></div>`;
     chart.append(row);
@@ -798,14 +782,14 @@ function render() {
     if (!item.failed) {
       const bar = row.querySelector(".bar");
       // Leave room for the value label at the end of the longest bar.
-      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = `calc((100% - 120px) * ${item.mean / top})`; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = `calc((100% - 120px) * ${item.seconds / top})`; }));
     }
   });
   if (!items.length) chart.innerHTML = `<div class="empty">No runs at this scale yet.</div>`;
 }
 
 // Complex read: every scale factor in one table. Rows in the order of the headline scale factor (engines without
-// a result there last); a cell holds the mean, a bar against the column's slowest, and the run on hover and click.
+// a result there last); a cell holds the latest time, a bar against the column's slowest, and the run on hover and click.
 function renderScaleTable(suite, results, scales) {
   $("caption").textContent = results ? suite.caption() : "";
   const chart = $("chart");
@@ -813,7 +797,7 @@ function renderScaleTable(suite, results, scales) {
   const cell = {}, top = {};
   for (const sf of scales) {
     for (const item of results[sf]) (cell[item.engine] ??= {})[sf] = item;
-    top[sf] = Math.max(1, ...results[sf].filter(i => !i.failed).map(i => i.mean));
+    top[sf] = Math.max(1, ...results[sf].filter(i => !i.failed).map(i => i.seconds));
   }
   const head = results[suite.headline] ?? [];
   const rank = e => { const i = head.findIndex(x => x.engine === e && !x.failed); return i < 0 ? 99 : i; };
@@ -823,7 +807,7 @@ function renderScaleTable(suite, results, scales) {
       const it = cell[e][sf];
       if (!it) return `<td class="fail">–</td>`;
       if (it.failed) return `<td class="v fail" tabindex="0" data-e="${e}" data-sf="${sf}">failed</td>`;
-      return `<td class="v" tabindex="0" data-e="${e}" data-sf="${sf}"><span class="track"><i style="width: ${(100 * it.mean / top[sf]).toFixed(1)}%"></i></span>${fmt(it.mean)}</td>`;
+      return `<td class="v" tabindex="0" data-e="${e}" data-sf="${sf}"><span class="track"><i style="width: ${(100 * it.seconds / top[sf]).toFixed(1)}%"></i></span>${fmt(it.seconds)}</td>`;
     }).join("")}</tr>`).join("")}</tbody></table>`;
   for (const td of chart.querySelectorAll("td.v")) {
     const it = cell[td.dataset.e][td.dataset.sf];
@@ -1994,9 +1978,8 @@ function showTip(item, lane) {
   tip.style.setProperty("--c", `var(--${item.engine}, var(--ink-3))`);
   const when = item.started ? new Date(item.started).toISOString().slice(0, 10) : "";
   tip.innerHTML = `<div class="t"><span class="sw"></span>${LABEL[item.engine] ?? item.engine}</div>` +
-    (item.failed ? `<div>No complete run at this scale.</div>`
-      : `<div><b>${fmt(item.mean)}</b> <span class="k">mean of ${item.n} run${item.n > 1 ? "s" : ""}</span></div>
-         <div class="k">latest ${when}</div>`) +
+    (item.failed ? `<div>Latest run failed or incomplete.</div>` : `<div><b>${fmt(item.seconds)}</b></div>`) +
+    `<div class="k">latest ${when}</div>` +
     `<div class="k">version ${item.version || "?"}</div><div class="k">click to open the run</div>`;
   const r = lane.getBoundingClientRect();
   moveTip(r.left + 140, r.top);
