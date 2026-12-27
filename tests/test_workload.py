@@ -7,6 +7,7 @@ the file the publish step writes, including an engine whose runner died.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -440,6 +441,61 @@ def test_the_reset_skips_the_delta_legs_and_maintenance_covers_every_leg():
     assert "MAINTAIN_LEG" not in wf and "setup-go" not in wf
     text = (scripts / "workload_reset.py").read_text(encoding="utf-8")
     assert "ICEBERG_ENGINES" in text
+
+
+def test_a_leg_whose_tests_never_ran_does_not_take_the_previous_legs(tmp_path, monkeypatch):
+    """dbt stopped on Gluten before its first test and wrote no run_results.json: the record said
+    39/39 passed, the previous leg's file (table maintenance 52016138170)."""
+    import json
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(ROOT / ".github" / "scripts"))
+    import workload_run_engine
+    import workload_test
+
+    results = tmp_path / "target" / "run_results.json"
+    results.parent.mkdir()
+
+    class Dbt:
+        def __init__(self, engine):
+            self.last_error = ""
+
+        def run(self, *args, callbacks=None):
+            if os.environ["WORKLOAD_LEG"] == "gluten":
+                self.last_error = "Malformed request"
+                return False, 1.0
+            node = {"unique_id": "test.p.not_null", "status": "pass"}
+            results.write_text(json.dumps({"results": [node]}), encoding="utf-8")
+            return True, 1.0
+
+    class Reader:
+        version = "4.1"
+
+        def __init__(self, cfg): ...
+        def setup(self): ...
+        def refresh(self): ...
+        def use_leg(self, *args): ...
+        def close(self): ...
+
+    cfg = SimpleNamespace(run_id="1", run_url="u", tables_abfss="", dbt_env=lambda token: {})
+    monkeypatch.setenv("BENCH_ENGINE", "spark")
+    monkeypatch.setenv("WORKLOAD_LEG", "")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(workload_run_engine, "PROJECT", tmp_path)
+    monkeypatch.setattr(workload_test, "PROJECT", tmp_path)
+    monkeypatch.setattr(workload_test, "ENGINES", ("duckdb", "gluten"))
+    monkeypatch.setattr(workload_test, "WorkloadConfig", SimpleNamespace(from_env=lambda: cfg))
+    monkeypatch.setattr(workload_test, "SparkReader", Reader)
+    monkeypatch.setattr(workload_test, "Dbt", Dbt)
+    monkeypatch.setattr(workload_test.auth, "onelake_token", lambda: "")
+
+    out = tmp_path / "tests.json"
+    assert workload_test.main(out) == 1
+    legs = json.loads(out.read_text(encoding="utf-8"))["legs"]
+    assert (legs["duckdb_iceberg"]["tests"], legs["duckdb_iceberg"]["tests_ok"]) == (1, 1)
+    gluten = legs["pyspark_gluten_iceberg"]
+    assert (gluten["tests"], gluten["tests_ok"]) == (0, 0)
+    assert gluten["error"] == "Malformed request"
 
 
 def test_the_daily_tests_read_every_leg_with_spark():

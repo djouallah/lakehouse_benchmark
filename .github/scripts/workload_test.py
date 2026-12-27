@@ -58,6 +58,9 @@ def main(out: Path) -> int:
             os.environ.update(cfg.dbt_env(auth.onelake_token()))
             os.environ["WORKLOAD_LEG"] = leg
             reader.use_leg(leg, leg in DELTA_ENGINES, cfg.tables_abfss)
+            # dbt writes none when it stops before the first test, and the previous leg's passes
+            # would be recorded as this leg's.
+            (PROJECT / "target" / "run_results.json").unlink(missing_ok=True)
             with PeakRss("spark") as rss:
                 ok, seconds = dbt.run("test", callbacks=[rss.on_event])
             nodes = [n for n in node_timings(rss.nodes) if n["node"].startswith("test.")]
