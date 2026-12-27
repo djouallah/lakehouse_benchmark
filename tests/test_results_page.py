@@ -156,7 +156,7 @@ def test_every_dbt_adapter_a_workload_leg_runs_has_a_link_and_its_strategies():
     used = {leg["adapter"].split(" ")[0] for leg in legs.values() if leg.get("adapter")}
     for name in ("DBT_ADAPTER_URL", "DBT_STRATEGIES"):
         block = PAGE[PAGE.index(f"const {name} = {{") :]
-        listed = set(re.findall(r'"((?:dbt-|duckrun)[\w-]*)":', block[: block.index("};")]))
+        listed = set(re.findall(r'"(dbt-[\w-]*)":', block[: block.index("};")]))
         assert used and used <= listed, (name, used - listed)
     assert '<section class="cap rows" id="dbt" hidden></section>' in PAGE
 
@@ -178,7 +178,7 @@ def test_every_api_column_has_its_colours_and_label():
         assert f'{key}: "{label}"' in PAGE, key
 
 
-def test_dashboard_drops_tpcds_300_delta_writes_and_delta_workload_legs():
+def test_dashboard_drops_tpcds_300_and_delta_writes():
     assert "sfs: [10, 30, 100]," in PAGE
     assert "sfs: [10, 30, 100, 300]" not in PAGE
     assert 'drop: new Set(["trino_iceberg", "starrocks_iceberg"])' in PAGE
@@ -188,4 +188,3 @@ def test_dashboard_drops_tpcds_300_delta_writes_and_delta_workload_legs():
     assert 'j.rows.filter(DELTA_READ_ONLY).map(r => ({ ...r, group: "Read" }))' in PAGE
     assert '.filter(([k]) => !["duckrun", "delta_rs"].includes(k))' in PAGE
     assert 'groups: ["Read"]' in PAGE
-    assert "Object.entries(j.legs || {}).filter(([k]) => !DELTA_LEGS.has(k))" in PAGE

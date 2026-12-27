@@ -2,7 +2,7 @@
 `workload_maintain.py merge <parts dir> <record>` and
 `workload_maintain.py publish <record> [--tests <tests record>] [--write]`.
 
-Each Iceberg leg maintains its own tables on its own engine (workload_maintain_engine.py, one
+Each leg maintains its own tables on its own engine (workload_maintain_engine.py, one
 parts/maintenance_<engine>.json per leg): per table, before/after counts and each step's result
 or its exact error. `merge` joins the legs' parts into one record. workload_test.py runs the dbt
 tests on every leg and writes the tests record; it goes into the same files under "tests". This
@@ -86,7 +86,6 @@ MAINTENANCE_ISSUES = {
 
 # The package that names each tool's version in a leg's maintenance versions.
 TOOL_PACKAGE = {
-    "deltalake": "deltalake",
     "polars": "polars",
     "gluten": "spark",
     "sail": "pysail",
@@ -192,14 +191,19 @@ def merge(parts: Path, record_path: Path) -> int:
 
 def keep_other_legs(page: dict) -> dict:
     """A run of some legs updates only those: the page keeps every other leg's last maintenance,
-    and the last tests when this run had none."""
+    and the last tests when this run had none. A leg the workload no longer has is dropped."""
     if not PAGE_DATA.exists():
         return page
     old = json.loads(PAGE_DATA.read_text(encoding="utf-8"))
-    for key in ("engines", "tools", "leg_errors"):
-        kept = {k: v for k, v in (old.get(key) or {}).items() if k not in page["engines"]}
+    ran = set(page["engines"])
+    current = {BENCH_ENGINE[e] for e in ENGINES}
+    for key in ("engines", "tools"):
+        kept = {k: v for k, v in (old.get(key) or {}).items() if k in current - ran}
         page[key] = {**kept, **page[key]}
-    page["versions"] = {**(old.get("versions") or {}), **page["versions"]}
+    others = {e for e in ENGINES if BENCH_ENGINE[e] not in ran}
+    for key in ("versions", "leg_errors"):
+        kept = {k: v for k, v in (old.get(key) or {}).items() if k in others}
+        page[key] = {**kept, **page[key]}
     if not page["tests"] and old.get("tests"):
         page["tests"] = old["tests"]
     return page

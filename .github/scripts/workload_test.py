@@ -4,13 +4,11 @@ table_maintenance.yml runs it beside the compaction. The hourly builds no longer
 (workload_run_engine.py): the tests re-checked all history every hour, and the grain test alone
 took 1,053 s of Trino's 1,431 s build (run 40050741886).
 
-One reader checks every leg, Iceberg and Delta: stock Spark, the reference implementation
+One reader checks every leg: stock Spark, the reference implementation
 (bench/workload/spark_reader.py), running the spark tree's tests on the `spark` target, pointed at
 each leg's tables in turn by WORKLOAD_LEG (workload/macros/generate_schema_name.sql reads it). So
-dbt_trino_landing.fct_scada is tested by the same SQL as dbt_duckrun_landing.fct_scada. Until
-2026-11-28 the reader was DuckDB, on the Iceberg legs only: DuckDB 2.0.1 refuses the Sail leg's
-tables (lakehq/sail#3124), and it cannot reach the Delta legs' tables, which are outside the REST
-catalog.
+dbt_duckdb_landing.fct_scada is tested by the same SQL as dbt_sail_landing.fct_scada. Until
+2026-11-28 the reader was DuckDB; DuckDB 2.0.1 refuses the Sail leg's tables (lakehq/sail#3124).
 
 The record, per leg: every test node with its status, seconds, message, and peak RSS and spill.
 workload_maintain.py publishes it beside the maintenance record.
@@ -26,7 +24,7 @@ from pathlib import Path
 
 from bench import auth, scrub
 from bench.report import leak_check
-from bench.workload.config import BENCH_ENGINE, DELTA_ENGINES, ENGINES, WorkloadConfig
+from bench.workload.config import BENCH_ENGINE, ENGINES, WorkloadConfig
 from bench.workload.spark_reader import SparkReader
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -52,12 +50,10 @@ def main(out: Path) -> int:
         record["tester"] = {**versions("spark"), "spark": reader.version}
         for leg in ENGINES:
             # The REST catalog's bearer is fixed for the session: restart on a fresh one when it
-            # has under 15 minutes left (PysparkIceberg.refresh). Delta tables are re-registered
-            # per leg, so a restart loses nothing.
+            # has under 15 minutes left (PysparkIceberg.refresh).
             reader.refresh()
             os.environ.update(cfg.dbt_env(auth.onelake_token()))
             os.environ["WORKLOAD_LEG"] = leg
-            reader.use_leg(leg, leg in DELTA_ENGINES, cfg.tables_abfss)
             # dbt writes none when it stops before the first test, and the previous leg's passes
             # would be recorded as this leg's.
             (PROJECT / "target" / "run_results.json").unlink(missing_ok=True)

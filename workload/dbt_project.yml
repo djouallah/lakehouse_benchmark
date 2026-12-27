@@ -7,13 +7,10 @@
 #   gluten   dbt-spark `method: session` on Spark + Gluten/Velox, Iceberg (port of the Delta `spark`)
 #   trino    dbt-trino on bench's Trino container, Iceberg (ported from the spark tree)
 #   sail     dbt-spark `method: session` on LakeSail over Spark Connect, Iceberg
-#   duckrun       duckrun (dbt-duckdb + delta-rs), Delta under Tables/ (the duckdb tree)
-#   polars_delta  dbt-polars, an Azure storage catalog over Tables/, Delta (the polars tree)
 #
 # ONE PROJECT, ONE TREE PER SQL DIALECT: models/aemo/<tree>/<layer>/<model>.sql, the tree named
-# after the engine, except gluten and sail, which share the `spark` tree, the same Spark SQL on both,
-# and the Delta legs, which run the tree of their engine's SQL: duckrun the duckdb tree, polars_delta
-# the polars tree. Exactly
+# after the engine, except gluten and sail, which share the `spark` tree, and Iceblood, which runs the
+# duckdb one. Exactly
 # one tree is +enabled per run, keyed on target.name, so the same model names never collide. There
 # is no --select anywhere. A target name that matches no tree disables everything and
 # `dbt build` exits 0 having built nothing -- workload_run_engine.py refuses a run with no models.
@@ -60,11 +57,11 @@ models:
       # (_staging.yml, _dimensions.yml, _marts.yml) sit one level above these keys so one patch
       # documents and tests whichever tree is enabled.
       duckdb:
-        +enabled: "{{ target.name in ['duckdb', 'duckrun', 'iceblood'] }}"
+        +enabled: "{{ target.name in ['duckdb', 'iceblood'] }}"
         dimensions: {+schema: mart}
         marts:      {+schema: landing}
       polars:
-        +enabled: "{{ target.name in ['polars', 'polars_delta'] }}"
+        +enabled: "{{ target.name in ['polars'] }}"
         dimensions: {+schema: mart}
         marts:      {+schema: landing}
       spark:
@@ -80,9 +77,9 @@ data_tests:
       # segment in their fqn, so they must stay ungated here and run on every engine. The
       # singular tests under tests/aemo/<engine>/ do have one, and are gated on it.
       # The builds run no tests: once a day table_maintenance.yml runs the spark tree's tests on
-      # the `spark` target, stock Spark, against every leg's tables, Iceberg and Delta
+      # the `spark` target, stock Spark, against every leg's tables
       # (.github/scripts/workload_test.py, WORKLOAD_LEG). The other trees' tests run only if a
       # target of theirs is tested by hand.
-      duckdb: {+enabled: "{{ target.name in ['duckdb', 'duckrun', 'iceblood'] }}"}
-      polars: {+enabled: "{{ target.name in ['polars', 'polars_delta'] }}"}
+      duckdb: {+enabled: "{{ target.name in ['duckdb', 'iceblood'] }}"}
+      polars: {+enabled: "{{ target.name in ['polars'] }}"}
       spark:  {+enabled: "{{ target.name in ['gluten', 'sail', 'spark'] }}"}

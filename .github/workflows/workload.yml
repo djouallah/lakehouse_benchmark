@@ -1,10 +1,10 @@
 name: dbt workload
 
 # THE "MY WORKLOAD" TEST: the fabric-dbt-examples dbt project (workload/, see workload/SOURCE),
-# run by bench on its own engines and auth: five legs on Iceberg, two on Delta.
+# run by bench on its own engines and auth: five legs, all on Iceberg.
 #
-#   land  ->  dbt (matrix: duckdb, polars, gluten, iceblood, sail on Iceberg;
-#                  duckrun, polars_delta on Delta; one at a time)  ->  grade
+#   land  ->  dbt (matrix: duckdb, polars, gluten, sail, iceblood;
+#                  one at a time)  ->  grade
 #
 # ON A SCHEDULE, DAILY, NEVER RESET: new AEMO files land every run and each engine folds
 # process_limit of them into its own tables, which only grow. The In production tab shows how far
@@ -23,15 +23,15 @@ on:
   workflow_dispatch:
     inputs:
       engines:
-        description: Comma-separated dbt targets (duckdb, polars, gluten, sail, duckrun, polars_delta, iceblood).
+        description: Comma-separated dbt targets (duckdb, polars, gluten, sail, iceblood).
         type: string
-        default: duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
+        default: duckdb,polars,gluten,sail,iceblood
       process_limit:
         description: Files each fact model folds per run, newest first, the same for every engine. A backlog converges over runs.
         type: string
         default: "360"
       process_limits:
-        description: Per-engine override of process_limit, e.g. "gluten=100,trino=150". Empty gives the schedule's "polars_delta=100".
+        description: Per-engine override of process_limit, e.g. "gluten=100,trino=150".
         type: string
         default: ""
       daily_download_limit:
@@ -93,7 +93,7 @@ jobs:
           ENGINES: ${{ inputs.engines }}
         run: |
           if [ -z "$ENGINES" ]; then
-            ENGINES=duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
+            ENGINES=duckdb,polars,gluten,sail,iceblood
           fi
           ENGINES=$(printf '%s' "$ENGINES" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
@@ -139,8 +139,6 @@ jobs:
       || matrix.engine == 'gluten' && '🚀 dbt-spark on Gluten/Velox'
       || matrix.engine == 'sail' && '⛵ dbt-spark on LakeSail'
       || matrix.engine == 'iceblood' && 'dbt-iceblood'
-      || matrix.engine == 'duckrun' && '🦆 duckrun (Delta)'
-      || matrix.engine == 'polars_delta' && '🐻‍❄️ dbt-polars (Delta)'
       || matrix.engine }}
     runs-on: ubuntu-latest
     # The OneLake bearer is baked into the profile (DuckDB's ATTACH, pyiceberg's catalog) and
@@ -162,13 +160,7 @@ jobs:
       # a day). Before, each engine had its own proven batch: Spark and DuckDB 360, Trino, Polars and
       # Sail 100 (Trino's 9 GB per-query cap failed 360, run 39403578519; Sail spilled 57.3 GB of
       # its 64 GB cap at 360 before the DATE IN prune, 39711280954). Files behind shows who keeps up.
-      # EXCEPT polars_delta: 100. Its fct_scada merge hashes what it reads of the table, and at 150
-      # that outgrew delta-rs' merge pool ("Resources exhausted", 46296733869, 46307972655). Since
-      # dbt-polars 0.6.1 (#76) the merge names the batch's `file` values, up to 100, so delta-rs
-      # reads only those files: past 100 it is back to the whole table. At 50 the peak stayed at
-      # 6.2 GB through its backlog (47154989721 ... 47521168239); it ran alone every 2 hours from
-      # 2026-11-29 until it caught up (2026-12-05), daily since.
-      PROCESS_LIMITS: ${{ inputs.process_limits || 'polars_delta=100' }}
+      PROCESS_LIMITS: ${{ inputs.process_limits }}
       AZURE_TRANSPORT_OPTION_TYPE: curl
       CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
       DUCKDB_TEMP_DIR: /mnt/duckdb_spill
@@ -200,7 +192,7 @@ jobs:
       - name: Install ${{ matrix.engine }}
         run: |
           pip install -r "requirements/workload_${BENCH_ENGINE}.txt"
-          pip list --format=freeze | grep -Ei '^(dbt-|duckdb|duckrun|deltalake|polars|pyspark|pyiceberg)' || true
+          pip list --format=freeze | grep -Ei '^(dbt-|duckdb|polars|pyspark|pyiceberg)' || true
 
       # duckdb-iceberg's v2.0-cyanoptera nightly, matching table_maintenance.yml and duckdb-cli:
       # join-based copy-on-write MERGE (#1859), parallel delete manifest reads (#1755), OR/!= pruning (#1826).
@@ -249,14 +241,6 @@ jobs:
         run: |
           echo "TMPDIR=/mnt/sail_spill" >> "$GITHUB_ENV"
           echo "SAIL_RUNTIME__TEMPORARY_FILES__MAX_SIZE=$((90 * 1024 ** 3))" >> "$GITHUB_ENV"
-
-      # delta-rs' MERGE spills through DataFusion to the OS temp dir, as Sail does, and /tmp has a
-      # quota (Sail's merge hit "Disk quota exceeded"): the Delta legs' temp files go to /mnt too.
-      - name: The Delta legs' temp dir on /mnt
-        if: matrix.engine == 'duckrun' || matrix.engine == 'polars_delta'
-        run: |
-          sudo mkdir -p /mnt/delta_spill && sudo chown "$USER" /mnt/delta_spill
-          echo "TMPDIR=/mnt/delta_spill" >> "$GITHUB_ENV"
 
       - name: dbt build (${{ matrix.engine }})
         # pipefail via `shell: bash`. dbt prints its own errors straight to stdout, unscrubbed, and

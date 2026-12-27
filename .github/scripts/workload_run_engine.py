@@ -1,7 +1,7 @@
 """Run the dbt workload on ONE engine and write its part: `python workload_run_engine.py parts`.
 
-The engine is BENCH_ENGINE, a target in workload/profiles.yml: duckdb, polars, gluten, trino or
-sail on Iceberg, duckrun or polars_delta on Delta.
+The engine is BENCH_ENGINE, a target in workload/profiles.yml: duckdb, polars, gluten, sail or
+iceblood, all on Iceberg.
 
     1. mint the OneLake bearer and hand it to the profile through the environment
     2. gluten only: start bench's Gluten/Velox SparkSession (the ETL's writing variant, so the
@@ -60,16 +60,6 @@ PACKAGES = {
     "sail": ("dbt-core", "dbt-spark", "pysail", "pyspark-client"),
     # Not a leg: stock Spark, the daily tests' reader of every leg (workload_test.py).
     "spark": ("dbt-core", "dbt-spark", "pyspark"),
-    # duckrun is its own dbt adapter (type: duckrun), built on dbt-duckdb, writing through delta-rs.
-    "duckrun": ("dbt-core", "duckrun", "dbt-duckdb", "duckdb", "deltalake"),
-    "polars_delta": (
-        "dbt-core",
-        "dbt-polars",
-        "dbt-polars-catalog-fabric",
-        "dbt-polars-catalog-azure",
-        "polars",
-        "deltalake",
-    ),
 }
 
 
@@ -349,7 +339,7 @@ def main(parts: Path) -> int:
     os.environ["process_limit"] = str(part["process_limit"])  # noqa: SIM112
     os.environ.setdefault("DUCKDB_TEMP_DIR", "/tmp/duckdb_spill")
     os.makedirs(os.environ["DUCKDB_TEMP_DIR"], exist_ok=True)
-    if engine in ("polars", "polars_delta"):
+    if engine == "polars":
         # Polars SQL's read_csv()/read_parquet() take no credentials: OneLake only through this.
         os.environ["AZURE_STORAGE_TOKEN"] = token
 
@@ -397,15 +387,8 @@ def main(parts: Path) -> int:
         # build: assert_fct_scada_grain alone, a GROUP BY over all of fct_scada, took 1,053 s of
         # Trino's 1,431 s (run 40050741886), every hour, re-checking history no run had touched.
         # They run once a day now, in table maintenance (workload_test.py).
-        # Polars on Delta: no new daily file, no merge of the daily facts. dbt-polars merges an
-        # empty batch with no key filter, so delta-rs reads the whole table and the runner dies
-        # (datamindedbe/dbt-polars#80). Remove once it is fixed.
-        command = ["run"]
-        if engine == "polars_delta" and files_behind() == 0:
-            command += ["--exclude", "fct_scada", "fct_price"]
-            scrub.safe_print("polars_delta: no new daily file, fct_scada and fct_price not merged")
         with PeakRss(engine) as rss:
-            ok = step(*command)
+            ok = step("run")
         part["peak_rss_mb"] = rss.mb
         part["peak_spill_mb"] = rss.spill_mb
         scrub.safe_print(

@@ -835,9 +835,10 @@ that is both coordinator and worker, driven over Trino's HTTP protocol (`bench/t
 
 ## The dbt workload test (the In production tab)
 
-**Now (2026-12-27):** it runs once a day (03:23 UTC, all seven legs), never resets, lands up to 360
+**Now (2026-12-27):** it runs once a day (03:23 UTC, all five legs), never resets, lands up to 360
 new daily AEMO files a run, and each engine folds up to 360 of them into its own tables, which only
-grow (`polars_delta` 100: `PROCESS_LIMITS` in workload.yml). Iceblood's extra half-hourly batches
+grow. The two legs that wrote Delta (duckrun, dbt-polars on Delta) were removed: writes are Iceberg
+only, and Delta stays as the read grid. Iceblood's extra half-hourly batches
 (2026-12-26) were removed once it had caught up.
 The parity grade and the decimals job were removed once the last-decimal differences were
 understood and filed (below). A runner that dies uploads nothing; the publish step keeps that

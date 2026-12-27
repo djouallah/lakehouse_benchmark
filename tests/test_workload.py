@@ -15,14 +15,12 @@ from bench.workload.config import BENCH_ENGINE, ENGINES
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "workload"
-# The model tree each engine runs: gluten and sail share the Spark SQL tree, and the Delta legs
-# run their engine's: duckrun the duckdb tree, polars_delta the polars tree.
+# The model tree each engine runs: gluten and sail share the Spark SQL tree, Iceblood runs the
+# duckdb one.
 SHARED = {
     "gluten": "spark",
     "sail": "spark",
-    "duckrun": "duckdb",
     "iceblood": "duckdb",
-    "polars_delta": "polars",
 }
 TREE = {e: SHARED.get(e, e) for e in ENGINES}
 TREES = sorted(set(TREE.values()))
@@ -421,26 +419,38 @@ def test_the_builds_do_not_test_and_maintenance_publishes_the_tests():
     assert maintain.test_results(None) == {}
 
 
-def test_the_reset_skips_the_delta_legs_and_maintenance_covers_every_leg():
-    """Reset goes through the Iceberg REST catalog; the Delta legs' tables are folders under Tables/
-    it must not touch. Maintenance covers every leg: the Delta legs by deltalake, the Iceberg legs
-    by their own engine."""
-    from bench.workload.config import DELTA_ENGINES, ICEBERG_ENGINES
-
-    assert set(ICEBERG_ENGINES) | set(DELTA_ENGINES) == set(ENGINES)
-    assert not set(ICEBERG_ENGINES) & set(DELTA_ENGINES)
+def test_maintenance_covers_every_leg():
     import yaml
 
     wf = (ROOT / ".github" / "workflows" / "table_maintenance.yml").read_text(encoding="utf-8")
     legs = yaml.safe_load(wf)[True]["workflow_dispatch"]["inputs"]["engines"]["default"]
     assert sorted(legs.split(",")) == sorted(ENGINES)
     assert "ALL=" + legs in wf, "the schedule's legs are the dispatch default"
-    scripts = ROOT / ".github" / "scripts"
-    runner = (scripts / "workload_maintain_engine.py").read_text("utf-8")
-    assert "DeltaLeg" in runner
-    assert "MAINTAIN_LEG" not in wf and "setup-go" not in wf
-    text = (scripts / "workload_reset.py").read_text(encoding="utf-8")
-    assert "ICEBERG_ENGINES" in text
+
+
+def test_a_partial_maintenance_run_keeps_current_legs_and_drops_removed_ones(tmp_path, monkeypatch):
+    import json
+
+    maintain = _maintain()
+    page_data = tmp_path / "maintenance.json"
+    old = {
+        "engines": {"polars_iceberg": {"totals": 1}, "duckrun": {"totals": 2}},
+        "tools": {"polars_iceberg": {"tool": "polars"}, "duckrun": {"tool": "deltalake"}},
+        "versions": {"polars": {"polars": "2"}, "duckrun": {"duckrun": "0.6"}},
+    }
+    page_data.write_text(json.dumps(old), encoding="utf-8")
+    monkeypatch.setattr(maintain, "PAGE_DATA", page_data)
+    new = {
+        "engines": {"duckdb_iceberg": {"totals": 3}},
+        "tools": {},
+        "versions": {"duckdb": {}},
+        "leg_errors": {},
+        "tests": {},
+    }
+    page = maintain.keep_other_legs(new)
+    assert set(page["engines"]) == {"duckdb_iceberg", "polars_iceberg"}
+    assert set(page["tools"]) == {"polars_iceberg"}
+    assert set(page["versions"]) == {"duckdb", "polars"}
 
 
 def test_a_leg_whose_tests_never_ran_does_not_take_the_previous_legs(tmp_path, monkeypatch):
@@ -474,7 +484,6 @@ def test_a_leg_whose_tests_never_ran_does_not_take_the_previous_legs(tmp_path, m
         def __init__(self, cfg): ...
         def setup(self): ...
         def refresh(self): ...
-        def use_leg(self, *args): ...
         def close(self): ...
 
     class Rss:
@@ -488,7 +497,7 @@ def test_a_leg_whose_tests_never_ran_does_not_take_the_previous_legs(tmp_path, m
 
         def __exit__(self, *exc): ...
 
-    cfg = SimpleNamespace(run_id="1", run_url="u", tables_abfss="", dbt_env=lambda token: {})
+    cfg = SimpleNamespace(run_id="1", run_url="u", dbt_env=lambda token: {})
     monkeypatch.setenv("BENCH_ENGINE", "spark")
     monkeypatch.setenv("WORKLOAD_LEG", "")
     monkeypatch.chdir(tmp_path)
@@ -511,7 +520,7 @@ def test_a_leg_whose_tests_never_ran_does_not_take_the_previous_legs(tmp_path, m
 
 
 def test_the_daily_tests_read_every_leg_with_spark():
-    """workload_test.py tests every leg, Iceberg and Delta, with one stock Spark session on the
+    """workload_test.py tests every leg with one stock Spark session on the
     `spark` target, which runs the spark tree's tests."""
     text = (ROOT / ".github" / "scripts" / "workload_test.py").read_text(encoding="utf-8")
     assert "for leg in ENGINES:" in text

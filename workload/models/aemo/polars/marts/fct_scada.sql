@@ -9,26 +9,10 @@
      the DuckDB pre-hooks run, NEWEST FIRST, capped at process_limit. See
      macros/polars_read_csv.sql. --#}
 {%- set spec = aemo_spec('scada') -%}
-{#-- On Delta, statistics on every column: the keys (file, SETTLEMENTDATE) sit past column 32,
-     Delta's default delta.dataSkippingNumIndexedCols, so without this delta-rs' merge could not
-     skip a target file by key range and joined each batch against the whole table (OOM at 100
-     files, 2026-11-29; datamindedbe/dbt-polars#72). Set at table creation: takes a reset.
-     max_spill_size gives delta-rs' merge a memory pool that spills (to TMPDIR, /mnt/delta_spill)
-     instead of growing without limit -- what duckrun 0.5 set; max_temp_directory_size lifts
-     DataFusion's 100 GB disk cap. Reaches the merge from dbt-polars #74 on. The pool does not
-     make the merge spill: DataFusion's hash join build cannot spill (apache/datafusion#24768).
-     It holds only what the merge reads of the table: from dbt-polars 0.6.1 (#76) the merge
-     predicate carries `file IN (<the batch's files>)` (up to 100 values), so delta-rs skips every
-     other target file. Before, it skipped only by the key min/max, and a batch mixing a newly
-     landed file with backlog files spanned the whole table (46383280229, 46434787941). --#}
 {{ config(
     materialized='incremental',
     incremental_strategy='merge',
-    unique_key=spec['unique_key'],
-    write_options=({'delta_write_options': {'configuration': {'delta.dataSkippingNumIndexedCols': '-1'}},
-                    'max_spill_size': 6 * 1024 ** 3,
-                    'max_temp_directory_size': 80 * 1024 ** 3}
-                   if target.name == 'polars_delta' else {})
+    unique_key=spec['unique_key']
 ) }}
 
 -- depends_on: {{ source('landing', 'csv_raw_archive_log') }}

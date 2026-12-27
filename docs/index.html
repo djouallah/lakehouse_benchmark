@@ -1038,21 +1038,19 @@ function renderEngines() {
 
 // THE WRITE TAB'S dbt PAGE: the dbt adapter each In production leg runs, one row per adapter, from each leg's
 // `adapter` and `versions` in workload.json (workload_publish.py adapter(), workload_run_engine.py PACKAGES), so a
-// version moves with the next run. The packages under an adapter (duckrun's dbt-duckdb, dbt-polars' catalogs) are
+// version moves with the next run. The packages under an adapter (dbt-polars' catalogs) are
 // not adapters and get no row. An adapter with no link here still shows, unlinked.
 const DBT_ADAPTER_URL = {
   "dbt-duckdb": "https://github.com/duckdb/dbt-duckdb",
   "dbt-iceblood": "https://github.com/nicosuave/iceblood/tree/main/dbt",
   "dbt-polars": "https://github.com/datamindedbe/dbt-polars",
   "dbt-spark": "https://github.com/dbt-labs/dbt-adapters/tree/main/dbt-spark",
-  "duckrun": "https://github.com/djouallah/duckrun",  // an adapter without the dbt- prefix, on dbt-duckdb
 };
 // The incremental strategies each adapter accepts, from its source at the version the legs run: dbt-duckdb 1.11.1
 // valid_incremental_strategies (merge and microbatch from DuckDB 1.4), dbt-spark's validate.sql (merge on Delta,
 // Iceberg or Hudi only), dbt-polars v0.6.0 _incremental_write,
-// dbt-iceblood v0.1.0 dbt/README.md, duckrun v0.6.3 materializations/incremental.sql.
+// dbt-iceblood v0.1.0 dbt/README.md.
 const DBT_STRATEGIES = {
-  "duckrun": ["append", "insert", "merge", "delete+insert", "microbatch"],
   "dbt-duckdb": ["append", "merge", "delete+insert", "microbatch"],
   "dbt-iceblood": ["append", "merge", "delete+insert", "microbatch"],
   "dbt-polars": ["append", "merge", "delete+insert", "microbatch"],
@@ -1075,8 +1073,6 @@ const DBT_MEDALLION = "https://github.com/djouallah/fabric-medallion-dbt";
 // that it exists. Every adapter is a pip package, so the numbers compare like with like.
 const DOWNLOADS = { json: "data/downloads.json" };
 const downloads = pkg => { const n = data.downloads?.[pkg]; return n == null ? "" : n.toLocaleString("en-US"); };
-const DELTA_LEGS = new Set(["duckrun", "polars_delta"]);  // every other leg writes Iceberg
-const DBT_ENGINE = { duckrun: "DuckDB", polars_delta: "Polars" };  // the engine under the Delta legs' adapters
 function renderDbt() {
   const legs = data.workload?.legs;
   if (!legs) { $("dbt").innerHTML = `<p class="d">${loaded ? "No workload results." : "Loading…"}</p>`; return; }
@@ -1088,7 +1084,7 @@ function renderDbt() {
     if (leg.versions?.[pkg]) r.versions.add(leg.versions[pkg]);
     if (leg.versions?.["dbt-core"]) r.core.add(leg.versions["dbt-core"]);
     r.engines.push(engine);
-    r.formats.add(DELTA_LEGS.has(engine) ? "Delta" : "Iceberg");
+    r.formats.add("Iceberg");
     for (const m of Object.values(leg.model_config ?? {})) if (m.strategy) r.used.add(m.strategy);
     byAdapter.set(pkg, r);
   }
@@ -1103,7 +1099,7 @@ function renderDbt() {
         <td class="e"><i class="sw"></i>${DBT_ADAPTER_URL[r.pkg] ? `<a href="${DBT_ADAPTER_URL[r.pkg]}">${esc(r.pkg)}</a>` : esc(r.pkg)}</td>
         <td class="n">${downloads(r.pkg)}</td>
         <td class="n">${list(r.versions)}</td>
-        <td class="n">${[...new Set(r.engines.map(e => DBT_ENGINE[e] ?? LABEL[e] ?? e))].map(esc).join(", ")}</td>
+        <td class="n">${[...new Set(r.engines.map(e => LABEL[e] ?? e))].map(esc).join(", ")}</td>
         <td class="n">${list(r.formats)}</td>
         <td class="n">${strategies(r)}</td>
         <td class="n">${list(r.core)}</td>
@@ -1386,9 +1382,9 @@ function dagLayout(dag) {
 
 // The In production tab: legs by their dbt adapter's monthly PyPI downloads, most first (ties in this order, so
 // legs sharing an adapter stay together). The Spark leg is named "Spark", the engine readers know; its Engine
-// version cell says it runs Gluten underneath. The Delta legs say so in their name: every other leg writes Iceberg.
-const WORKLOAD_ORDER = [GLUTEN, "duckdb_iceberg", "polars_iceberg", "lakesail_iceberg", "iceblood_iceberg", "duckrun", "polars_delta"];
-const WL_NAME = { [GLUTEN]: "Spark", duckrun: "DuckDB (Delta)", polars_delta: "Polars (Delta)" };
+// version cell says it runs Gluten underneath. Every leg writes Iceberg.
+const WORKLOAD_ORDER = [GLUTEN, "duckdb_iceberg", "polars_iceberg", "lakesail_iceberg", "iceblood_iceberg"];
+const WL_NAME = { [GLUTEN]: "Spark" };
 const wlName = e => WL_NAME[e] ?? LABEL[e] ?? e;
 
 function renderRealWorkload() {
@@ -1405,7 +1401,7 @@ function renderRealWorkload() {
   const engineVersion = (e, v) => {
     const spark = /^([\d.]+) \+ iceberg Apache Iceberg ([\d.]+)/.exec(v.spark ?? "");
     if (spark) return `Spark ${spark[1]}${v.gluten ? `, Gluten ${v.gluten}` : ""}, Iceberg ${spark[2]}`;
-    const parts = ["duckdb", "polars", "pysail", "iceblood", "deltalake"]
+    const parts = ["duckdb", "polars", "pysail", "iceblood"]
       .filter(k => v[k]).map(k => `${k} ${v[k]}`);
     return parts.join(", ");
   };
@@ -1421,7 +1417,7 @@ function renderRealWorkload() {
     const files = l.model_files?.fct_scada != null ? `${l.model_files.fct_scada.toLocaleString()}${l.files_behind != null ? ` <span class="sub">· ${l.files_behind.toLocaleString()} behind</span>` : ""}` : "–";
     return `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(wlName(e))}</td>
       <td>${esc(engineVersion(e, l.versions))}</td><td>${esc(l.adapter ?? "")}</td><td>${downloads((l.adapter ?? "").split(" ")[0])}</td>
-      <td>${["duckrun", "polars_delta"].includes(e) ? "Delta" : "Iceberg"}</td><td>${batch(l)}</td>
+      <td>Iceberg</td><td>${batch(l)}</td>
       <td>${mem}</td><td>${files}</td><td>${agent(e)}</td></tr>`;
   }).join("")}</tbody></table>`;
 
@@ -2514,10 +2510,7 @@ Promise.all([
   fetch(REPORTS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.reports = j; }).catch(() => {}),
   fetch(REAL_WORKLOAD.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(j => {
-      const legs = Object.fromEntries(Object.entries(j.legs || {}).filter(([k]) => !DELTA_LEGS.has(k)));
-      data.workload = { ...j, legs };
-    }).catch(() => {}),
+    .then(j => { data.workload = j; }).catch(() => {}),
   fetch(MAINTENANCE.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.maintenance = j; }).catch(() => {}),
   fetch(DOWNLOADS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))

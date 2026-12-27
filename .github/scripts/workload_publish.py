@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from bench.report import leak_check
-from bench.workload.config import BENCH_ENGINE, DELTA_ENGINES, ENGINES
+from bench.workload.config import BENCH_ENGINE, ENGINES
 
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = REPO / "results" / "workload"
@@ -72,11 +72,8 @@ def model_config(leg: dict) -> dict[str, dict]:
 
 
 def adapter(versions: dict[str, str]) -> str:
-    """The leg's dbt adapter and its version, e.g. "dbt-duckdb 1.10.1". duckrun is an adapter
-    without the dbt- prefix, listed before the dbt-duckdb it is built on."""
-    name = next(
-        (k for k in versions if k == "duckrun" or k.startswith("dbt-") and k != "dbt-core"), ""
-    )
+    """The leg's dbt adapter and its version, e.g. "dbt-duckdb 1.10.1"."""
+    name = next((k for k in versions if k.startswith("dbt-") and k != "dbt-core"), "")
     return f"{name} {versions[name]}".strip() if name else ""
 
 
@@ -182,16 +179,15 @@ def summary(legs: dict[str, dict]) -> str:
     lines = [
         "## dbt workload",
         "",
-        "| leg | format | status | files/run | build s | peak RSS MB | spill MB "
+        "| leg | status | files/run | build s | peak RSS MB | spill MB "
         "| files behind | models ok |",
-        "|---|---|---|---:|---:|---:|---:|---:|---:|",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for engine, leg in legs.items():
         c = counts(leg)
         behind = files_behind(leg)
-        fmt = "Delta" if leg.get("engine", engine) in DELTA_ENGINES else "Iceberg"
         lines.append(
-            f"| {engine} | {fmt} | {leg['status']} | {leg.get('process_limit', '')} "
+            f"| {engine} | {leg['status']} | {leg.get('process_limit', '')} "
             f"| {leg.get('build_seconds', '')} "
             f"| {leg.get('peak_rss_mb', '')} | {leg.get('peak_spill_mb', '')} "
             f"| {'' if behind is None else behind} "

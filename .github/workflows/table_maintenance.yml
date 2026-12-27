@@ -6,14 +6,14 @@ name: table maintenance
 # Trino and Sail do it themselves (workload/macros/maintain_table.sql through dbt; Polars through its
 # own SQL until datamindedbe/dbt-polars#79). DuckDB on the core_nightly iceberg extension, whose
 # expire deletes the files it frees (duckdb-iceberg PR #1753); its orphan step can't delete on Azure
-# yet (duckdb/duckdb-iceberg#1842) and is recorded with its error. The Delta legs by deltalake. A step a tool can't do is a finding, recorded with its error. Each leg's counts come
-# from the catalog or the Delta log and the storage; workload_maintain.py merges the legs and
+# yet (duckdb/duckdb-iceberg#1842) and is recorded with its error. A step a tool can't do is a finding, recorded with its error. Each leg's counts come
+# from the catalog and the storage; workload_maintain.py merges the legs and
 # publishes the In production tab's data (docs/data/maintenance.json).
 #
 # AND THE WORKLOAD'S dbt TESTS, here and nowhere else (the analytics-as-code pattern): the hourly
 # builds only build. Every hour they re-checked all history, and one grain test took 1,053 s of
 # Trino's 1,431 s build (run 40050741886). Once a day stock Spark, the reference reader, runs the
-# spark tree's tests against every leg's tables, Iceberg and Delta (workload_test.py), before the
+# spark tree's tests against every leg's tables (workload_test.py), before the
 # compaction, so a failing test is a finding on the page and never blocks a build. Rows, files
 # processed and SUM(mw) stay in every hourly run.
 #
@@ -31,7 +31,7 @@ on:
       engines:
         description: Comma-separated legs to maintain (e.g. only the ones that failed). Publishing updates only these legs.
         type: string
-        default: duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
+        default: duckdb,polars,gluten,sail,iceblood
       tests:
         description: Run every leg's dbt tests first. Off for a maintenance-only trial.
         type: boolean
@@ -66,7 +66,7 @@ jobs:
         env:
           ENGINES: ${{ inputs.engines }}
         run: |
-          ALL=duckdb,polars,gluten,sail,duckrun,polars_delta,iceblood
+          ALL=duckdb,polars,gluten,sail,iceblood
           ENGINES=$(printf '%s' "${ENGINES:-$ALL}" | tr -d ' ')
           echo "engines=$(printf '%s' "$ENGINES" | jq -Rc 'split(",") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
           if [ "$ENGINES" = "$ALL" ]; then echo "all=true"; else echo "all=false"; fi >> "$GITHUB_OUTPUT"
@@ -76,7 +76,7 @@ jobs:
     name: 🧪 dbt tests, every leg
     if: github.event_name == 'schedule' || inputs.tests
     runs-on: ubuntu-latest
-    # Seven legs; the grain tests group ~390M rows each on Spark's local[4].
+    # Five legs; the grain tests group ~390M rows each on Spark's local[4].
     timeout-minutes: 120
     permissions:
       id-token: write
@@ -98,7 +98,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # spark.jars.packages resolves the Iceberg runtime, Delta and hadoop-azure from Maven at every
+      # spark.jars.packages resolves the Iceberg runtime and hadoop-azure from Maven at every
       # SparkSession start; without this it is a download per run.
       - uses: actions/cache@v4
         with:
@@ -106,7 +106,7 @@ jobs:
             ~/.ivy2
             ~/.ivy2.5.2
             ~/.m2/repository
-          key: ivy-spark41-iceberg112-delta441-v1
+          key: ivy-spark41-iceberg112-hadoop342-v1
       # A failing catalog call can quote the bearer: redact JWT and SAS shapes on the way to the log.
       - name: dbt test, every leg's tables
         shell: bash
@@ -135,7 +135,6 @@ jobs:
       # One leg at a time: the legs share the catalog and the queue, as in workload.yml.
       max-parallel: 1
       matrix:
-        # The Delta legs: deltalake, the library they write with.
         engine: ${{ fromJSON(needs.plan.outputs.engines) }}
     env:
       BENCH_ENGINE: ${{ matrix.engine }}
