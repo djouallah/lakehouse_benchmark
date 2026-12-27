@@ -160,6 +160,11 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
   transition: width .8s cubic-bezier(.2, .8, .2, 1);
 }
 .rank .stack i { flex: 0 1 0; min-width: 3px; }
+.rank .stack.aligned { display: grid; gap: 2px; width: 100%; transition: none; }
+.rank .stack.aligned .group { display: block; min-width: 0; overflow: hidden; background: var(--track); }
+.rank .stack.aligned .group i { display: block; width: 0; min-width: 0; height: 100%; background: var(--fill); }
+.rank .stack.aligned .group:hover, .rank .stack.aligned .group:focus { filter: brightness(1.12); outline: none; }
+.rank .stack.aligned .group:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rank .val { flex: none; width: 84px; font-size: 15px; color: var(--ink-3); }
 .rank .val b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
 .rank .stack i:hover, .rank .stack i:focus { filter: brightness(1.12); outline: none; }
@@ -654,7 +659,7 @@ const ratio = r => r < 10 ? `${r.toFixed(1)}×` : `${Math.round(r)}×`;
 const ABOUT = { id: "about", title: "About" };
 const CAPABILITY = { id: "iceberg", title: "Iceberg", json: "data/capability.json", key: "capability",
   caption: "What each engine can do in SQL on the OneLake Iceberg REST catalog, format v2 tables only. Spark uses the Iceberg Java library (Gluten too); the others have their own.",
-  rank: total => `Operations each engine supports in SQL on the OneLake Iceberg REST catalog, out of ${total}, split by group. Iceberg format v2 tables only; v3 is not tested.` };
+  rank: total => `Operations each engine supports in SQL on the OneLake Iceberg REST catalog, out of ${total}, split by group. Blank portions at the end of each group are operations not marked supported. Iceberg format v2 tables only; v3 is not tested.` };
 // The Delta sub-tab: read-only tests from data/delta.json (.github/scripts/capability/render_delta.py).
 const DELTA_READ_ONLY = r =>
   r.group === "Reads & history" ||
@@ -908,9 +913,10 @@ const SHADE = [100, 90, 80, 70, 60, 50, 40];  // a group's share of the engine c
 function renderCapabilityRank(grid, sec) {
   const cap = data[grid.key];
   if (!cap) { sec.innerHTML = `<div class="empty">Could not load ${grid.json}.</div>`; return; }
-  const groups = cap.groups, total = cap.rows.length, label = e => LABEL[e] ?? e;
+  const groups = cap.groups, total = cap.rows.length, aligned = grid.key === "capability", label = e => LABEL[e] ?? e;
   const yes = (e, g) => cap.rows.filter(r => (!g || r.group === g) && r.cells[e].o === "supported").length;
   const size = g => cap.rows.filter(r => r.group === g).length;
+  const sizes = groups.map(size);
   const shade = (c, i) => `color-mix(in srgb, ${c} ${SHADE[i] ?? SHADE.at(-1)}%, var(--surface))`;
   const engines = Object.keys(cap.engines).sort((a, b) =>
     yes(b) - yes(a) || yes(b, groups[0]) - yes(a, groups[0]) || label(a).localeCompare(label(b)));
@@ -928,12 +934,14 @@ function renderCapabilityRank(grid, sec) {
     row.style.setProperty("--c", `var(--${e}, var(--ink-3))`);
     row.innerHTML = `<div class="pos">${idx + 1}</div>
       <div class="name">${esc(label(e))}<small title="${esc(run.version)}">${esc(run.version)}</small></div>
-      <div class="lane"><div class="track"><div class="stack">${groups.map((g, i) => {
+      <div class="lane"><div class="track"><div class="stack${aligned ? " aligned" : ""}"${aligned ? ` style="grid-template-columns: ${sizes.map(n => `${n}fr`).join(" ")}"` : ""}>${groups.map((g, i) => {
         const n = yes(e, g);
+        if (aligned) return `<span class="group" tabindex="0" data-g="${i}" style="--fill: ${shade("var(--c)", i)}"
+          aria-label="${esc(label(e))}, ${esc(g)}: ${n} of ${sizes[i]}">${n ? `<i style="width: ${100 * n / sizes[i]}%"></i>` : ""}</span>`;
         return n ? `<i tabindex="0" data-g="${i}" style="flex-grow: ${n}; background: ${shade("var(--c)", i)}"
           aria-label="${esc(label(e))}, ${esc(g)}: ${n} of ${size(g)}"></i>` : "";
       }).join("")}</div></div><div class="val"><b>${all}</b> / ${total}</div></div>`;
-    for (const seg of row.querySelectorAll(".stack i")) {
+    for (const seg of row.querySelectorAll(aligned ? ".stack .group" : ".stack i")) {
       const g = groups[seg.dataset.g];
       seg.onmouseenter = seg.onfocus = () => {
         tip.style.setProperty("--c", `var(--${e}, var(--ink-3))`);
@@ -949,8 +957,10 @@ function renderCapabilityRank(grid, sec) {
     }
     chart.append(row);
     const stack = row.querySelector(".stack");
-    // The track is all the operations; what is left of it is what the engine does not do.
-    requestAnimationFrame(() => requestAnimationFrame(() => { stack.style.width = `${100 * all / total}%`; }));
+    if (!aligned) {
+      // The track is all the operations; what is left of it is what the engine does not do.
+      requestAnimationFrame(() => requestAnimationFrame(() => { stack.style.width = `${100 * all / total}%`; }));
+    }
   });
 }
 
