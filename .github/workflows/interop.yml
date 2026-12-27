@@ -15,6 +15,10 @@ on:
         description: Comma-separated clients, each a writer and a reader.
         type: string
         default: spark,polars,duckdb,sail,chdb,databend,iceblood,pyiceberg
+      databend_image:
+        description: A Databend image to try instead of the bench's pin (bench/databend.py). Never published.
+        type: string
+        default: ""
       publish:
         description: Commit results/interop/<run>.json and the site's grid. Needs every client.
         type: boolean
@@ -32,6 +36,7 @@ env:
   AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
   AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
   SPARK_DRIVER_MEMORY: 11g
+  DATABEND_IMAGE: ${{ inputs.databend_image || 'datafuselabs/databend:v1.2.979-nightly' }}
 
 jobs:
   plan:
@@ -153,7 +158,7 @@ jobs:
     permissions:
       contents: write
     env:
-      WRITE: ${{ inputs.publish && needs.plan.outputs.all == 'true' && github.ref == 'refs/heads/main' }}
+      WRITE: ${{ inputs.publish && !inputs.databend_image && needs.plan.outputs.all == 'true' && github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
