@@ -906,6 +906,16 @@ engine on the page as "died", with its last good run.
   (lakehq/sail#3124). Rows, files processed and
   SUM(mw) stay hourly; files behind is its own query now
   (`macros/files_behind.sql`), no longer the files-processed tests' warning count.
+- **A table the catalog lists but cannot load stops the whole leg, 2026-12-23.** Gluten's compaction
+  of `dbt_gluten_mart.fct_summary` had its commit refused ("requirements failed"), the retry got
+  `400 Malformed request`, and every load of the table failed after that, from Spark and pyiceberg
+  (51450298016). Why OneLake got there is not known. dbt-spark's `SHOW TABLE EXTENDED` loads every
+  table in the schema, so no model was built from 12-24 to 12-27. Dropping only that table worked
+  (`workload.yml` with `engines=gluten`, `reset=true`, `reset_tables=gluten.fct_summary`; an empty
+  `reset_tables` drops every Iceberg leg's tables). It was rebuilt from the facts in the same run
+  (246 s, 4.5 GB; 52076712647), and a compaction from 65 to 14 files then passed (52077749314).
+  Still open: OneLake refuses Gluten's `expire_snapshots` with the same 400, on the first table
+  since 12-07 and on every table with history since 12-11.
 - **The leg's peak memory is often a test, not a merge.** Run 40050741886, caught-up legs:
   fct_scada's merge took 6.6 s on DuckDB, 30 s on Gluten, 67 s on Trino, while Trino's
   `assert_fct_scada_grain` (GROUP BY on four columns over 386M rows) took 1,053 s of its 1,431 s
