@@ -881,6 +881,12 @@ class PyicebergCapability:
 
         return self._race("race_update", ("upsert (2, v + 1), matched rows only", bump))
 
+    def race_merge(self) -> str:
+        return self._race(
+            "race_merge",
+            ("upsert([(4, 41)])", lambda t: t.upsert(rows([(4, 41)]), join_cols=["id"])),
+        )
+
     # -- teardown ----------------------------------------------------------------------------
 
     def drop_everything(self) -> None:
@@ -967,6 +973,7 @@ PROBES = [
     ("concurrency", "append; B appends between the read and the commit", "race_append"),
     ("concurrency", "delete id 1; B appends", "race_delete"),
     ("concurrency", "upsert v + 1 on id 2; B appends", "race_update"),
+    ("concurrency", "upsert of new id 4; B inserts id 4 first", "race_merge"),
 ]
 
 

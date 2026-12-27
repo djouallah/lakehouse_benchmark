@@ -100,7 +100,7 @@ from harness import (
     wanted,
     write_stats_files,
 )
-from isolation_duckdb import race_probe
+from isolation_duckdb import MERGE_NEW_KEY, race_probe
 
 from bench import auth, scrub
 from bench.capability.engines.chdb_iceberg import DB, ChdbIceberg
@@ -885,6 +885,15 @@ class ChdbCapability:
     def race_update(self) -> str:
         return self._race("race_update", "ALTER TABLE {t} UPDATE v = v + 1 WHERE id = 2")
 
+    def race_merge(self) -> str:
+        try:
+            return self._race("race_merge", MERGE_NEW_KEY)
+        except Broken as exc:
+            # chDB has no MERGE statement on Iceberg: its no, not a race that could not be run.
+            if "commits [none]" in str(exc) and "SYNTAX_ERROR" in str(exc):
+                raise Refused(str(exc)) from None
+            raise
+
     # -- teardown ----------------------------------------------------------------------------
 
     def drop_everything(self) -> None:
@@ -969,6 +978,7 @@ PROBES = [
     ("concurrency", "INSERT INTO; B appends between chDB's read and commit", "race_append"),
     ("concurrency", "DELETE id 1; B appends", "race_delete"),
     ("concurrency", "ALTER TABLE ... UPDATE v = v + 1 on id 2; B appends", "race_update"),
+    ("concurrency", "MERGE of new id 4; B inserts id 4 first", "race_merge"),
 ]
 
 

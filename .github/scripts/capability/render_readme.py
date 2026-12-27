@@ -271,6 +271,7 @@ ROWS = [
         {e: ["race_delete"] for e in SQL},
     ),
     ("Concurrent writer: UPDATE loses nothing", {e: ["race_update"] for e in SQL}),
+    ("Concurrent MERGE of one new key: no duplicate", {e: ["race_merge"] for e in SQL}),
 ]
 
 # chDB's probe keys where they differ from the row's shared name; the rows built over ENGINES
@@ -320,6 +321,7 @@ GROUPS = {
         "Add existing Parquet files",
         "Concurrent writer: DELETE loses nothing",
         "Concurrent writer: UPDATE loses nothing",
+        "Concurrent MERGE of one new key: no duplicate",
     ],
     "Catalog": [
         "Create namespace",

@@ -59,6 +59,7 @@ from bench.config import Config
 
 SEED = [(1, 10), (2, 20), (3, 30)]
 APPENDED = (4, 40)
+UNRELATED = (5, 50)
 
 CONFIGS = {
     "serializable": {},
@@ -101,7 +102,7 @@ class Race:
     key: str
     title: str
     statements: tuple  # DuckDB's, run in order on one connection; {t} is the table
-    inject: str  # B's change: "append" (4, 40), "delete3" id 3
+    inject: str  # B's change: "append" (4, 40), "append_key" also (5, 50), "delete3" id 3
     solo: list  # DuckDB's statements alone
     after_b: list  # B's change alone: what a refused statement leaves
     states: dict = field(default_factory=dict)  # outcome -> final states that name it
@@ -114,6 +115,12 @@ UPDATE_OTHER = {
 MERGE_ID = (
     "MERGE INTO {t} AS tg USING (SELECT {id}::BIGINT AS id, 1::BIGINT AS d) AS s "
     "ON tg.id = s.id WHEN MATCHED THEN UPDATE SET v = tg.v + s.d"
+)
+# The dbt workload's own race: two runs merge the same new key. CASTs, so every dialect takes it.
+MERGE_NEW_KEY = (
+    "MERGE INTO {t} AS tg USING (SELECT CAST(4 AS BIGINT) AS id, CAST(41 AS BIGINT) AS v) AS s "
+    "ON tg.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v "
+    "WHEN NOT MATCHED THEN INSERT (id, v) VALUES (s.id, s.v)"
 )
 
 RACES = [
@@ -153,6 +160,21 @@ RACES = [
         after_b=WITH_B,
         states=UPDATE_OTHER,
     ),
+    # B adds the key the MERGE is about to insert, plus an unrelated row, so a retry on top of B and
+    # an overwrite of B leave different rows. A duplicate is the MERGE rebased without being re-run.
+    Race(
+        "merge_same_key",
+        "MERGE (update or insert) of new id 4; B inserts id 4 first",
+        (MERGE_NEW_KEY,),
+        "append_key",
+        solo=_s(*SEED, (4, 41)),
+        after_b=_s(*SEED, APPENDED, UNRELATED),
+        states={
+            "retried": [_s(*SEED, (4, 41), UNRELATED)],
+            "duplicate": [_s(*SEED, APPENDED, (4, 41), UNRELATED)],
+            "lost": [_s(*SEED, (4, 41))],
+        },
+    ),
     Race(
         "delete_vs_delete",
         "DELETE id 1; B deletes id 3",
@@ -172,6 +194,7 @@ def classify(race: Race, final, raised: bool, statuses: list[int]) -> str:
     refused  the commit failed and B's change stands: safe and loud
     retried  DuckDB refreshed and committed on top of B; both changes are in
     lost     DuckDB's statement succeeded and B's change is gone
+    duplicate  both writers' rows for one MERGE key are in the table
     corrupt  the table matches no order of the two writes
     error    DuckDB failed before it ever committed, so the race was never run
     no-op    DuckDB returned success and never committed
@@ -193,6 +216,8 @@ def inject_b(catalog, table: str, kind: str):
         tbl = catalog.load_table((NAMESPACE, table))
         if kind == "append":
             tbl.append(rows([APPENDED]))
+        elif kind == "append_key":
+            tbl.append(rows([APPENDED, UNRELATED]))
         elif kind == "delete3":
             tbl.delete("id == 3")
         else:
@@ -216,6 +241,7 @@ RACE_ROWS = {
     "race_append": ("insert", {"retried"}),
     "race_delete": ("delete", {"refused", "retried"}),
     "race_update": ("update_other", {"refused", "retried"}),
+    "race_merge": ("merge_same_key", {"refused", "retried"}),
 }
 RACE = {race.key: race for race in RACES}
 

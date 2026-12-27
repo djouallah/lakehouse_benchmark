@@ -152,3 +152,25 @@ def test_polars_partition_overwrite_is_dynamic_and_restores_static(monkeypatch):
     with pytest.raises(RuntimeError, match="write failed"):
         probe.partition_overwrite()
     assert probe.sql.call_args.args == ("SET partition_overwrite = 'static'",)
+
+
+@pytest.mark.parametrize(
+    ("added", "raised", "statuses", "outcome", "cell"),
+    [
+        ([(4, 41), (5, 50)], False, [409, 200], "retried", "supported"),
+        ([(4, 40), (5, 50)], True, [409], "refused", "supported"),
+        ([(4, 40), (4, 41), (5, 50)], False, [409, 200], "duplicate", "no"),
+        ([(4, 41)], False, [200], "lost", "no"),
+        ([(4, 40), (5, 50)], False, [409], "corrupt", "no"),
+    ],
+)
+def test_two_merges_of_one_new_key_must_leave_one_row(
+    monkeypatch, added, raised, statuses, outcome, cell
+):
+    monkeypatch.syspath_prepend(str(_SCRIPT.parent))
+    import isolation_duckdb as isolation
+
+    final = sorted([*isolation.SEED, *added])
+    got = isolation.classify(isolation.RACE["merge_same_key"], final, raised, statuses)
+    assert got == outcome
+    assert isolation.matrix_outcome("race_merge", got) == cell

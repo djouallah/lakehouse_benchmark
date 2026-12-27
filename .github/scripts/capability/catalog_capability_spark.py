@@ -106,7 +106,7 @@ from harness import (
     wanted,
     write_stats_files,
 )
-from isolation_duckdb import race_probe
+from isolation_duckdb import MERGE_NEW_KEY, race_probe
 
 from bench import auth, scrub
 from bench.capability.engines.pyspark_iceberg import PysparkCapability
@@ -998,6 +998,9 @@ class SparkCapability:
     def race_update(self) -> str:
         return self._race("race_update", "UPDATE {t} SET v = v + 1 WHERE id = 2")
 
+    def race_merge(self) -> str:
+        return self._race("race_merge", MERGE_NEW_KEY)
+
     # -- teardown ----------------------------------------------------------------------------
 
     def drop_everything(self) -> None:
@@ -1091,6 +1094,7 @@ PROBES = [
     ("concurrency", "INSERT INTO; B appends between Spark's read and commit", "race_append"),
     ("concurrency", "DELETE id 1; B appends", "race_delete"),
     ("concurrency", "UPDATE v = v + 1 on id 2; B appends", "race_update"),
+    ("concurrency", "MERGE of new id 4; B inserts id 4 first", "race_merge"),
 ]
 
 
