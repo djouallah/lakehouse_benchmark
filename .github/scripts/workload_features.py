@@ -219,14 +219,17 @@ def run(parts: Path) -> int:
 # --------------------------------------------------------------------------------------------
 
 
-# Why, where the recorded message does not say: (text in the message, node prefix) -> the reason, put
-# in front of it. It comes from the reading, so it goes when the answer changes.
+# Why, where the recorded message does not say: (text in the message, node prefix) -> the reason,
+# put in front of it. It comes from the reading, so it goes when the answer changes.
 REASONS = {
     ("VIEW_NOT_FOUND", "snap_"): (
         "dbt-spark stages a snapshot in a catalog view, and OneLake's Iceberg catalog has no views."
     ),
     ("Failed to create view", "snap_"): (
         "dbt-spark stages a snapshot in a catalog view, and OneLake's Iceberg catalog has no views."
+    ),
+    ("PARTITION for write", "feat_microbatch"): (
+        "dbt-spark sends INSERT OVERWRITE TABLE ... PARTITION (d), which Sail does not support."
     ),
     ("Malformed request", "feat_sync"): (
         "OneLake refuses the run that adds one column and drops another; each alone works."

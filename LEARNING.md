@@ -860,6 +860,28 @@ Spark, Polars, Sail, chDB, Iceblood and pyiceberg read all 16. The 10 failures a
 - **DuckDB refuses chDB's table partitioned by a DATE** (1): `Unimplemented type for cast (INTEGER ->
   DATE)` on the manifest. Six other readers take it.
 
+## dbt beyond `merge`: snapshots, microbatch, schema changes
+
+`dbt_features/` on the workload's five targets, two passes a feature, each table checked through
+pyiceberg (runs 52127361217, 52130538403 and 52131478398, 2026-12-27).
+
+| Adapter | Snapshots | Microbatch | `append_new_columns` | `sync_all_columns` |
+|---|---|---|---|---|
+| dbt-duckdb, dbt-iceblood | yes | yes | yes | no: OneLake 400 |
+| dbt-polars | yes | yes | yes | **duplicate key** |
+| dbt-spark on Gluten | no: no views | yes | yes | no: not in the adapter |
+| dbt-spark on Sail | no: no views | no | yes | no: not in the adapter |
+
+- **dbt-polars 0.7.0 duplicates keys when `sync_all_columns` removes a column.** `_apply_schema_change`
+  writes the old rows plus the new ones and returns before the merge, so a key in both is there twice,
+  and dbt reports success. Without a removed column the merge runs as usual.
+- **dbt-spark's snapshot needs a catalog with views.** Its staging relation is a view in the default
+  catalog, and OneLake's Iceberg catalog has none. The first run works, the second fails.
+- **`sync_all_columns` on DuckDB and Iceblood** adds one column and drops another; OneLake answers
+  `400 Malformed request`. Each change alone works (the Iceberg support grid).
+- **Sail's microbatch:** dbt-spark sends `INSERT OVERWRITE TABLE ... PARTITION (d)`, which Sail does not
+  support. Its first batch, a create, works.
+
 ## The dbt workload test (the In production tab)
 
 **Now (2026-12-27):** it runs once a day (03:23 UTC, all five legs), never resets, lands up to 360

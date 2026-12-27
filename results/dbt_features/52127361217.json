@@ -1,0 +1,157 @@
+{
+  "legs": [
+    {
+      "engine": "duckdb",
+      "run": "52127361217",
+      "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52127361217",
+      "date": "2026-12-27",
+      "versions": {
+        "dbt-core": "1.12.8",
+        "dbt-duckdb": "1.12.0",
+        "duckdb": "2.0.1"
+      },
+      "features": {
+        "snap_timestamp": {
+          "o": "supported"
+        },
+        "snap_check": {
+          "o": "supported"
+        },
+        "feat_microbatch": {
+          "o": "supported"
+        },
+        "feat_append": {
+          "o": "supported"
+        },
+        "feat_sync": {
+          "o": "no",
+          "n": "pass 2: Runtime Error in model feat_sync (models/feat_sync.sql) TransactionContext Error: Failed to commit: Failed to commit Iceberg transaction: Request to 'https://onelake.table.fabric.microsoft.com/iceberg/v1' returned a non-200 status code (BadRequest_400). message: Malformed request type: BadRequestException reason: Bad Request"
+        }
+      }
+    },
+    {
+      "engine": "gluten",
+      "run": "52127361217",
+      "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52127361217",
+      "date": "2026-12-27",
+      "versions": {
+        "dbt-core": "1.12.8",
+        "dbt-spark": "1.11.1",
+        "pyspark": "4.1.1"
+      },
+      "features": {
+        "snap_timestamp": {
+          "o": "no",
+          "n": "pass 2: Runtime Error in snapshot snap_timestamp (snapshots/snap_timestamp.sql) Runtime Error [VIEW_NOT_FOUND] The view snap_timestamp__dbt_tmp cannot be found. Verify the spelling and correctness of the schema and catalog. If you did not qualify the name with a schema, verify the current_schema() output, or qualify the name with the correct schema and catalog. To tolerate the error on drop use DROP VIEW IF EXISTS. SQLSTATE: 42P01"
+        },
+        "snap_check": {
+          "o": "no",
+          "n": "pass 2: Runtime Error in snapshot snap_check (snapshots/snap_check.sql) Runtime Error [VIEW_NOT_FOUND] The view snap_check__dbt_tmp cannot be found. Verify the spelling and correctness of the schema and catalog. If you did not qualify the name with a schema, verify the current_schema() output, or qualify the name with the correct schema and catalog. To tolerate the error on drop use DROP VIEW IF EXISTS. SQLSTATE: 42P01"
+        },
+        "feat_microbatch": {
+          "o": "supported"
+        },
+        "feat_append": {
+          "o": "supported"
+        },
+        "feat_sync": {
+          "o": "no",
+          "n": "pass 2: Compilation Error in model feat_sync (models/feat_sync.sql) Iceberg does not support dropping columns from tables > in macro spark__alter_relation_add_remove_columns (macros/adapters.sql) > called by macro alter_relation_add_remove_columns (macros/adapters/columns.sql) > called by macro default__sync_column_schemas (macros/materializations/models/incremental/on_schema_change.sql) > called by macro sync_column_schemas (macros/materializations/models/incremental/on_schema_change.sql) > called by …"
+        }
+      }
+    },
+    {
+      "engine": "iceblood",
+      "run": "52127361217",
+      "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52127361217",
+      "date": "2026-12-27",
+      "versions": {
+        "dbt-core": "1.12.8",
+        "dbt-iceblood": "0.1.0",
+        "iceblood": "0.3.0"
+      },
+      "features": {
+        "snap_timestamp": {
+          "o": "supported"
+        },
+        "snap_check": {
+          "o": "supported"
+        },
+        "feat_microbatch": {
+          "o": "supported"
+        },
+        "feat_append": {
+          "o": "supported"
+        },
+        "feat_sync": {
+          "o": "no",
+          "n": "pass 2: Database Error in model feat_sync (models/feat_sync.sql) the catalog answered 400: Malformed request compiled code at target/run/dbt_features/models/feat_sync.sql"
+        }
+      }
+    },
+    {
+      "engine": "polars",
+      "run": "52130538403",
+      "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52130538403",
+      "date": "2026-12-27",
+      "versions": {
+        "dbt-core": "1.12.8",
+        "dbt-polars": "0.7.0",
+        "dbt-polars-catalog-azure": "0.7.0",
+        "polars": "main fb0949a5fa",
+        "pyiceberg": "0.12.0"
+      },
+      "features": {
+        "snap_timestamp": {
+          "o": "supported"
+        },
+        "snap_check": {
+          "o": "supported"
+        },
+        "feat_microbatch": {
+          "o": "supported"
+        },
+        "feat_append": {
+          "o": "supported"
+        },
+        "feat_sync": {
+          "o": "no-op",
+          "n": "dbt succeeded: expected [(1, 10, None), (2, 21, 5), (3, 30, 5)], the table holds [(1, 10, None), (2, 20, None), (2, 21, 5), (3, 30, 5)]"
+        }
+      }
+    },
+    {
+      "engine": "sail",
+      "run": "52131478398",
+      "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52131478398",
+      "date": "2026-12-27",
+      "versions": {
+        "dbt-core": "1.12.8",
+        "dbt-spark": "1.11.1",
+        "pysail": "0.8.0",
+        "pyspark-client": "4.3.0"
+      },
+      "features": {
+        "snap_timestamp": {
+          "o": "no",
+          "n": "pass 2: Runtime Error in snapshot snap_timestamp (snapshots/snap_timestamp.sql) Runtime Error external error: Failed to create view: unknown error: status code 404 Not Found"
+        },
+        "snap_check": {
+          "o": "no",
+          "n": "pass 2: Runtime Error in snapshot snap_check (snapshots/snap_check.sql) Runtime Error external error: Failed to create view: unknown error: status code 404 Not Found"
+        },
+        "feat_microbatch": {
+          "o": "no",
+          "n": "pass 1: PARTIAL SUCCESS (1/3) [\u001b[31mERROR\u001b[0m]: Unhandled error while executing Exception on worker thread. Runtime Error PARTITION for write Batch 2 of 3 ERROR creating batch 2026-01-02 of dbtf_sail.feat_microbatch ............ [\u001b[31mERROR\u001b[0m in 0.30s] Batch 3 of 3 ERROR creating batch 2026-01-03 of dbtf_sail.feat_microbatch ............ [\u001b[31mERROR\u001b[0m in 0.09s]"
+        },
+        "feat_append": {
+          "o": "supported"
+        },
+        "feat_sync": {
+          "o": "no",
+          "n": "pass 2: Compilation Error in model feat_sync (models/feat_sync.sql) Iceberg does not support dropping columns from tables > in macro spark__alter_relation_add_remove_columns (macros/adapters.sql) > called by macro alter_relation_add_remove_columns (macros/adapters/columns.sql) > called by macro default__sync_column_schemas (macros/materializations/models/incremental/on_schema_change.sql) > called by macro sync_column_schemas (macros/materializations/models/incremental/on_schema_change.sql) > called by …"
+        }
+      }
+    }
+  ]
+}
