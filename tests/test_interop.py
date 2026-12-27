@@ -96,6 +96,9 @@ def test_a_reader_is_judged_on_what_the_writer_could_write():
     flat = interop.write_table(_Engine("partitioned"), "changed", [])
     assert flat["columns"][:5] == list(interop.COLUMNS)
     assert flat["table"] and flat["skipped"][0]["why"] == "no partitioned"
+    assert interop.missing(full) == ""
+    assert interop.missing(flat) == " (no partitions)"
+    assert interop.missing(partial) == " (no ts, DELETE, new column)"
 
     nothing = interop.write_table(_Engine("create", "partitioned"), "changed", [])
     assert nothing["table"] is None and nothing["expected"] == []

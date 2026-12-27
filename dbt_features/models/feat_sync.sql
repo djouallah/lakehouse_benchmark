@@ -1,4 +1,5 @@
 {#-- The second pass adds `extra` and no longer has `old`. --#}
+{% if target.type == 'spark' %}{{ config(file_format='iceberg') }}{% endif %}
 {{ config(
     materialized='incremental',
     incremental_strategy='merge',

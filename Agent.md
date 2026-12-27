@@ -36,6 +36,7 @@ each engine against it from GitHub-hosted runners, with no secret that can leak.
    - `CH{sf:04d}` and `DS{sf:04d}` for TPC-H and TPC-DS
    - `Files/csv` plus `T10`/`T100`/`T1000` for the ETL
    - `_bench_probe` for the auth smoke test
+   - `_bench_interop` for the interop tables, and `dbtf_<engine>` for the dbt features project
    - `_bench_capability` for the Iceberg support probes
      (`capability.yml`, `clients=spark` or `duckdb`, `probes=read_geography`, `publish=false`
      runs only the opt-in Iceberg v3 geography preflight. It creates and purges a dedicated
@@ -94,6 +95,8 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | `smoke.yml` | `engines`, `catalog` (true), `queries` (e.g. `3,72`); TPC-DS only |
 | `candidate_engine.yml` | `candidate`, `image`, `sf` (10) |
 | `capability.yml` (iceberg support) | `clients` spark/polars/duckdb/sail/chdb/databend/pyiceberg/duckdb_isolation (all), `keep` (false), `probes` (all), `publish` (false) |
+| `interop.yml` | `clients` (all 8), `publish` (false; needs all 8). Every client writes, every client reads it back |
+| `dbt_features.yml` | `engines` (all 5), `publish` (false). Snapshots, microbatch and `on_schema_change` per dbt adapter |
 | `auth_smoke.yml` | none |
 | `tmp_polars_main.yml` | `ref` (main). Builds the Polars main wheels the `requirements/*polars*.txt` files pin, until a release has that Iceberg work; also for repros and upstream issues |
 

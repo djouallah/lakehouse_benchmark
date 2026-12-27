@@ -833,6 +833,33 @@ that is both coordinator and worker, driven over Trino's HTTP protocol (`bench/t
 - **ETL:** a Hive external table over `Files/csv`, then one `INSERT ... SELECT` into the Iceberg
   table, one commit (c8bb84b). 1000 files in 892 s.
 
+## Two writers, one new key
+
+Writer B commits a key between an engine's read and its commit, and the engine's MERGE is about to
+insert the same key (`race_merge`, `bench/capability/race.py`, run 52123695667, 2026-12-27).
+
+- **Safe:** Spark, Sail, DuckDB (at all three isolation settings) and Polars SQL are refused with a
+  409 and leave B's row. Iceblood runs the MERGE again and keeps one row.
+- **pyiceberg 0.12.0's `upsert` writes the key twice.** Its retry replays the insert without matching
+  again: [iceberg-python#4194](https://github.com/apache/iceberg-python/issues/4194), not fixed on main
+  on 2026-12-27; the fix is [PR #4392](https://github.com/apache/iceberg-python/pull/4392).
+- **dbt-polars is safe** although it commits through pyiceberg: it uses the overwrite producer, which
+  checks for added files on a retry, not `upsert`. Checked locally with 0.7.0's own merge function on
+  pyiceberg main, not on OneLake.
+- chDB and Databend have no MERGE on Iceberg.
+
+## Interop: every engine reads every engine's tables
+
+Eight writers, two small tables each, values compared (`interop.py`, run 52124159568, 2026-12-27).
+Spark, Polars, Sail, chDB, Iceblood and pyiceberg read all 16. The 10 failures are two readers':
+
+- **Databend cannot read a table after ADD COLUMN** (7 tables): `Field extra (file ID 6) does not exist
+  in the Parquet file`. A file older than the column should read as null.
+- **DuckDB refuses Databend's tables** (2): `negative 'last-partition-id'`, what a table created with no
+  partition spec gets on OneLake, as Sail's did (lakehq/sail#3124). Sail 0.8.0's now read.
+- **DuckDB refuses chDB's table partitioned by a DATE** (1): `Unimplemented type for cast (INTEGER ->
+  DATE)` on the manifest. Six other readers take it.
+
 ## The dbt workload test (the In production tab)
 
 **Now (2026-12-27):** it runs once a day (03:23 UTC, all five legs), never resets, lands up to 360

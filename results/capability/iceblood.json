@@ -1,6 +1,6 @@
 {
  "engine": "iceblood",
- "version": "0.2.2",
+ "version": "0.3.0",
  "rows": [
   {
    "key": "session",
@@ -428,9 +428,16 @@
    "question": "UPDATE v = v + 1 on id 2; B appends",
    "outcome": "supported",
    "detail": "retried: final [(1, 10), (2, 21), (3, 30), (4, 40)]; commits [409, 200]"
+  },
+  {
+   "key": "race_merge",
+   "group": "concurrency",
+   "question": "MERGE of new id 4; B inserts id 4 first",
+   "outcome": "supported",
+   "detail": "retried: final [(1, 10), (2, 20), (3, 30), (4, 41), (5, 50)]; commits [409, 200]"
   }
  ],
- "run": "52066529984",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52066529984",
+ "run": "52123695667",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52123695667",
  "date": "2026-12-27"
 }

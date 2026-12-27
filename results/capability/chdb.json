@@ -7,7 +7,7 @@
    "group": "session",
    "question": "chDB attaches the catalog (DataLakeCatalog, catalog_type 'onelake')",
    "outcome": "supported",
-   "detail": "chdb 4.6.0; 759 catalog table(s) listed"
+   "detail": "chdb 4.6.0; 769 catalog table(s) listed"
   },
   {
    "key": "create_table",
@@ -449,9 +449,16 @@
    "question": "ALTER TABLE ... UPDATE v = v + 1 on id 2; B appends",
    "outcome": "supported",
    "detail": "retried: final [(1, 10), (2, 21), (3, 30), (4, 40)]; commits [409, 200]"
+  },
+  {
+   "key": "race_merge",
+   "group": "concurrency",
+   "question": "MERGE of new id 4; B inserts id 4 first",
+   "outcome": "no",
+   "detail": "error: final [(1, 10), (2, 20), (3, 30)]; commits [none]; raised Refused: Refused: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 12 (race): race.`_bench_capability.ch_52123695667_1_race_merge` AS tg USING (SELECT CAST(4 AS BIGINT) AS id, CAST(41 AS BIGINT) AS v) AS s ON tg.id = s.id WHEN MATCHED THE... Expected end of query. (SYNTAX_ERROR)"
   }
  ],
- "run": "50934505755",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/50934505755",
- "date": "2026-12-22"
+ "run": "52123695667",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52123695667",
+ "date": "2026-12-27"
 }

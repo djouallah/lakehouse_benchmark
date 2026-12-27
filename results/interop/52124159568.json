@@ -1,0 +1,1348 @@
+{
+ "run": "52124159568",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52124159568",
+ "date": "2026-12-27",
+ "written": {
+  "spark": {
+   "phase": "write",
+   "client": "spark",
+   "version": "4.1.4 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)",
+   "tables": {
+    "plain": {
+     "table": "spark_52124159568_1_plain1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    },
+    "changed": {
+     "table": "spark_52124159568_1_changed1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name",
+      "extra"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name partitioned by d",
+      "delete",
+      "update",
+      "add_column",
+      "insert"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "changed",
+       null
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\"",
+       null
+      ],
+      [
+       "5",
+       "5.00",
+       "2026-01-03",
+       "2026-01-03 00:00:00.000000",
+       "late",
+       "500"
+      ]
+     ],
+     "problem": ""
+    }
+   },
+   "created": [
+    "spark_52124159568_1_plain1",
+    "spark_52124159568_1_changed1"
+   ]
+  },
+  "polars": {
+   "phase": "write",
+   "client": "polars",
+   "version": "main fb0949a5fa",
+   "tables": {
+    "plain": {
+     "table": "polars_52124159568_1_plain1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    },
+    "changed": {
+     "table": "polars_52124159568_1_changed1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name",
+      "extra"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name partitioned by d",
+      "delete",
+      "update",
+      "add_column",
+      "insert"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "changed",
+       null
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\"",
+       null
+      ],
+      [
+       "5",
+       "5.00",
+       "2026-01-03",
+       "2026-01-03 00:00:00.000000",
+       "late",
+       "500"
+      ]
+     ],
+     "problem": ""
+    }
+   },
+   "created": [
+    "polars_52124159568_1_plain1",
+    "polars_52124159568_1_changed1"
+   ]
+  },
+  "duckdb": {
+   "phase": "write",
+   "client": "duckdb",
+   "version": "v2.0.1",
+   "tables": {
+    "plain": {
+     "table": "duckdb_52124159568_1_plain1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    },
+    "changed": {
+     "table": "duckdb_52124159568_1_changed1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name",
+      "extra"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name partitioned by d",
+      "delete",
+      "update",
+      "add_column",
+      "insert"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "changed",
+       null
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\"",
+       null
+      ],
+      [
+       "5",
+       "5.00",
+       "2026-01-03",
+       "2026-01-03 00:00:00.000000",
+       "late",
+       "500"
+      ]
+     ],
+     "problem": ""
+    }
+   },
+   "created": [
+    "duckdb_52124159568_1_plain1",
+    "duckdb_52124159568_1_changed1"
+   ]
+  },
+  "sail": {
+   "phase": "write",
+   "client": "sail",
+   "version": "0.8.0",
+   "tables": {
+    "plain": {
+     "table": "sail_52124159568_1_plain1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    },
+    "changed": {
+     "table": "sail_52124159568_1_changed1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name",
+      "extra"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name partitioned by d",
+      "delete",
+      "update",
+      "add_column",
+      "insert"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "changed",
+       null
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\"",
+       null
+      ],
+      [
+       "5",
+       "5.00",
+       "2026-01-03",
+       "2026-01-03 00:00:00.000000",
+       "late",
+       "500"
+      ]
+     ],
+     "problem": ""
+    }
+   },
+   "created": [
+    "sail_52124159568_1_plain1",
+    "sail_52124159568_1_changed1"
+   ]
+  },
+  "chdb": {
+   "phase": "write",
+   "client": "chdb",
+   "version": "4.6.0",
+   "tables": {
+    "plain": {
+     "table": "chdb_52124159568_1_plain1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    },
+    "changed": {
+     "table": "chdb_52124159568_1_changed1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name",
+      "extra"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name partitioned by d",
+      "delete",
+      "update",
+      "add_column",
+      "insert"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "changed",
+       null
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\"",
+       null
+      ],
+      [
+       "5",
+       "5.00",
+       "2026-01-03",
+       "2026-01-03 00:00:00.000000",
+       "late",
+       "500"
+      ]
+     ],
+     "problem": ""
+    }
+   },
+   "created": [
+    "chdb_52124159568_1_plain1",
+    "chdb_52124159568_1_changed1"
+   ]
+  },
+  "databend": {
+   "phase": "write",
+   "client": "databend",
+   "version": "8.0.90-v1.2.979-9e52bfd1e2(rust-1.101.0-nightly-2026-12-20T22:12:16.489467076Z) (datafuselabs/databend:v1.2.979-nightly)",
+   "tables": {
+    "plain": {
+     "table": "databend_52124159568_1_plain1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    },
+    "changed": {
+     "table": "databend_52124159568_1_changed2",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [
+      {
+       "step": "id, amount, d, ts, name partitioned by d",
+       "why": "OperationalError: (1105, \"Internal. Code: 1001, Text = Failed to commit transaction: DataInvalid => Found duplicate 'field.id' 0. Field ids must be unique.\\n.\")"
+      },
+      {
+       "step": "delete",
+       "why": "OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table databend_52124159568_1_changed2, engine type iceberg, does not support DELETE.')"
+      },
+      {
+       "step": "update",
+       "why": "OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table databend_52124159568_1_changed2, engine type iceberg, does not support UPDATE.')"
+      },
+      {
+       "step": "add_column",
+       "why": "OperationalError: (1105, \"TableEngineNotSupported. Code: 1302, Text = _bench_interop.databend_52124159568_1_changed2 engine is iceberg that doesn't support alter.\")"
+      }
+     ],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    }
+   },
+   "created": [
+    "databend_52124159568_1_plain1",
+    "databend_52124159568_1_changed1",
+    "databend_52124159568_1_changed2"
+   ]
+  },
+  "iceblood": {
+   "phase": "write",
+   "client": "iceblood",
+   "version": "0.3.0",
+   "tables": {
+    "plain": {
+     "table": "iceblood_52124159568_1_plain1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    },
+    "changed": {
+     "table": "iceblood_52124159568_1_changed1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name",
+      "extra"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name partitioned by d",
+      "delete",
+      "update",
+      "add_column",
+      "insert"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "changed",
+       null
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\"",
+       null
+      ],
+      [
+       "5",
+       "5.00",
+       "2026-01-03",
+       "2026-01-03 00:00:00.000000",
+       "late",
+       "500"
+      ]
+     ],
+     "problem": ""
+    }
+   },
+   "created": [
+    "iceblood_52124159568_1_plain1",
+    "iceblood_52124159568_1_changed1"
+   ]
+  },
+  "pyiceberg": {
+   "phase": "write",
+   "client": "pyiceberg",
+   "version": "0.12.0",
+   "tables": {
+    "plain": {
+     "table": "pyiceberg_52124159568_1_plain1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "1",
+       "12.34",
+       "2026-01-02",
+       "2026-01-02 03:04:05.123456",
+       "plain"
+      ],
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "déjà vu"
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\""
+      ]
+     ],
+     "problem": ""
+    },
+    "changed": {
+     "table": "pyiceberg_52124159568_1_changed1",
+     "columns": [
+      "id",
+      "amount",
+      "d",
+      "ts",
+      "name",
+      "extra"
+     ],
+     "did": [
+      "created with id, amount, d, ts, name partitioned by d",
+      "delete",
+      "update",
+      "add_column",
+      "insert"
+     ],
+     "skipped": [],
+     "expected": [
+      [
+       "2",
+       "-0.01",
+       "1969-12-31",
+       "1969-12-31 23:59:59.999999",
+       "changed",
+       null
+      ],
+      [
+       "3",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "4",
+       "99999999.99",
+       "2026-01-02",
+       "2026-06-30 12:00:00.000000",
+       "a, \"b\"",
+       null
+      ],
+      [
+       "5",
+       "5.00",
+       "2026-01-03",
+       "2026-01-03 00:00:00.000000",
+       "late",
+       "500"
+      ]
+     ],
+     "problem": ""
+    }
+   },
+   "created": [
+    "pyiceberg_52124159568_1_plain1",
+    "pyiceberg_52124159568_1_changed1"
+   ]
+  }
+ },
+ "read": {
+  "spark": {
+   "phase": "read",
+   "client": "spark",
+   "version": "4.1.4 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)",
+   "cells": {
+    "spark/plain": {
+     "o": "supported"
+    },
+    "spark/changed": {
+     "o": "supported"
+    },
+    "polars/plain": {
+     "o": "supported"
+    },
+    "polars/changed": {
+     "o": "supported"
+    },
+    "duckdb/plain": {
+     "o": "supported"
+    },
+    "duckdb/changed": {
+     "o": "supported"
+    },
+    "sail/plain": {
+     "o": "supported"
+    },
+    "sail/changed": {
+     "o": "supported"
+    },
+    "chdb/plain": {
+     "o": "supported"
+    },
+    "chdb/changed": {
+     "o": "supported"
+    },
+    "databend/plain": {
+     "o": "supported"
+    },
+    "databend/changed": {
+     "o": "supported"
+    },
+    "iceblood/plain": {
+     "o": "supported"
+    },
+    "iceblood/changed": {
+     "o": "supported"
+    },
+    "pyiceberg/plain": {
+     "o": "supported"
+    },
+    "pyiceberg/changed": {
+     "o": "supported"
+    }
+   }
+  },
+  "polars": {
+   "phase": "read",
+   "client": "polars",
+   "version": "main fb0949a5fa",
+   "cells": {
+    "spark/plain": {
+     "o": "supported"
+    },
+    "spark/changed": {
+     "o": "supported"
+    },
+    "polars/plain": {
+     "o": "supported"
+    },
+    "polars/changed": {
+     "o": "supported"
+    },
+    "duckdb/plain": {
+     "o": "supported"
+    },
+    "duckdb/changed": {
+     "o": "supported"
+    },
+    "sail/plain": {
+     "o": "supported"
+    },
+    "sail/changed": {
+     "o": "supported"
+    },
+    "chdb/plain": {
+     "o": "supported"
+    },
+    "chdb/changed": {
+     "o": "supported"
+    },
+    "databend/plain": {
+     "o": "supported"
+    },
+    "databend/changed": {
+     "o": "supported"
+    },
+    "iceblood/plain": {
+     "o": "supported"
+    },
+    "iceblood/changed": {
+     "o": "supported"
+    },
+    "pyiceberg/plain": {
+     "o": "supported"
+    },
+    "pyiceberg/changed": {
+     "o": "supported"
+    }
+   }
+  },
+  "duckdb": {
+   "phase": "read",
+   "client": "duckdb",
+   "version": "v2.0.1",
+   "cells": {
+    "spark/plain": {
+     "o": "supported"
+    },
+    "spark/changed": {
+     "o": "supported"
+    },
+    "polars/plain": {
+     "o": "supported"
+    },
+    "polars/changed": {
+     "o": "supported"
+    },
+    "duckdb/plain": {
+     "o": "supported"
+    },
+    "duckdb/changed": {
+     "o": "supported"
+    },
+    "sail/plain": {
+     "o": "supported"
+    },
+    "sail/changed": {
+     "o": "supported"
+    },
+    "chdb/plain": {
+     "o": "supported"
+    },
+    "chdb/changed": {
+     "o": "no",
+     "n": "Conversion Error: Error while reading file \"abfss://1c52481c-0523-4a5a-bbde-fdc932bd77c2@onelake.dfs.fabric.microsoft.com/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_interop/chdb_52124159568_1_changed1/metadata/eab9a53b-6424-4c27-be4b-60fc4d509e09.avro\": : Unimplemented type for cast (INTEGER -> DATE)"
+    },
+    "databend/plain": {
+     "o": "no",
+     "n": "Invalid Configuration Error: Iceberg metadata has a negative 'last-partition-id'"
+    },
+    "databend/changed": {
+     "o": "no",
+     "n": "Invalid Configuration Error: Iceberg metadata has a negative 'last-partition-id'"
+    },
+    "iceblood/plain": {
+     "o": "supported"
+    },
+    "iceblood/changed": {
+     "o": "supported"
+    },
+    "pyiceberg/plain": {
+     "o": "supported"
+    },
+    "pyiceberg/changed": {
+     "o": "supported"
+    }
+   }
+  },
+  "sail": {
+   "phase": "read",
+   "client": "sail",
+   "version": "0.8.0",
+   "cells": {
+    "spark/plain": {
+     "o": "supported"
+    },
+    "spark/changed": {
+     "o": "supported"
+    },
+    "polars/plain": {
+     "o": "supported"
+    },
+    "polars/changed": {
+     "o": "supported"
+    },
+    "duckdb/plain": {
+     "o": "supported"
+    },
+    "duckdb/changed": {
+     "o": "supported"
+    },
+    "sail/plain": {
+     "o": "supported"
+    },
+    "sail/changed": {
+     "o": "supported"
+    },
+    "chdb/plain": {
+     "o": "supported"
+    },
+    "chdb/changed": {
+     "o": "supported"
+    },
+    "databend/plain": {
+     "o": "supported"
+    },
+    "databend/changed": {
+     "o": "supported"
+    },
+    "iceblood/plain": {
+     "o": "supported"
+    },
+    "iceblood/changed": {
+     "o": "supported"
+    },
+    "pyiceberg/plain": {
+     "o": "supported"
+    },
+    "pyiceberg/changed": {
+     "o": "supported"
+    }
+   }
+  },
+  "chdb": {
+   "phase": "read",
+   "client": "chdb",
+   "version": "4.6.0",
+   "cells": {
+    "spark/plain": {
+     "o": "supported"
+    },
+    "spark/changed": {
+     "o": "supported"
+    },
+    "polars/plain": {
+     "o": "supported"
+    },
+    "polars/changed": {
+     "o": "supported"
+    },
+    "duckdb/plain": {
+     "o": "supported"
+    },
+    "duckdb/changed": {
+     "o": "supported"
+    },
+    "sail/plain": {
+     "o": "supported"
+    },
+    "sail/changed": {
+     "o": "supported"
+    },
+    "chdb/plain": {
+     "o": "supported"
+    },
+    "chdb/changed": {
+     "o": "supported"
+    },
+    "databend/plain": {
+     "o": "supported"
+    },
+    "databend/changed": {
+     "o": "supported"
+    },
+    "iceblood/plain": {
+     "o": "supported"
+    },
+    "iceblood/changed": {
+     "o": "supported"
+    },
+    "pyiceberg/plain": {
+     "o": "supported"
+    },
+    "pyiceberg/changed": {
+     "o": "supported"
+    }
+   }
+  },
+  "databend": {
+   "phase": "read",
+   "client": "databend",
+   "version": "8.0.90-v1.2.979-9e52bfd1e2(rust-1.101.0-nightly-2026-12-20T22:12:16.489467076Z) (datafuselabs/databend:v1.2.979-nightly)",
+   "cells": {
+    "spark/plain": {
+     "o": "supported"
+    },
+    "spark/changed": {
+     "o": "no",
+     "n": "OperationalError: (1105, 'TableSchemaMismatch. Code: 1303, Text = Field extra (file ID 6) does not exist in the Parquet file.')"
+    },
+    "polars/plain": {
+     "o": "supported"
+    },
+    "polars/changed": {
+     "o": "no",
+     "n": "OperationalError: (1105, 'TableSchemaMismatch. Code: 1303, Text = Field extra (file ID 6) does not exist in the Parquet file.')"
+    },
+    "duckdb/plain": {
+     "o": "supported"
+    },
+    "duckdb/changed": {
+     "o": "no",
+     "n": "OperationalError: (1105, 'TableSchemaMismatch. Code: 1303, Text = Field extra (file ID 6) does not exist in the Parquet file.')"
+    },
+    "sail/plain": {
+     "o": "supported"
+    },
+    "sail/changed": {
+     "o": "no",
+     "n": "OperationalError: (1105, 'TableSchemaMismatch. Code: 1303, Text = Field extra (file ID 6) does not exist in the Parquet file.')"
+    },
+    "chdb/plain": {
+     "o": "supported"
+    },
+    "chdb/changed": {
+     "o": "no",
+     "n": "OperationalError: (1105, 'TableSchemaMismatch. Code: 1303, Text = Field extra (file ID 6) does not exist in the Parquet file.')"
+    },
+    "databend/plain": {
+     "o": "supported"
+    },
+    "databend/changed": {
+     "o": "supported"
+    },
+    "iceblood/plain": {
+     "o": "supported"
+    },
+    "iceblood/changed": {
+     "o": "no",
+     "n": "OperationalError: (1105, 'TableSchemaMismatch. Code: 1303, Text = Field extra (file ID 6) does not exist in the Parquet file.')"
+    },
+    "pyiceberg/plain": {
+     "o": "supported"
+    },
+    "pyiceberg/changed": {
+     "o": "no",
+     "n": "OperationalError: (1105, 'TableSchemaMismatch. Code: 1303, Text = Field extra (file ID 6) does not exist in the Parquet file.')"
+    }
+   }
+  },
+  "iceblood": {
+   "phase": "read",
+   "client": "iceblood",
+   "version": "0.3.0",
+   "cells": {
+    "spark/plain": {
+     "o": "supported"
+    },
+    "spark/changed": {
+     "o": "supported"
+    },
+    "polars/plain": {
+     "o": "supported"
+    },
+    "polars/changed": {
+     "o": "supported"
+    },
+    "duckdb/plain": {
+     "o": "supported"
+    },
+    "duckdb/changed": {
+     "o": "supported"
+    },
+    "sail/plain": {
+     "o": "supported"
+    },
+    "sail/changed": {
+     "o": "supported"
+    },
+    "chdb/plain": {
+     "o": "supported"
+    },
+    "chdb/changed": {
+     "o": "supported"
+    },
+    "databend/plain": {
+     "o": "supported"
+    },
+    "databend/changed": {
+     "o": "supported"
+    },
+    "iceblood/plain": {
+     "o": "supported"
+    },
+    "iceblood/changed": {
+     "o": "supported"
+    },
+    "pyiceberg/plain": {
+     "o": "supported"
+    },
+    "pyiceberg/changed": {
+     "o": "supported"
+    }
+   }
+  },
+  "pyiceberg": {
+   "phase": "read",
+   "client": "pyiceberg",
+   "version": "0.12.0",
+   "cells": {
+    "spark/plain": {
+     "o": "supported"
+    },
+    "spark/changed": {
+     "o": "supported"
+    },
+    "polars/plain": {
+     "o": "supported"
+    },
+    "polars/changed": {
+     "o": "supported"
+    },
+    "duckdb/plain": {
+     "o": "supported"
+    },
+    "duckdb/changed": {
+     "o": "supported"
+    },
+    "sail/plain": {
+     "o": "supported"
+    },
+    "sail/changed": {
+     "o": "supported"
+    },
+    "chdb/plain": {
+     "o": "supported"
+    },
+    "chdb/changed": {
+     "o": "supported"
+    },
+    "databend/plain": {
+     "o": "supported"
+    },
+    "databend/changed": {
+     "o": "supported"
+    },
+    "iceblood/plain": {
+     "o": "supported"
+    },
+    "iceblood/changed": {
+     "o": "supported"
+    },
+    "pyiceberg/plain": {
+     "o": "supported"
+    },
+    "pyiceberg/changed": {
+     "o": "supported"
+    }
+   }
+  }
+ }
+}

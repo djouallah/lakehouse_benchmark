@@ -428,9 +428,16 @@
    "question": "UPDATE v = v + 1 on id 2; B appends",
    "outcome": "no",
    "detail": "error: final [(1, 10), (2, 20), (3, 30)]; commits [none]; raised Refused: Refused: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = table db_50944162667_1_race_update, engine type iceberg, does not support UPDATE.')"
+  },
+  {
+   "key": "race_merge",
+   "group": "concurrency",
+   "question": "MERGE of new id 4; B inserts id 4 first",
+   "outcome": "no",
+   "detail": "error: final [(1, 10), (2, 20), (3, 30)]; commits [none]; raised Refused: Refused: OperationalError: (1105, 'Unimplemented. Code: 1002, Text = Table db_52123695667_1_race_merge does not support MERGE.')"
   }
  ],
- "run": "50944162667",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/50944162667",
- "date": "2026-12-22"
+ "run": "52123695667",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52123695667",
+ "date": "2026-12-27"
 }

@@ -495,6 +495,21 @@ def clean(parts: Path) -> int:
     return 0
 
 
+def missing(entry: dict) -> str:
+    """What the writer's table lacks, for its row label: a yes on it proves that much less."""
+    if not entry.get("table"):
+        return ""
+    steps = {s["step"] for s in entry["skipped"]}
+    lacks = [c for c in COLUMNS if c not in entry["columns"]]
+    if any(step.endswith("partitioned by d") for step in steps) and not any(
+        done.endswith("partitioned by d") for done in entry["did"]
+    ):
+        lacks.append("partitions")
+    names = {"delete": "DELETE", "update": "UPDATE", "add_column": "new column", "insert": "INSERT"}
+    lacks += [name for step, name in names.items() if step in steps]
+    return f" (no {', '.join(lacks)})" if lacks else ""
+
+
 def grid(written: dict[str, dict], read_: dict[str, dict], run: dict) -> dict:
     """The site's grid, in the capability grid's shape: a column per reader, a row per writer and
     table."""
@@ -513,7 +528,7 @@ def grid(written: dict[str, dict], read_: dict[str, dict], run: dict) -> dict:
             entry = written[writer].get("tables", {}).get(kind) or {}
             row = {
                 "group": group,
-                "label": f"Written by {label[SITE_KEY[writer]]}",
+                "label": f"Written by {label[SITE_KEY[writer]]}{missing(entry)}",
                 "cells": cells,
             }
             if entry.get("table") and entry.get("skipped"):

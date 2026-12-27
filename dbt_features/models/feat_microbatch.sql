@@ -1,6 +1,7 @@
 {#-- Three days in the first pass; the second re-runs one day, with every source value changed.
      The day is filtered here, not through an upstream model's event_time: the rows are inline.
      dbt-spark's microbatch is an INSERT OVERWRITE of partitions, so it needs partition_by. --#}
+{% if target.type == 'spark' %}{{ config(file_format='iceberg') }}{% endif %}
 {{ config(
     materialized='incremental',
     incremental_strategy='microbatch',
