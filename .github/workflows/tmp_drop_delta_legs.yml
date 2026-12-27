@@ -1,0 +1,70 @@
+name: tmp drop delta legs
+
+# ONE-OFF: the four schema folders the removed duckrun and polars_delta legs left under Tables/.
+# Lists them; deletes them only with `delete` ticked.
+
+on:
+  workflow_dispatch:
+    inputs:
+      delete:
+        type: boolean
+        default: false
+
+concurrency:
+  group: workload
+  cancel-in-progress: false
+
+jobs:
+  drop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+      FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+      FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      DELETE: ${{ inputs.delete }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/catalog.txt
+      - run: |
+          python - <<'PY'
+          import os
+          from bench import onelake
+          from bench.workload.config import WorkloadConfig
+
+          cfg = WorkloadConfig.from_env()
+          fs = onelake.file_system(cfg)
+          root = f"{cfg.lakehouse_id}/Tables"
+
+          def schemas():
+              found = fs.get_paths(path=root, recursive=False)
+              return sorted(p.name.rsplit("/", 1)[-1] for p in found if "/dbt" in p.name)
+
+          print("before:", schemas())
+          for name in (
+              "dbt_duckrun_landing",
+              "dbt_duckrun_mart",
+              "dbt_polars_delta_landing",
+              "dbt_polars_delta_mart",
+          ):
+              if name not in schemas():
+                  print(f"{name}: not there")
+                  continue
+              files = [p for p in fs.get_paths(path=f"{root}/{name}", recursive=True) if not p.is_directory]
+              tables = sorted({p.name.split(f"/{name}/", 1)[1].split("/")[0] for p in files})
+              size = sum(p.content_length or 0 for p in files) / 2**30
+              last = max((str(p.last_modified) for p in files), default="")
+              print(f"{name}: {tables}, {len(files)} files, {size:.2f} GiB, last write {last}")
+              if os.environ["DELETE"] == "true":
+                  fs.get_directory_client(f"{root}/{name}").delete_directory()
+                  print("  deleted")
+          print("after:", schemas())
+          PY
