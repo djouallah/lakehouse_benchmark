@@ -1,0 +1,185 @@
+name: iceberg interop
+
+# DOES EVERY ENGINE READ WHAT EVERY OTHER ENGINE WROTE, on the OneLake Iceberg REST catalog: the
+# site's Interop tab (.github/scripts/capability/interop.py).
+#
+#   plan  ->  write (one job per client)  ->  read (one job per client)  ->  clean, publish
+#
+# By default a run is a check, read from the publish job's summary. `publish` commits it, and only
+# for a run of every client: a cell needs its writer and its reader in the same run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      clients:
+        description: Comma-separated clients, each a writer and a reader.
+        type: string
+        default: spark,polars,duckdb,sail,chdb,databend,iceblood,pyiceberg
+      publish:
+        description: Commit results/interop/<run>.json and the site's grid. Needs every client.
+        type: boolean
+        default: false
+
+concurrency:
+  group: onelake
+  cancel-in-progress: false
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+  PYTHONUNBUFFERED: "1"
+  FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+  FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
+  AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  SPARK_DRIVER_MEMORY: 11g
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      clients: ${{ steps.plan.outputs.clients }}
+      all: ${{ steps.plan.outputs.all }}
+    steps:
+      - id: plan
+        env:
+          CLIENTS: ${{ inputs.clients }}
+        run: |
+          LIST=$(printf '%s' "$CLIENTS" | tr -d ' ' | jq -Rc 'split(",") | map(select(length > 0)) | unique')
+          echo "clients=$LIST" >> "$GITHUB_OUTPUT"
+          echo "all=$(jq -r 'length == 8' <<< "$LIST")" >> "$GITHUB_OUTPUT"
+
+  write:
+    needs: plan
+    name: ${{ matrix.client }} writes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: &probe_permissions
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        client: ${{ fromJSON(needs.plan.outputs.clients) }}
+    env:
+      PHASE: write
+    steps: &probe_steps
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r "requirements/capability_${{ matrix.client }}.txt"
+      - uses: actions/setup-java@v5
+        if: matrix.client == 'spark'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        if: matrix.client == 'spark'
+        with:
+          path: |
+            ~/.ivy2
+            ~/.ivy2.5.2
+            ~/.m2/repository
+          key: ivy-spark41-iceberg112-azure-v1
+      - name: Pull the Databend image
+        if: matrix.client == 'databend'
+        run: docker pull "$(python -c 'from bench.databend import IMAGE; print(IMAGE)')"
+      - name: DuckDB CLI
+        if: matrix.client == 'duckdb'
+        uses: ./.github/actions/duckdb-cli
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - uses: actions/download-artifact@v6
+        if: env.PHASE == 'read'
+        with:
+          pattern: interop-write-*
+          merge-multiple: true
+          path: parts
+      - name: ${{ matrix.client }}
+        run: python .github/scripts/capability/interop.py "$PHASE" "${{ matrix.client }}" parts
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: interop-${{ env.PHASE }}-${{ matrix.client }}
+          path: parts/${{ env.PHASE }}_${{ matrix.client }}.json
+          if-no-files-found: warn
+
+  read:
+    # A writer that failed leaves the others' tables to read.
+    needs: [plan, write]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    name: ${{ matrix.client }} reads
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: *probe_permissions
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        client: ${{ fromJSON(needs.plan.outputs.clients) }}
+    env:
+      PHASE: read
+    steps: *probe_steps
+
+  clean:
+    needs: [write, read]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: *probe_permissions
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/capability_pyiceberg.txt
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: interop-write-*
+          merge-multiple: true
+          path: parts
+      - run: python .github/scripts/capability/interop.py clean parts
+
+  publish:
+    needs: [plan, read]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      WRITE: ${{ inputs.publish && needs.plan.outputs.all == 'true' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/catalog.txt
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: interop-*
+          merge-multiple: true
+          path: /tmp/parts
+      - name: The grid
+        run: python .github/scripts/capability/interop.py publish /tmp/parts
+      - name: Commit it
+        if: env.WRITE == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            env -u GITHUB_STEP_SUMMARY python .github/scripts/capability/interop.py publish /tmp/parts --write > /dev/null
+            python .github/scripts/capability_publish.py docs/data/interop.json
+            git add results/interop docs/data/interop.json
+            git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+            git commit -q -m "iceberg interop: results for run ${{ github.run_id }}"
+            git push -q && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1
