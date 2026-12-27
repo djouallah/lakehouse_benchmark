@@ -126,7 +126,7 @@ class TpchConfig(Config):
     MARKER_TABLE = "supplier"
     # smoke_catalog.py's two reads: Q1 scans lineitem whole, Q6 scans it filtered.
     PROBE_QUERIES = (1, 6)
-    RESULTS_DIR = "results"
+    RESULTS_DIR = "results/tpch"
     CSV = "docs/data/tpch_results.csv"
 
     @property

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Small Data Benchmark</title>
-<meta name="description" content="Iceberg engines on small compute: light ETL and TPC-DS-like against OneLake, fastest first.">
+<meta name="description" content="Iceberg engines on small compute: light ETL, TPC-DS-like and TPC-H-like against OneLake, fastest first.">
 <style>
 /* Engine colours are bench/charts.py's LIGHT / DARK (tests/test_results_page.py holds them equal),
    so an engine is the same colour on every tab. */
@@ -541,7 +541,7 @@ main .tiles > a { color: inherit; }
   <section class="details" id="about" hidden>
     <p>This is not a benchmark. It is a way to find bugs in open-source engines and get them fixed.</p>
     <p>Every engine runs the same jobs on the same GitHub runner (16 GB RAM), against the same Iceberg tables in one
-      OneLake REST catalog: load raw CSV files (<a href="#etl">Simple write</a>), TPC-DS-like (<a href="#tpcds">Complex read</a>), Iceberg
+      OneLake REST catalog: load raw CSV files (<a href="#etl">Simple write</a>), <a href="#tpcds">TPC-DS-like</a> and <a href="#tpch">TPC-H-like</a> (Complex read), Iceberg
       writes and table maintenance (<a href="#iceberg">Table format support</a>), and one dbt project every day on
       Spark, DuckDB and Polars (<a href="#workload">In production</a>).</p>
     <p>When a job fails, runs out of memory or returns a wrong answer, the bug is filed upstream: one issue per bug,
@@ -575,10 +575,19 @@ const SUITES = [
   { id: "etl", title: "Simple write", csv: "data/etl_results.csv", headline: 1000,
     scale: n => `${n.toLocaleString()} files`,
     caption: n => `Read ${n.toLocaleString()} CSVs and write one Iceberg table.` },
-  { id: "tpcds", title: "Complex read", csv: "data/tpcds_results.csv", headline: 100, queries: 99, sfs: [10, 30, 100],
+  { id: "tpcds", title: "TPC-DS-like", csv: "data/tpcds_results.csv", headline: 100, queries: 99, sfs: [10, 30, 100],
     drop: new Set(["trino_iceberg", "starrocks_iceberg"]),
     scale: n => `SF ${n}`, caption: () => "TPC-DS-like: cold seconds for 99 queries. Ranked by SF100, then SF30, then SF10. Bars are relative to the slowest engine in each column." },
+  { id: "tpch", title: "TPC-H-like", csv: "data/tpch_results.csv", headline: 100, queries: 22, sfs: [100],
+    drop: new Set(["trino_iceberg", "starrocks_iceberg"]),
+    scale: n => `SF ${n}`, caption: runs => `TPC-H-like: cold seconds for 22 queries at SF100. Bars are relative to the slowest engine.${ranBetween(runs[100])}` },
 ];
+// " Runs from 2026-09-24 to 2026-10-26.": the runs behind a table, which can be older than the other tabs' engines.
+function ranBetween(items = []) {
+  const days = items.map(i => i.started.slice(0, 10)).sort();
+  if (!days.length) return "";
+  return days[0] === days.at(-1) ? ` Runs from ${days[0]}.` : ` Runs from ${days[0]} to ${days.at(-1)}.`;
+}
 
 function parseCSV(text) {
   const rows = []; let row = [], field = "", quoted = false;
@@ -675,7 +684,7 @@ const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, DBT, ARCH, ANATOMY, P
 const GROUPS = [
   { id: "lakehouse", title: "Lakehouse", subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },  // the state is in the catalog; skip files, then a good join order
   { id: "features", title: "Table format support", subs: [CAPABILITY, DELTA] },  // one grid per format, same groups
-  { id: "read", title: "Complex read", subs: [SUITES[1]] },  // TPC-DS-like
+  { id: "read", title: "Complex read", subs: [SUITES[1], SUITES[2]] },  // TPC-DS-like, TPC-H-like
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
   { id: "orchestration", title: "Orchestration", subs: [PROJECT, DBT] },  // the dbt project behind In production, then its adapters
   { id: "summary", title: "In production", subs: [REAL_WORKLOAD] },  // last
@@ -789,7 +798,7 @@ function render() {
 }
 
 function renderScaleTable(suite, results, availableScales) {
-  $("caption").textContent = results ? suite.caption() : "";
+  $("caption").textContent = results ? suite.caption(results) : "";
   const chart = $("chart");
   if (!results) { chart.innerHTML = `<div class="empty">Could not load ${suite.csv}.</div>`; return; }
   const scales = [...availableScales].sort((a, b) => b - a);
@@ -2447,7 +2456,7 @@ for (const li of $("issues").querySelectorAll("li")) {
   });
 }
 // Deep links: #lakehouse, #timeline, #overview, #concurrency, #anatomy, #pruning, #plans (#plans-q72 for one story), #features,
-// #write, #etl, #read, #tpcds, #iceberg, #delta, #workload, #reports, #issues (the list under Bug reports), #about, #engines,
+// #write, #etl, #read, #tpcds, #tpch, #iceberg, #delta, #workload, #reports, #issues (the list under Bug reports), #about, #engines,
 // or one engine in that list (#datafusion).
 function fromHash() {
   let h = decodeURIComponent(location.hash.slice(1));
@@ -2459,7 +2468,6 @@ function fromHash() {
   if (h === "delta-overview" || h === "delta-features") h = DELTA.id;  // the Delta support tab's old pages
   if (h === "scorecard") h = REAL_WORKLOAD.id;  // the Scorecard became the In production tab
   if (h === "catalogs") h = OVERVIEW.id;  // the Lakehouse tab's old name
-  if (h === "tpch") h = "tpcds";  // TPC-H-like, retired 2026-11-07
   if (h === "work") h = PRUNING.id;  // the Less work tab, now under Lakehouse
   if (h === "performance") h = "etl";  // the Benchmarks tab, split into Simple write and Complex read
   const story = h.match(/^plans-(\w+)$/);  // one Query plans story: #plans-q64

@@ -5,7 +5,7 @@
 
 * `schema` is `DS{sf:04d}` -- DS0001, DS0010 -- next to TPC-H's CH0010 in the same lakehouse, so
   the two suites can never read each other's tables.
-* `from_env` reads TPCDS_SF, so tpcds.yml and bench.yml can be dispatched at different scales.
+* `from_env` reads TPCDS_SF, so tpcds.yml and tpch.yml can be dispatched at different scales.
 
 The engine list is NOT TPC-H's. Identifiers and colours are shared with it -- an engine looks the
 same in every picture -- but `ENGINES` below is a subset, because two of TPC-H's cannot

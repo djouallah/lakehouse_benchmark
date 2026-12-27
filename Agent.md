@@ -61,9 +61,9 @@ from logs. `publish` also refuses to commit anything JWT-shaped (`leak_check` in
 ## 4. Run order
 
 Each step fails cheaply and points at one of the settings above. All workflows run on
-`ubuntu-latest`. `tpcds.yml`, `etl.yml`, `candidate_engine.yml`, `capability.yml` and `plans.yml`
-share the concurrency group `onelake`, so a second dispatch queues and never runs alongside the
-first. In the two benchmarks `publish` defaults to **true** and commits results to
+`ubuntu-latest`. `tpcds.yml`, `tpch.yml`, `etl.yml`, `candidate_engine.yml`, `capability.yml` and
+`plans.yml` share the concurrency group `onelake`, so a second dispatch queues and never runs
+alongside the first. In the three benchmarks `publish` defaults to **true** and commits results to
 `main`, so pass `-f publish=false` for trial runs. `capability.yml`'s `publish` defaults to **false**:
 a run is a check unless it is ticked.
 
@@ -73,6 +73,7 @@ gh workflow run auth_smoke.yml                                 # credential chai
 gh workflow run tpcds.yml -f sf=1 -f publish=false             # creates DS0001
 gh workflow run smoke.yml                                      # catalog phase needs DS0001
 gh workflow run tpcds.yml -f sf=10                             # default sf is 60; docs are built at 100
+gh workflow run tpch.yml                                       # SF=100 only; creates CH0100
 gh workflow run etl.yml -f files=10 -f publish=false           # lands Files/csv (idempotent)
 gh workflow run etl.yml -f files=1000                          # ETL headline
 gh workflow run candidate_engine.yml -f candidate=databend     # needs CH0010 and Files/csv
@@ -88,6 +89,7 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | Workflow | Inputs (default) |
 |---|---|
 | `tpcds.yml` | `sf` 1/10/30/60/100 (60), `engines` (6, no chdb), `regenerate` (false), `publish` |
+| `tpch.yml` | `sf` 100 (100), `engines` (all 9), `publish` |
 | `etl.yml` | `files` 10/100/1000 (100), `engines` (9, includes daft and pandas, both ETL only), `publish` |
 | `smoke.yml` | `engines`, `catalog` (true), `queries` (e.g. `3,72`); TPC-DS only |
 | `candidate_engine.yml` | `candidate`, `image`, `sf` (10) |
@@ -97,9 +99,9 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 
 `prepare` generates a namespace once and later runs reuse it. `ci.yml` (ruff check, ruff format
 and pytest) runs on every push; the smoke test's `sql` phase runs on a push that touches `bench/`,
-`sql/`, `requirements/` or the smoke scripts. TPC-H was retired on 2026-11-07: `bench.yml` and its
-results are in git history. `candidate_engine.yml` and `auth_smoke.yml` still read the TPC-H
-tables already in the lakehouse (`CH0010`).
+`sql/`, `requirements/` or the smoke scripts. TPC-H runs at SF=100 only
+(`tpch.yml`); its other scales were retired on 2026-11-07 and their results are in git history. `candidate_engine.yml` and
+`auth_smoke.yml` read the TPC-H tables already in the lakehouse (`CH0010`).
 
 ## What to run after a version bump
 
@@ -121,7 +123,7 @@ could not finish. Do not rerun a benchmark for speed unless performance is expli
 ## Cost
 
 OneLake storage, reads and Fabric CU are billed to **your** workspace, not to GitHub. The data sizes
-are TPC-DS SF=60 ≈ 17.6 GiB, and ETL 1000 files ≈ 52 GB of CSV. Every
+are TPC-DS SF=60 ≈ 17.6 GiB, TPC-H SF=100 ≈ 27 GiB, and ETL 1000 files ≈ 52 GB of CSV. Every
 engine reads the whole working set on every run. Start at SF=1.
 
 ## Failure signatures

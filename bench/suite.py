@@ -1,6 +1,6 @@
 """Which query suite a CI job is running: the config class for BENCH_SUITE.
 
-bench.yml sets BENCH_SUITE=tpch and tpcds.yml sets BENCH_SUITE=tpcds; the same five scripts
+tpch.yml sets BENCH_SUITE=tpch and tpcds.yml sets BENCH_SUITE=tpcds; the same five scripts
 (prepare, run_engine, publish, smoke_sql, smoke_catalog) serve both by asking here. The ETL is
 not a query suite and has its own scripts.
 

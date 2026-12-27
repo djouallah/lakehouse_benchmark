@@ -6,7 +6,7 @@ the engine is handed the SAME statements the benchmark sends -- byte for byte, t
 bench/tpch/queries.py, including the per-engine identifier rewrite.
 
 WHY THIS EXISTS. Until now the only way to discover that an engine cannot parse Q22 was a full
-bench.yml dispatch: generate into OneLake, install four engines, attach, ~15 minutes and a Fabric
+tpch.yml dispatch: generate into OneLake, install four engines, attach, ~15 minutes and a Fabric
 round trip, to learn something a parser rejects in two seconds. Every expensive failure in this
 repo so far -- DuckDB's azure transport, LakeSail's credential fallback, Polars' missing field ids
 -- was found at the END of a run that had already paid for everything.

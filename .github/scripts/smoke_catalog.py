@@ -5,7 +5,7 @@ engine speaks the dialect against local parquet. So anything that fails here is 
 credential, or the storage path -- never the SQL. The two questions never have to be untangled
 from one log again.
 
-IT CALLS THE ENGINE'S REAL setup(), not a copy of it. That is the code bench.yml runs, with the
+IT CALLS THE ENGINE'S REAL setup(), not a copy of it. That is the code tpch.yml runs, with the
 same token, the same ATTACH, the same transport setting. A smoke test that reimplements the thing
 it is testing proves nothing, and this repo has already paid for that lesson twice:
 
@@ -88,7 +88,7 @@ def main() -> int:
         return 1
     print(f"  token ok ({len(token)} chars); catalog lists {len(namespaces)} namespaces")
     if cfg.schema not in namespaces:
-        workflow = "tpcds.yml" if cfg.TEST == "tpcds" else "bench.yml"
+        workflow = "tpcds.yml" if cfg.TEST == "tpcds" else "tpch.yml"
         print(f"::error::namespace {cfg.schema} is not in the catalog: {sorted(namespaces)[:12]}")
         print(f"run {workflow} at sf={cfg.sf} first, or its prepare job, to generate it")
         return 1

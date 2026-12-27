@@ -92,7 +92,7 @@ def azure_transport() -> str | None:
     why the bug only appeared once the benchmark moved onto a runner.
 
     Every benchmark run is a GitHub Linux runner, so `curl` is the answer that matters and
-    bench.yml sets AZURE_TRANSPORT_OPTION_TYPE explicitly. The Windows branch exists only so that
+    tpch.yml sets AZURE_TRANSPORT_OPTION_TYPE explicitly. The Windows branch exists only so that
     running an engine by hand on a developer's laptop works: DuckDB's bundled libcurl has no CA
     bundle there, so `curl` fails every handshake, while the default (WinHTTP) trusts the system
     cert store. Exactly backwards from Linux.

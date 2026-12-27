@@ -1,6 +1,7 @@
-One JSON file per benchmark run lands here. Four jobs write them:
+One JSON file per benchmark run lands here. Five jobs write them:
 
-- `tpcds/`: `.github/scripts/publish.py`. TPC-H's `*.json`, retired 2026-11-07, are in git history.
+- `tpcds/` and `tpch/`: `.github/scripts/publish.py`. TPC-H is SF=100 only; its other scales, retired
+  2026-11-07, are in git history.
 - `etl/`: `.github/scripts/etl_publish.py`.
 - `capability/`: the publish job of `.github/workflows/capability.yml`.
 - `workload/`: `.github/scripts/workload_publish.py`.

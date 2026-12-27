@@ -27,7 +27,7 @@ KILLED = (
     "Killed: the runner died during this query with no error of its own"
     " (on these runners, out of memory)"
 )
-# The package whose version the job prints (bench.yml's pip freeze line), per Python engine.
+# The package whose version the job prints (tpch.yml's pip freeze line), per Python engine.
 PACKAGE = {
     "polars_iceberg": "polars",
     "duckdb_iceberg": "duckdb",

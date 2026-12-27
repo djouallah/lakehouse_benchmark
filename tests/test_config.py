@@ -8,6 +8,7 @@ of disk, twenty minutes in.
 
 from __future__ import annotations
 
+import csv
 import re
 from pathlib import Path
 
@@ -82,7 +83,7 @@ def test_tpcds_namespace_never_collides_with_tpch():
 
 
 def test_each_suite_reads_its_own_scale(monkeypatch):
-    """bench.yml sets TPCH_SF and tpcds.yml sets TPCDS_SF; neither may read the other's."""
+    """tpch.yml sets TPCH_SF and tpcds.yml sets TPCDS_SF; neither may read the other's."""
     monkeypatch.setenv("FABRIC_WORKSPACE_ID", "w")
     monkeypatch.setenv("FABRIC_LAKEHOUSE_ID", "l")
     monkeypatch.setenv("TPCH_SF", "30")
@@ -119,19 +120,30 @@ def test_workflow_defaults_dispatch_only_engines_their_suite_lists():
 
     An engine the suite does not list writes a part file publish.py never reads, so the run
     spends a job on it and then drops it from the results. A workflow may list FEWER than the
-    suite, and tpcds.yml lists its own exactly.
+    suite, and tpcds.yml and tpch.yml list their own exactly.
     """
     root = Path(__file__).resolve().parent.parent
-    for workflow, suite in (("tpcds.yml", TpcdsConfig), ("smoke.yml", TpcdsConfig)):
+    for workflow, suite in (
+        ("tpcds.yml", TpcdsConfig),
+        ("tpch.yml", TpchConfig),
+        ("smoke.yml", TpcdsConfig),
+    ):
         text = (root / ".github" / "workflows" / workflow).read_text(encoding="utf-8")
         listed = re.findall(r"(?:default: |inputs\.engines \|\| ')([a-z_,]*iceberg)", text)
         assert len(listed) == 2, workflow
         assert listed[0] == listed[1], workflow  # the input default and the plan step's fallback
         for value in listed:
             assert set(value.split(",")) <= set(suite.ENGINES), (workflow, value)
-    text = (root / ".github" / "workflows" / "tpcds.yml").read_text(encoding="utf-8")
-    listed = re.findall(r"(?:default: |inputs\.engines \|\| ')([a-z_,]*iceberg)", text)
-    assert sorted(listed[0].split(",")) == sorted(TpcdsConfig.ENGINES)
+        if workflow != "smoke.yml":
+            assert sorted(listed[0].split(",")) == sorted(suite.ENGINES), workflow
+
+
+def test_tpch_runs_and_shows_sf100_only():
+    root = Path(__file__).resolve().parent.parent
+    text = (root / ".github" / "workflows" / "tpch.yml").read_text(encoding="utf-8")
+    assert re.findall(r"options: (.*)", text) == ['["100"]']
+    with open(root / TpchConfig.CSV, encoding="utf-8", newline="") as handle:
+        assert {(r["test"], r["sf"]) for r in csv.DictReader(handle)} == {("tpch", "100")}
 
 
 def test_suite_class_follows_bench_suite(monkeypatch):

@@ -1,12 +1,12 @@
 """Merge the matrix artifacts into one immutable run file and flatten the suite's history to CSV.
 
 THE SINGLE WRITER of results, and the only job that commits to the repo. Serves BOTH query
-suites: bench.yml runs it with BENCH_SUITE=tpch and tpcds.yml with BENCH_SUITE=tpcds, and
+suites: tpch.yml runs it with BENCH_SUITE=tpch and tpcds.yml with BENCH_SUITE=tpcds, and
 everything that differs between them -- where the runs live, the CSV, the headline scale, the
 title -- is read off the suite's config class (bench/suite.py).
 
 Inputs : parts/*.json               -- one per engine, from run_engine.py
-Outputs: <RESULTS_DIR>/<run>.json   -- the immutable record, committed (results/, results/tpcds/)
+Outputs: <RESULTS_DIR>/<run>.json   -- the immutable record, committed (results/<suite>/)
          <CSV>                      -- flattened history, committed (docs/data/<suite>_results.csv)
          $GITHUB_STEP_SUMMARY       -- the per-run signal on the Actions page
 
@@ -14,8 +14,8 @@ The dashboard (docs/index.html) reads the CSV and draws every chart and table; n
 renders the results.
 
 SEPARATE DIRECTORIES PER SUITE, ON PURPOSE. `store.load_all` globs `*.json` in one directory,
-non-recursively, so results/tpcds/ is invisible to the TPC-H publish and results/ to the TPC-DS
-one -- the split etl_publish.py already uses for the ETL. Two histories, one file format.
+non-recursively, so neither suite's publish sees the other's runs -- the split etl_publish.py
+already uses for the ETL. Two histories, one file format.
 
 It touches nothing in Azure: no pyiceberg, no credentials, no network. That is why
 requirements/report.txt has no azure-identity in it and the job needs no `id-token` permission.

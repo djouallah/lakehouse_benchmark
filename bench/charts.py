@@ -4,9 +4,8 @@ The dashboard draws every chart; tests/test_results_page.py holds its CSS colour
 labels to the values here, so an engine looks the same on every tab.
 
 COLOR. One categorical slot per engine, in a FIXED order -- assigned to the ENGINE, never to its
-rank, so a run that omits an engine never repaints the survivors. Daft holds slot 5 even though it
-is not in bench.yml's engine list, which is the rule working as intended: adding it later must not
-recolour Spark.
+rank, so a run that omits an engine never repaints the survivors. Daft held slot 5 before it
+was in any query suite's engine list, so adding it did not recolour Spark.
 
 Slot 7, brown, is Gluten/Velox, validated in that position in both modes -- nothing passes the
 normal-vision floor between blue and orange.
