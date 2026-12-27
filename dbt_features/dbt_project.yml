@@ -1,0 +1,25 @@
+# WHAT EACH dbt ADAPTER CAN DO BEYOND `merge`, on the workload's five Iceberg targets: snapshots,
+# microbatch and on_schema_change, over a few inline rows. Its own project, so the production
+# workload's tables and history are never touched. Run by .github/scripts/workload_features.py, which
+# copies workload/'s profiles.yml and adapter overrides in and checks every table through pyiceberg.
+#
+# Every node runs twice, `--vars '{pass: 1}'` then `'{pass: 2}'`: the second pass sees changed input.
+
+name: 'dbt_features'
+version: '1.0.0'
+profile: 'aemo_electricity'
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+
+vars:
+  pass: 1
+
+models:
+  dbt_features:
+    +file_format: iceberg
+
+snapshots:
+  dbt_features:
+    +file_format: iceberg

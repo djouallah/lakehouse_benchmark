@@ -1079,6 +1079,27 @@ const DBT_MEDALLION = "https://github.com/djouallah/fabric-medallion-dbt";
 // that it exists. Every adapter is a pip package, so the numbers compare like with like.
 const DOWNLOADS = { json: "data/downloads.json" };
 const downloads = pkg => { const n = data.downloads?.[pkg]; return n == null ? "" : n.toLocaleString("en-US"); };
+// data/dbt_features.json (.github/scripts/workload_features.py): what each leg's adapter did beyond `merge`, two
+// passes a feature, the table checked through pyiceberg.
+const DBT_FEATURES = { json: "data/dbt_features.json" };
+const DBT_FEATURE_COLS = [
+  { title: "Snapshots", keys: { snap_timestamp: "timestamp", snap_check: "check" } },
+  { title: "Microbatch", keys: { feat_microbatch: "microbatch" } },
+  { title: "Schema change", keys: { feat_append: "append", feat_sync: "sync" } },
+];
+// One adapter's cell: yes, no, or what works where its engines or a feature's variants differ.
+function dbtFeature(engines, col) {
+  const asked = engines.flatMap(e => {
+    const leg = data.dbtFeatures?.legs[e];
+    return leg ? Object.entries(col.keys).map(([k, name]) => ({ e, name, url: leg.url, ...leg.features[k] })) : [];
+  }).filter(a => a.o);
+  if (!asked.length) return "–";
+  const works = asked.filter(a => a.o === "supported"), many = new Set(asked.map(a => a.e)).size > 1;
+  const name = a => [many ? LABEL[a.e] ?? a.e : "", Object.keys(col.keys).length > 1 ? a.name : ""].filter(Boolean).join(" ");
+  const word = works.length === asked.length ? "yes" : works.length ? `${works.map(name).join(", ")} only` : "no";
+  const why = asked.filter(a => a.n).map(a => `${name(a) || a.name}: ${a.n}`).join("\n");
+  return `<a href="${asked[0].url}"${why ? ` title="${esc(why)}"` : ""}>${esc(word)}</a>`;
+}
 function renderDbt() {
   const legs = data.workload?.legs;
   if (!legs) { $("dbt").innerHTML = `<p class="d">${loaded ? "No workload results." : "Loading…"}</p>`; return; }
@@ -1100,7 +1121,7 @@ function renderDbt() {
     <p class="intro">In practice, writes run as a dbt project. dbt does not write: it turns each model into the engine's
       SQL, here a <b>merge</b> on a unique key, and the engine writes. dbt-polars is the exception: a Python
       adapter that writes the table itself, through Polars or pyiceberg.</p>
-    <div class="wrap"><table><thead><tr><th>Adapter</th><th>Monthly downloads</th><th>Version</th><th>Engine</th><th>Table format</th><th>Incremental strategies</th><th>dbt-core</th></tr></thead><tbody>${[...byAdapter.values()].map(r => `
+    <div class="wrap"><table><thead><tr><th>Adapter</th><th>Monthly downloads</th><th>Version</th><th>Engine</th><th>Table format</th><th>Incremental strategies</th>${DBT_FEATURE_COLS.map(c => `<th>${c.title}</th>`).join("")}<th>dbt-core</th></tr></thead><tbody>${[...byAdapter.values()].map(r => `
       <tr style="--c: var(--${r.engines[0]}, var(--ink-3))">
         <td class="e"><i class="sw"></i>${DBT_ADAPTER_URL[r.pkg] ? `<a href="${DBT_ADAPTER_URL[r.pkg]}">${esc(r.pkg)}</a>` : esc(r.pkg)}</td>
         <td class="n">${downloads(r.pkg)}</td>
@@ -1108,9 +1129,10 @@ function renderDbt() {
         <td class="n">${[...new Set(r.engines.map(e => LABEL[e] ?? e))].map(esc).join(", ")}</td>
         <td class="n">${list(r.formats)}</td>
         <td class="n">${strategies(r)}</td>
+        ${DBT_FEATURE_COLS.map(c => `<td class="n">${dbtFeature(r.engines, c)}</td>`).join("")}
         <td class="n">${list(r.core)}</td>
       </tr>`).join("")}</tbody>
-      <tbody class="ref"><tr><th colspan="7">Not in the bench: Microsoft's Fabric adapters, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
+      <tbody class="ref"><tr><th colspan="${7 + DBT_FEATURE_COLS.length}">Not in the bench: Microsoft's Fabric adapters, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
       <tr style="--c: var(--ink-3)">
         <td class="e"><i class="sw"></i><a href="${r.url}">${esc(r.pkg)}</a></td>
         <td class="n">${downloads(r.pkg)}</td>
@@ -1118,9 +1140,10 @@ function renderDbt() {
         <td class="n">${esc(r.engine)}</td>
         <td class="n">Delta</td>
         <td class="n">${r.strategies.map(esc).join(", ")}</td>
-        <td class="n"></td>
+        <td class="n" colspan="${DBT_FEATURE_COLS.length + 1}"></td>
       </tr>`).join("")}</tbody></table></div>
-    <p class="d">In bold, the strategy the bench's project uses. The packages an adapter brings with it, such as
+    <p class="d">In bold, the strategy the bench's project uses. Snapshots, microbatch and schema change (<code>on_schema_change</code>) are run
+      on Iceberg in two passes and the table is checked; hover a no for the reason. The packages an adapter brings with it, such as
       dbt-polars' storage catalogs, are not listed. Downloads: PyPI, the last month, from pypistats.org at the page's last deploy.</p>`;
 }
 
@@ -2513,6 +2536,8 @@ Promise.all([
       );
       data.delta = { ...j, engines, groups: ["Read"], rows };
     }).catch(() => {}),
+  fetch(DBT_FEATURES.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(j => { data.dbtFeatures = j; }).catch(() => {}),
   fetch(INTEROP.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.interop = j; }).catch(() => {}),
   fetch(REPORTS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))

@@ -1,0 +1,139 @@
+name: dbt features
+
+# WHAT EACH dbt ADAPTER DOES BEYOND `merge`, on Iceberg in OneLake: snapshots, microbatch and
+# on_schema_change (dbt_features/, .github/scripts/workload_features.py). The site's dbt adapters
+# page.
+#
+# A feature an adapter does not have is a recorded no, not a red job. Red is a broken setup.
+
+on:
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: Comma-separated dbt targets.
+        type: string
+        default: duckdb,polars,gluten,sail,iceblood
+      publish:
+        description: Commit results/dbt_features/<run>.json and the site's data.
+        type: boolean
+        default: false
+
+concurrency:
+  group: onelake
+  cancel-in-progress: false
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+  PYTHONUNBUFFERED: "1"
+  FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+  FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
+  AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      engines: ${{ steps.plan.outputs.engines }}
+    steps:
+      - id: plan
+        env:
+          ENGINES: ${{ inputs.engines }}
+        run: |
+          LIST=$(printf '%s' "$ENGINES" | tr -d ' ' | jq -Rc 'split(",") | map(select(length > 0))')
+          echo "engines=$LIST" >> "$GITHUB_OUTPUT"
+
+  ask:
+    needs: plan
+    name: ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        engine: ${{ fromJSON(needs.plan.outputs.engines) }}
+    env:
+      BENCH_ENGINE: ${{ matrix.engine }}
+      BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      AZURE_TRANSPORT_OPTION_TYPE: curl
+      CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # The leg's own stack, plus pyiceberg, which checks the tables.
+      - run: pip install -r "requirements/workload_${BENCH_ENGINE}.txt" -r requirements/maintain_measure.txt
+      - name: DuckDB's iceberg extension from core_nightly
+        if: matrix.engine == 'duckdb'
+        run: python -c "import duckdb; duckdb.sql('FORCE INSTALL iceberg FROM core_nightly')"
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - uses: actions/setup-java@v5
+        if: matrix.engine == 'gluten'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        if: matrix.engine == 'gluten'
+        with:
+          path: |
+            ~/.ivy2
+            ~/.ivy2.5.2
+            ~/.m2/repository
+          key: ivy-gluten-iceberg112-v1
+      # dbt prints errors unscrubbed and a failing ATTACH can quote the bearer: redact on the way.
+      - name: dbt features (${{ matrix.engine }})
+        shell: bash
+        run: |
+          python .github/scripts/workload_features.py run parts 2>&1 \
+            | sed -uE 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g; s/sig=[A-Za-z0-9%+\/=]+/sig=***REDACTED***/g'
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: features-${{ matrix.engine }}
+          path: parts/*.json
+          if-no-files-found: warn
+
+  publish:
+    needs: ask
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/catalog.txt
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: features-*
+          merge-multiple: true
+          path: /tmp/parts
+      - run: python .github/scripts/workload_features.py publish /tmp/parts
+      - name: Commit it
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            env -u GITHUB_STEP_SUMMARY python .github/scripts/workload_features.py publish /tmp/parts --write > /dev/null
+            git add results/dbt_features docs/data/dbt_features.json
+            git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+            git commit -q -m "dbt features: results for run ${{ github.run_id }}"
+            git push -q && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1

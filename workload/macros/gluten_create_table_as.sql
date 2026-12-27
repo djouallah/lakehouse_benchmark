@@ -35,6 +35,6 @@
     {%- endif -%}
   {%- endfor -%}
   {%- do run_query('drop table if exists ' ~ relation) -%}
-  {%- do run_query('create table ' ~ relation ~ ' (' ~ columns | join(', ') ~ ') using iceberg') -%}
+  {%- do run_query('create table ' ~ relation ~ ' (' ~ columns | join(', ') ~ ') using iceberg ' ~ partition_cols(label='partitioned by')) -%}
   insert into {{ relation }} select * from {{ view }}
 {%- endmacro %}
