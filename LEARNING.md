@@ -854,7 +854,8 @@ Eight writers, two small tables each, values compared (`interop.py`, run 5212415
 Spark, Polars, Sail, chDB, Iceblood and pyiceberg read all 16. The 10 failures are two readers':
 
 - **Databend cannot read a table after ADD COLUMN** (7 tables): `Field extra (file ID 6) does not exist
-  in the Parquet file`. A file older than the column should read as null.
+  in the Parquet file`. A file older than the column should read as null. Same on v1.2.980-nightly:
+  [databend#21623](https://github.com/databendlabs/databend/issues/21623).
 - **DuckDB refuses Databend's tables** (2): `negative 'last-partition-id'`, what a table created with no
   partition spec gets on OneLake, as Sail's did (lakehq/sail#3124). Sail 0.8.0's now read.
 - **DuckDB refuses chDB's table partitioned by a DATE** (1): `Unimplemented type for cast (INTEGER ->
@@ -874,7 +875,8 @@ pyiceberg (runs 52127361217, 52130538403 and 52131478398, 2026-12-27).
 
 - **dbt-polars 0.7.0 duplicates keys when `sync_all_columns` removes a column.** `_apply_schema_change`
   writes the old rows plus the new ones and returns before the merge, so a key in both is there twice,
-  and dbt reports success. Without a removed column the merge runs as usual.
+  and dbt reports success. Without a removed column the merge runs as usual. Filed:
+  [dbt-polars#121](https://github.com/datamindedbe/dbt-polars/issues/121).
 - **dbt-spark's snapshot needs a catalog with views.** Its staging relation is a view in the default
   catalog, and OneLake's Iceberg catalog has none. The first run works, the second fails.
 - **`sync_all_columns` on DuckDB and Iceblood** adds one column and drops another; OneLake answers
