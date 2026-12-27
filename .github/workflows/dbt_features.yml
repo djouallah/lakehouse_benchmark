@@ -100,7 +100,9 @@ jobs:
         if: always()
         with:
           name: features-${{ matrix.engine }}
-          path: parts/*.json
+          path: |
+            parts/*.json
+            dbt_features/logs/dbt.log
           if-no-files-found: warn
 
   publish:

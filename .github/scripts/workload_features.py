@@ -101,24 +101,36 @@ def one_line(text: object, limit: int = 500) -> str:
     return flat if len(flat) <= limit else flat[: limit - 1] + "…"
 
 
-def dbt_error(dbt: Dbt) -> str:
-    """The failed node's message, or dbt's own exception when no node ran."""
+def dbt_error(dbt: Dbt, logged: list[str]) -> str:
+    """The failed node's message, or dbt's own exception when no node ran. A microbatch model's
+    message is only how many batches passed: its reason is in `logged`, dbt's error events."""
     path = PROJECT / "target" / "run_results.json"
     if path.exists():
         for result in json.loads(path.read_text(encoding="utf-8"))["results"]:
             if result["status"] not in ("success", "pass"):
-                return one_line(result.get("message") or result["status"])
+                message = result.get("message") or result["status"]
+                if message.startswith("PARTIAL SUCCESS") or message == "ERROR":
+                    message = " ".join([message, *dict.fromkeys(logged)])
+                return one_line(message)
     return one_line(dbt.last_error or "dbt failed without a message")
 
 
 def ask(dbt: Dbt, catalog, namespace: str, node: str) -> dict:
     command, passes, check = NODES[node]
+    logged: list[str] = []
+
+    def keep_errors(event) -> None:
+        if event.info.level == "error" and event.info.msg:
+            logged.append(event.info.msg)
+
     for number, extra in enumerate(passes, 1):
+        logged.clear()
         # A dbt that stops before the first node writes none, and the last node's would be read.
         (PROJECT / "target" / "run_results.json").unlink(missing_ok=True)
-        ok, _ = dbt.run(command, "--select", node, "--vars", json.dumps({"pass": number}), *extra)
+        given = ("--select", node, "--vars", json.dumps({"pass": number}), *extra)
+        ok, _ = dbt.run(command, *given, callbacks=[keep_errors])
         if not ok:
-            return {"o": "no", "n": f"pass {number}: {dbt_error(dbt)}"}
+            return {"o": "no", "n": f"pass {number}: {dbt_error(dbt, logged)}"}
     try:
         rows = catalog.load_table((namespace, node)).scan().to_arrow().to_pylist()
     except Exception as exc:  # noqa: BLE001 - dbt said it built the table
@@ -207,12 +219,43 @@ def run(parts: Path) -> int:
 # --------------------------------------------------------------------------------------------
 
 
+# Why, where the recorded message does not say: (text in the message, node prefix) -> the reason, put
+# in front of it. It comes from the reading, so it goes when the answer changes.
+REASONS = {
+    ("VIEW_NOT_FOUND", "snap_"): (
+        "dbt-spark stages a snapshot in a catalog view, and OneLake's Iceberg catalog has no views."
+    ),
+    ("Failed to create view", "snap_"): (
+        "dbt-spark stages a snapshot in a catalog view, and OneLake's Iceberg catalog has no views."
+    ),
+    ("Malformed request", "feat_sync"): (
+        "OneLake refuses the run that adds one column and drops another; each alone works."
+    ),
+    ("the table holds", "feat_sync"): (
+        "Removing a column rewrites the table as old rows plus new rows, without matching the "
+        "unique key, so an updated key is there twice."
+    ),
+}
+
+
+def explained(features: dict) -> dict:
+    out = {}
+    for node, got in features.items():
+        why = [
+            reason
+            for (text, prefix), reason in REASONS.items()
+            if node.startswith(prefix) and text in got.get("n", "")
+        ]
+        out[node] = {**got, "n": f"{why[0]} {got['n']}"} if why else got
+    return out
+
+
 def page_data(parts: list[dict], previous: dict | None = None) -> dict:
     """One entry per leg, by bench engine id. A leg this run did not finish keeps its answers."""
     legs = {
         BENCH_ENGINE[p["engine"]]: {
             "adapter": adapter(p["versions"]),
-            "features": p["features"],
+            "features": explained(p["features"]),
             "run": p["run"],
             "url": p["url"],
             "date": p["date"],
