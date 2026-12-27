@@ -477,6 +477,17 @@ def test_a_leg_whose_tests_never_ran_does_not_take_the_previous_legs(tmp_path, m
         def use_leg(self, *args): ...
         def close(self): ...
 
+    class Rss:
+        mb = spill_mb = 0
+        nodes: dict = {}
+
+        def __init__(self, engine): ...
+        def on_event(self, event): ...
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc): ...
+
     cfg = SimpleNamespace(run_id="1", run_url="u", tables_abfss="", dbt_env=lambda token: {})
     monkeypatch.setenv("BENCH_ENGINE", "spark")
     monkeypatch.setenv("WORKLOAD_LEG", "")
@@ -487,6 +498,7 @@ def test_a_leg_whose_tests_never_ran_does_not_take_the_previous_legs(tmp_path, m
     monkeypatch.setattr(workload_test, "WorkloadConfig", SimpleNamespace(from_env=lambda: cfg))
     monkeypatch.setattr(workload_test, "SparkReader", Reader)
     monkeypatch.setattr(workload_test, "Dbt", Dbt)
+    monkeypatch.setattr(workload_test, "PeakRss", Rss)
     monkeypatch.setattr(workload_test.auth, "onelake_token", lambda: "")
 
     out = tmp_path / "tests.json"
