@@ -1,0 +1,103 @@
+name: tmp sql repros
+# One-off: minimal repros of what the SQL probes found, before they are filed upstream.
+on:
+  push:
+    paths: [".github/workflows/tmp_sql_repros.yml"]
+permissions:
+  contents: read
+jobs:
+  ask:
+    name: ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {engine: polars, packages: "polars==2.2.0"}
+          - {engine: polars_main, packages: "-r requirements/polars_main.txt"}
+          - {engine: duckdb, packages: "duckdb==2.0.1"}
+          - {engine: iceblood, packages: "iceblood"}
+          - {engine: spark, packages: "pyspark==4.3.0"}
+          - {engine: sail, packages: "pysail pyspark-client==4.3.0"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - uses: actions/setup-java@v5
+        if: matrix.engine == 'spark'
+        with: {distribution: temurin, java-version: "17"}
+      - run: pip install -q ${{ matrix.packages }}
+      - shell: python
+        run: |
+          import os, sys
+          engine = "${{ matrix.engine }}"
+          open("people.csv", "w").write("1,ann,1.5\n2,bob,2.5\n")
+          def ask(name, new, statements):
+              run = new()
+              for q in statements:
+                  try:
+                      print("ASK", name, "|", q[:110], "|", run(q))
+                  except Exception as e:
+                      print("ASK", name, "|", q[:110], "| ERROR", type(e).__name__, " ".join(str(e).split())[:420])
+                      break
+          if engine.startswith("polars"):
+              import polars as pl
+              def new():
+                  ctx = pl.SQLContext(t=pl.DataFrame({"id": [1, 1, 2], "name": ["a", "b", "c"]}), raw=pl.DataFrame({"a": ["1.5"], "b": ["2"], "c": ["x"]}))
+                  def run(q):
+                      return ctx.execute(q, params={"p": "t"} if "$p" in q else None).collect().rows()
+                  return run
+              print("ASK version", pl.__version__)
+              ask("columns plain", new, ["SELECT COLUMNS('^(a|b)$'), c FROM raw"])
+              ask("columns cast", new, ["SELECT CAST(COLUMNS('^(a|b)$') AS DOUBLE), c FROM raw"])
+              ask("columns upper", new, ["SELECT UPPER(COLUMNS('^(a|b)$')) FROM raw"])
+              ask("macro lambda", new, ["CREATE MACRO apply_all(l, f) AS LIST_TRANSFORM(l, f)", "SELECT apply_all([1, 2], lambda x: x + 1) AS r"])
+              ask("macro table", new, ["CREATE MACRO first_rows(tbl) AS TABLE SELECT * FROM tbl LIMIT 2", "SELECT * FROM first_rows(t)"])
+              ask("macro table text", new, ["CREATE MACRO first_rows(tbl) AS TABLE SELECT * FROM query_table(tbl) LIMIT 2", "SELECT * FROM first_rows('t')"])
+              ask("param table", new, ["SELECT * FROM $p"])
+              ask("query_table", new, ["SELECT * FROM query_table($p)"])
+              ask("identifier", new, ["SELECT * FROM IDENTIFIER($p)"])
+              ask("insert identifier", new, ["INSERT INTO IDENTIFIER($p) VALUES (9, 'z')"])
+          elif engine in ("duckdb", "iceblood"):
+              module = __import__(engine)
+              def new():
+                  con = module.connect() if engine == "duckdb" else module.connect(init=False)
+                  return lambda q: con.execute(q).fetchall()
+              from importlib.metadata import version
+              print("ASK version", version(engine))
+              cols = "SET VARIABLE cols = {'id': 'INT', 'name': 'VARCHAR', 'score': 'DOUBLE'}"
+              ask("csv literal", new, ["FROM read_csv('people.csv', header = false, columns = {'id': 'INT', 'name': 'VARCHAR', 'score': 'DOUBLE'})"])
+              ask("csv variable", new, [cols, "SELECT getvariable('cols')", "FROM read_csv('people.csv', header = false, columns = getvariable('cols'))"])
+              raw = "FROM (SELECT '1.5' AS a, '2' AS b, 'x' AS c)"
+              ask("columns lambda literal", new, [f"SELECT COLUMNS(lambda c: list_contains(['a', 'b'], c)) {raw}"])
+              ask("columns lambda variable", new, ["SET VARIABLE nums = ['a', 'b']", f"SELECT COLUMNS(lambda c: list_contains(getvariable('nums'), c)) {raw}"])
+              ask("columns lambda in variable", new, ["SET VARIABLE nums = ['a', 'b']", f"SELECT COLUMNS(lambda c: c IN getvariable('nums')) {raw}"])
+              ask("columns lambda not variable", new, ["SET VARIABLE nums = ['a', 'b']", f"SELECT COLUMNS(lambda c: NOT list_contains(getvariable('nums'), c)) {raw}"])
+              ask("columns list variable", new, ["SET VARIABLE nums = ['a', 'b']", f"SELECT COLUMNS(getvariable('nums')) {raw}"])
+              ask("columns scalar variable", new, ["SET VARIABLE one = 'a'", f"SELECT COLUMNS(lambda c: c = getvariable('one')) {raw}"])
+          else:
+              from pyspark.sql import SparkSession
+              from importlib.metadata import version
+              if engine == "sail":
+                  from pysail.spark import SparkConnectServer
+                  server = SparkConnectServer(); server.start()
+                  make = lambda: SparkSession.builder.remote(f"sc://localhost:{server.listening_address[1]}").create()
+                  print("ASK version", version("pysail"))
+              else:
+                  root = SparkSession.builder.master("local[2]").config("spark.ui.enabled", "false").getOrCreate()
+                  root.sparkContext.setLogLevel("OFF")
+                  make = root.newSession
+                  print("ASK version", version("pyspark"))
+              def new():
+                  s = make()
+                  return lambda q: [tuple(r) for r in s.sql(q).collect()]
+              ask("variable", new, ["DECLARE VARIABLE v INT DEFAULT 1", "SET VAR v = v + 1", "SELECT v"])
+              ask("variable query", new, ["DECLARE VARIABLE m INT", "SET VAR m = (SELECT max(id) FROM range(5))", "SELECT m"])
+              ask("immediate", new, ["EXECUTE IMMEDIATE 'SELECT 1 + 1'"])
+              ask("immediate using", new, ["EXECUTE IMMEDIATE 'SELECT :a + 1' USING 1 AS a"])
+              ask("script if", new, ["BEGIN IF 1 = 1 THEN SELECT 'yes' AS r; ELSE SELECT 'no' AS r; END IF; END"])
+              ask("script loop", new, ["BEGIN DECLARE total INT DEFAULT 0; FOR r AS SELECT id FROM range(4) DO SET total = total + r.id; END FOR; SELECT total; END"])
+              ask("function scalar", new, ["CREATE TEMPORARY FUNCTION area(x DOUBLE, y DOUBLE) RETURNS DOUBLE RETURN x * y", "SELECT area(2, 3)"])
+              ask("function table", new, ["CREATE TEMPORARY FUNCTION evens(n INT) RETURNS TABLE (id BIGINT) RETURN SELECT id FROM range(10) WHERE id % 2 = 0 AND id < n", "SELECT * FROM evens(5)"])
+          sys.stdout.flush(); os._exit(0)
