@@ -98,6 +98,7 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | `interop.yml` | `clients` (all 8), `publish` (false; needs all 8). Every client writes, every client reads it back |
 | `dbt_features.yml` | `engines` (all 5), `publish` (false). Snapshots, microbatch and `on_schema_change` per dbt adapter |
 | `auth_smoke.yml` | none |
+| `sql_probes.yml` | none. What each engine's SQL can express ([`SQL_LEARNING.md`](SQL_LEARNING.md)); local files, no secrets, also runs on a push that touches `sql_probes/` |
 | `tmp_polars_main.yml` | `ref` (main). Builds the Polars main wheels the `requirements/*polars*.txt` files pin, until a release has that Iceberg work; also for repros and upstream issues |
 
 `prepare` generates a namespace once and later runs reuse it. `ci.yml` (ruff check, ruff format

@@ -9,6 +9,10 @@ Most benchmarks are big data using big compute. Here we are testing small to med
 
 The In production tab is not a benchmark. It simulates a data engineer's job: once a day new AEMO files land, and each engine's dbt project folds them into its own Iceberg tables, which only grow. As in real life, each engine's SQL is tuned for that engine. The one fixed rule is that every engine writes with the same `merge` on the same key, so two runs that overlap cannot write a key twice: the one that loses the race is refused or merges again ([tested](LEARNING.md#two-writers-one-new-key)). Files processed is the indicator.
 
+## What can SQL say?
+
+Speed is not everything: [21 small probes](SQL_LEARNING.md) of what DuckDB, Spark and Polars can express in SQL alone.
+
 ## Adding an engine
 
 A candidate engine must pass all three; the `candidate engine` workflow checks them:
