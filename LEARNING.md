@@ -885,7 +885,7 @@ file naming the partition's files. The other answer is a table of paths, such as
 - **What this cannot show.** OneLake does not expose an engine's requests, so no cell says "never
   lists the folder". A file that is in the folder but in no manifest or log shows what was read, and
   corrupting or deleting the other files shows what was opened. Corrupting is the fairer test:
-  DuckDB and Iceblood check that every listed file exists, even the ones a filter skips.
+  DuckDB, Iceblood and Databend check that every listed file exists, even the ones a filter skips.
 
 ## dbt beyond `merge`: snapshots, microbatch, schema changes
 

@@ -127,9 +127,10 @@ class Lake:
             self.fs.get_file_client(f"{fixture.relative}/raw/{f.leaf}").delete_file()
 
     def corrupt(self, fixture: Fixture, files: list[File]) -> None:
-        """The files stay, with a row no engine can read as two whole numbers."""
+        """The files stay, with a row that is not two whole numbers, then one that is not CSV: a
+        quote never closed, over bytes that are not UTF-8, for a client that reads text."""
         for f in files:
-            self.put(f"{fixture.relative}/raw/{f.leaf}", b"not,numbers\n")
+            self.put(f"{fixture.relative}/raw/{f.leaf}", b'not,numbers\n"\xff,')
 
     def purge(self) -> None:
         self.fs.get_directory_client(self.folder).delete_directory()

@@ -20,8 +20,6 @@ FORMAT = "hive_csv"
 
 class DatabendHive(HiveProbe):
     CLIENT, TITLE = "databend", "Databend"
-    # Positional columns are text, so a bad number is no error.
-    SPOIL = "delete"
 
     def start(self) -> str:
         databend.start()
