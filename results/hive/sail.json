@@ -1,0 +1,86 @@
+{
+ "engine": "sail",
+ "version": "0.8.0",
+ "rows": [
+  {
+   "key": "session",
+   "group": "setup",
+   "question": "the engine starts and reads one CSV from OneLake",
+   "outcome": "supported",
+   "detail": "0.8.0; one CSV read, USING csv view: 2 rows, the right ones"
+  },
+  {
+   "key": "manifest_read",
+   "group": "manifest",
+   "question": "read a table through its symlink manifests",
+   "outcome": "no",
+   "detail": "Hive DDL: UnsupportedOperationException: UnsupportedOperationException: ROW FORMAT in CREATE TABLE statement"
+  },
+  {
+   "key": "manifest_partition",
+   "group": "manifest",
+   "question": "the partition column, from the manifest's folder",
+   "outcome": "no",
+   "detail": "Hive DDL: UnsupportedOperationException: UnsupportedOperationException: ROW FORMAT in CREATE TABLE statement"
+  },
+  {
+   "key": "manifest_prune",
+   "group": "manifest",
+   "question": "a partition filter opens only its files",
+   "outcome": "no",
+   "detail": "Hive DDL: UnsupportedOperationException: UnsupportedOperationException: ROW FORMAT in CREATE TABLE statement"
+  },
+  {
+   "key": "manifest_update",
+   "group": "manifest",
+   "question": "a file added to the manifest is read by the next query",
+   "outcome": "no",
+   "detail": "Hive DDL: UnsupportedOperationException: UnsupportedOperationException: ROW FORMAT in CREATE TABLE statement"
+  },
+  {
+   "key": "list_read",
+   "group": "list",
+   "question": "read an explicit list of CSVs",
+   "outcome": "supported",
+   "detail": "USING csv view: 12 rows, the right ones"
+  },
+  {
+   "key": "list_statement",
+   "group": "list",
+   "question": "the list read from the log in the same statement",
+   "outcome": "no",
+   "detail": "read_files over a subquery: UnsupportedOperationException: UnsupportedOperationException: unknown table function: read_files"
+  },
+  {
+   "key": "list_session",
+   "group": "list",
+   "question": "the list read from the log in SQL alone",
+   "outcome": "no",
+   "detail": "read_files over a subquery: UnsupportedOperationException: UnsupportedOperationException: unknown table function: read_files; EXECUTE IMMEDIATE of a built view: IllegalArgumentException: IllegalArgumentException: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input"
+  },
+  {
+   "key": "list_log_filter",
+   "group": "list",
+   "question": "a filter on the log opens only the matching files",
+   "outcome": "no",
+   "detail": "read_files over a subquery: UnsupportedOperationException: UnsupportedOperationException: unknown table function: read_files; EXECUTE IMMEDIATE of a built view: IllegalArgumentException: IllegalArgumentException: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input"
+  },
+  {
+   "key": "list_filename",
+   "group": "list",
+   "question": "the source file name as a column",
+   "outcome": "supported",
+   "detail": "USING csv view: 12 rows, the right ones"
+  },
+  {
+   "key": "list_filename_filter",
+   "group": "list",
+   "question": "a filter on the file name opens only that file",
+   "outcome": "no",
+   "detail": "USING csv view: WHERE the file is part-2026-01-01-1.csv fails with the other files corrupted, so it opens them: ParseException: ParseException: Error while parsing value 'not' as type 'Int64' for column 0 at line 0. Row data: '[not,numbers]'; query on csv files, _metadata.file_path: AnalysisException: AnalysisException: attribute ObjectName([Identifier(\"_metadata\"), Identifier(\"file_path\")]) is missing from the schema: cannot resolve attribute"
+  }
+ ],
+ "run": "52289165990",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "date": "2026-12-28"
+}

@@ -1,0 +1,86 @@
+{
+ "engine": "databend",
+ "version": "8.0.90-v1.2.968-17bcab8090(rust-1.101.0-nightly-2026-11-22T22:10:45.893685054Z) (datafuselabs/databend:v1.2.968-nightly)",
+ "rows": [
+  {
+   "key": "session",
+   "group": "setup",
+   "question": "the engine starts and reads one CSV from OneLake",
+   "outcome": "supported",
+   "detail": "8.0.90-v1.2.968-17bcab8090(rust-1.101.0-nightly-2026-11-22T22:10:45.893685054Z) (datafuselabs/databend:v1.2.968-nightly); one CSV read, FILES list: 2 rows, the right ones"
+  },
+  {
+   "key": "manifest_read",
+   "group": "manifest",
+   "question": "read a table through its symlink manifests",
+   "outcome": "no",
+   "detail": "Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE symlink_1 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.SymlinkT\u2026"
+  },
+  {
+   "key": "manifest_partition",
+   "group": "manifest",
+   "question": "the partition column, from the manifest's folder",
+   "outcome": "no",
+   "detail": "Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE symlink_2 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.SymlinkT\u2026"
+  },
+  {
+   "key": "manifest_prune",
+   "group": "manifest",
+   "question": "a partition filter opens only its files",
+   "outcome": "no",
+   "detail": "Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE symlink_4 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.SymlinkT\u2026"
+  },
+  {
+   "key": "manifest_update",
+   "group": "manifest",
+   "question": "a file added to the manifest is read by the next query",
+   "outcome": "no",
+   "detail": "Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE symlink_6 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.SymlinkT\u2026"
+  },
+  {
+   "key": "list_read",
+   "group": "list",
+   "question": "read an explicit list of CSVs",
+   "outcome": "supported",
+   "detail": "FILES list: 12 rows, the right ones"
+  },
+  {
+   "key": "list_statement",
+   "group": "list",
+   "question": "the list read from the log in the same statement",
+   "outcome": "no",
+   "detail": "FILES over a subquery: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:280\\n |\\n1 | SELECT $1, $2 FROM '\u2026/' (CONNECTION => (ENDPOINT_URL = 'https://onelake.blob.fabric.microsoft.com'), FILE_FORMAT => 'hive_csv', FILES => (SELECT split_part(path, '/', -1) FROM '\u2026/' (CONN\u2026"
+  },
+  {
+   "key": "list_session",
+   "group": "list",
+   "question": "the list read from the log in SQL alone",
+   "outcome": "supported",
+   "detail": "EXECUTE IMMEDIATE of a built query: 12 rows, the right ones"
+  },
+  {
+   "key": "list_log_filter",
+   "group": "list",
+   "question": "a filter on the log opens only the matching files",
+   "outcome": "supported",
+   "detail": "EXECUTE IMMEDIATE of a built query: the log's files WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "list_filename",
+   "group": "list",
+   "question": "the source file name as a column",
+   "outcome": "supported",
+   "detail": "FILES list: 12 rows, the right ones"
+  },
+  {
+   "key": "list_filename_filter",
+   "group": "list",
+   "question": "a filter on the file name opens only that file",
+   "outcome": "no",
+   "detail": "FILES list: WHERE the file is part-2026-01-01-1.csv fails with the other files deleted, so it opens them: OperationalError: OperationalError: (1105, 'StorageNotFound. Code: 3001, Text = NotFound (persistent) at stat, context: { uri: \u2026/part-2026-01-01-2.csv, response: Parts { status: 404, version: HTTP/1.1, hea\u2026"
+  }
+ ],
+ "run": "52289165990",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "date": "2026-12-28"
+}

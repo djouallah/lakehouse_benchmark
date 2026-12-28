@@ -1,0 +1,86 @@
+{
+ "engine": "polars",
+ "version": "main fb0949a5fa",
+ "rows": [
+  {
+   "key": "session",
+   "group": "setup",
+   "question": "the engine starts and reads one CSV from OneLake",
+   "outcome": "supported",
+   "detail": "main fb0949a5fa; one CSV read, read_csv over a list: 2 rows, the right ones"
+  },
+  {
+   "key": "manifest_read",
+   "group": "manifest",
+   "question": "read a table through its symlink manifests",
+   "outcome": "no",
+   "detail": "Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE symlink_1 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+  },
+  {
+   "key": "manifest_partition",
+   "group": "manifest",
+   "question": "the partition column, from the manifest's folder",
+   "outcome": "no",
+   "detail": "Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE symlink_2 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+  },
+  {
+   "key": "manifest_prune",
+   "group": "manifest",
+   "question": "a partition filter opens only its files",
+   "outcome": "no",
+   "detail": "Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE symlink_4 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+  },
+  {
+   "key": "manifest_update",
+   "group": "manifest",
+   "question": "a file added to the manifest is read by the next query",
+   "outcome": "no",
+   "detail": "Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE symlink_6 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+  },
+  {
+   "key": "list_read",
+   "group": "list",
+   "question": "read an explicit list of CSVs",
+   "outcome": "supported",
+   "detail": "read_csv over a list: 12 rows, the right ones"
+  },
+  {
+   "key": "list_statement",
+   "group": "list",
+   "question": "the list read from the log in the same statement",
+   "outcome": "no",
+   "detail": "read_csv over a subquery: SQLSyntaxError: SQLSyntaxError: expected a valid file path as a single-quoted string, or a list of them; found: (SELECT ARRAY_AGG(path) FROM read_parquet('\u2026/log.parquet')) In the SQL statement: SELECT id, v FROM read_csv((SELECT ARRAY_AGG(path) FROM read_parquet('\u2026"
+  },
+  {
+   "key": "list_session",
+   "group": "list",
+   "question": "the list read from the log in SQL alone",
+   "outcome": "no",
+   "detail": "read_csv over a subquery: SQLSyntaxError: SQLSyntaxError: expected a valid file path as a single-quoted string, or a list of them; found: (SELECT ARRAY_AGG(path) FROM read_parquet('\u2026/log.parquet')) In the SQL statement: SELECT id, v FROM read_csv((SELECT ARRAY_AGG(path) FROM read_parquet('\u2026; SET VARIABLE, then read_csv: SQLInterfaceError: SQLInterfaceError: sql parser error: Expected: equals sign or TO, found: files_7 at Line: 1, Column: 14"
+  },
+  {
+   "key": "list_log_filter",
+   "group": "list",
+   "question": "a filter on the log opens only the matching files",
+   "outcome": "no",
+   "detail": "read_csv over a subquery: SQLSyntaxError: SQLSyntaxError: expected a valid file path as a single-quoted string, or a list of them; found: (SELECT ARRAY_AGG(path) FROM read_parquet('\u2026/log.parquet') WHERE dt = '2026-01-02') In the SQL statement: SELECT id, v FROM read_csv((SELECT ARRAY_AGG(path) FROM read_parquet('\u2026; SET VARIABLE, then read_csv: SQLInterfaceError: SQLInterfaceError: sql parser error: Expected: equals sign or TO, found: files_9 at Line: 1, Column: 14"
+  },
+  {
+   "key": "list_filename",
+   "group": "list",
+   "question": "the source file name as a column",
+   "outcome": "supported",
+   "detail": "read_csv over a list: 12 rows, the right ones"
+  },
+  {
+   "key": "list_filename_filter",
+   "group": "list",
+   "question": "a filter on the file name opens only that file",
+   "outcome": "supported",
+   "detail": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv returns [(111, 1110), (112, 1120)] with the other files corrupted; a full scan fails, as it should"
+  }
+ ],
+ "run": "52289165990",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "date": "2026-12-28"
+}

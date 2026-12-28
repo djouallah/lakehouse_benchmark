@@ -1,0 +1,358 @@
+{
+ "engines": {
+  "pyspark_iceberg": {
+   "version": "4.2.1",
+   "run": "52289165990",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+   "date": "2026-12-28"
+  },
+  "chdb_iceberg": {
+   "version": "4.6.0",
+   "run": "52289165990",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+   "date": "2026-12-28"
+  },
+  "duckdb_iceberg": {
+   "version": "v2.0.1",
+   "run": "52289165990",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+   "date": "2026-12-28"
+  },
+  "iceblood_iceberg": {
+   "version": "0.3.0",
+   "run": "52289165990",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+   "date": "2026-12-28"
+  },
+  "databend_iceberg": {
+   "version": "8.0.90-v1.2.968-17bcab8090(rust-1.101.0-nightly-2026-11-22T22:10:45.893685054Z) (datafuselabs/databend:v1.2.968-nightly)",
+   "run": "52289165990",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+   "date": "2026-12-28"
+  },
+  "polars_iceberg": {
+   "version": "main fb0949a5fa",
+   "run": "52289165990",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+   "date": "2026-12-28"
+  },
+  "lakesail_iceberg": {
+   "version": "0.8.0",
+   "run": "52289165990",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+   "date": "2026-12-28"
+  }
+ },
+ "groups": [
+  "Symlink manifest",
+  "File list from a log"
+ ],
+ "rows": [
+  {
+   "group": "Symlink manifest",
+   "label": "Read a table through its manifests",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: ChdbError: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 17 (TABLE): TABLE symlink_1 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED…"
+    },
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "hive_scan: RuntimeError: RuntimeError: Binder Error: Invalid named parameter \"input_format\" for function hive_scan LINE 1: .../table/dt=2026-01-03'}], format := 'csv', input_format := 'symlink') ^^^^^^^^^; Hive DDL: Run…"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n /\\n1 / CREATE EXTERNAL TABLE symlink_1 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIM…"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE symlink_1 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: UnsupportedOperationException: UnsupportedOperationException: ROW FORMAT in CREATE TABLE statement"
+    }
+   }
+  },
+  {
+   "group": "Symlink manifest",
+   "label": "Partition column from the manifest's folder",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: ChdbError: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 17 (TABLE): TABLE symlink_2 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED…"
+    },
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "hive_scan: RuntimeError: RuntimeError: Binder Error: Invalid named parameter \"input_format\" for function hive_scan LINE 1: .../table/dt=2026-01-03'}], format := 'csv', input_format := 'symlink') ^^^^^^^^^; Hive DDL: Run…"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n /\\n1 / CREATE EXTERNAL TABLE symlink_2 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIM…"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE symlink_2 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: UnsupportedOperationException: UnsupportedOperationException: ROW FORMAT in CREATE TABLE statement"
+    }
+   }
+  },
+  {
+   "group": "Symlink manifest",
+   "label": "Partition filter opens only its files",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: ChdbError: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 17 (TABLE): TABLE symlink_4 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED…"
+    },
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "hive_scan: RuntimeError: RuntimeError: Binder Error: Invalid named parameter \"input_format\" for function hive_scan LINE 1: .../table/dt=2026-01-03'}], format := 'csv', input_format := 'symlink') WHERE dt = '2026-01-02' …"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n /\\n1 / CREATE EXTERNAL TABLE symlink_4 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIM…"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE symlink_4 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: UnsupportedOperationException: UnsupportedOperationException: ROW FORMAT in CREATE TABLE statement"
+    }
+   }
+  },
+  {
+   "group": "Symlink manifest",
+   "label": "File added to the manifest: read by the next query",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: ChdbError: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 17 (TABLE): TABLE symlink_6 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED…"
+    },
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "hive_scan: RuntimeError: RuntimeError: Binder Error: Invalid named parameter \"input_format\" for function hive_scan LINE 1: .../table/dt=2026-01-03'}], format := 'csv', input_format := 'symlink') ^^^^^^^^^; Hive DDL: Run…"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n /\\n1 / CREATE EXTERNAL TABLE symlink_6 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIM…"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE symlink_6 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "Hive DDL: UnsupportedOperationException: UnsupportedOperationException: ROW FORMAT in CREATE TABLE statement"
+    }
+   }
+  },
+  {
+   "group": "File list from a log",
+   "label": "Read an explicit list of CSVs",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "supported"
+    },
+    "duckdb_iceberg": {
+     "o": "supported"
+    },
+    "iceblood_iceberg": {
+     "o": "supported"
+    },
+    "databend_iceberg": {
+     "o": "supported"
+    },
+    "polars_iceberg": {
+     "o": "supported"
+    },
+    "lakesail_iceberg": {
+     "o": "supported"
+    }
+   }
+  },
+  {
+   "group": "File list from a log",
+   "label": "List read from the log in the same statement",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "no",
+     "n": "read_files over a subquery: AnalysisException: AnalysisException: [UNRESOLVABLE_TABLE_VALUED_FUNCTION] Could not resolve `read_files` to a table-valued function. Please make sure that `read_files` is defined as a table-…"
+    },
+    "chdb_iceberg": {
+     "o": "supported"
+    },
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "read_csv over a subquery: RuntimeError: RuntimeError: Binder Error: Table function cannot contain subqueries; LATERAL read_csv: RuntimeError: RuntimeError: Binder Error: Table function \"read_csv\" does not support latera…"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "read_csv over a subquery: ProgrammingError: ProgrammingError: 1:52: there is no table \u0000function.51; LATERAL read_csv: ProgrammingError: ProgrammingError: no files match l.path"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "FILES over a subquery: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:280\\n /\\n1 / SELECT $1, $2 FROM '…/' (CONNECTION => (ENDPOINT_URL = 'https://onelake.blob.fabric…"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "read_csv over a subquery: SQLSyntaxError: SQLSyntaxError: expected a valid file path as a single-quoted string, or a list of them; found: (SELECT ARRAY_AGG(path) FROM read_parquet('…/log.parquet')) In the SQL statement:…"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "read_files over a subquery: UnsupportedOperationException: UnsupportedOperationException: unknown table function: read_files"
+    }
+   }
+  },
+  {
+   "group": "File list from a log",
+   "label": "List read from the log in SQL alone",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "supported"
+    },
+    "duckdb_iceberg": {
+     "o": "supported"
+    },
+    "iceblood_iceberg": {
+     "o": "supported"
+    },
+    "databend_iceberg": {
+     "o": "supported"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "read_csv over a subquery: SQLSyntaxError: SQLSyntaxError: expected a valid file path as a single-quoted string, or a list of them; found: (SELECT ARRAY_AGG(path) FROM read_parquet('…/log.parquet')) In the SQL statement:…"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "read_files over a subquery: UnsupportedOperationException: UnsupportedOperationException: unknown table function: read_files; EXECUTE IMMEDIATE of a built view: IllegalArgumentException: IllegalArgumentException: invali…"
+    }
+   }
+  },
+  {
+   "group": "File list from a log",
+   "label": "Filter on the log opens only the matching files",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "supported"
+    },
+    "duckdb_iceberg": {
+     "o": "supported"
+    },
+    "iceblood_iceberg": {
+     "o": "supported"
+    },
+    "databend_iceberg": {
+     "o": "supported"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "read_csv over a subquery: SQLSyntaxError: SQLSyntaxError: expected a valid file path as a single-quoted string, or a list of them; found: (SELECT ARRAY_AGG(path) FROM read_parquet('…/log.parquet') WHERE dt = '2026-01-02…"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "read_files over a subquery: UnsupportedOperationException: UnsupportedOperationException: unknown table function: read_files; EXECUTE IMMEDIATE of a built view: IllegalArgumentException: IllegalArgumentException: invali…"
+    }
+   }
+  },
+  {
+   "group": "File list from a log",
+   "label": "Source file name as a column",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "supported"
+    },
+    "duckdb_iceberg": {
+     "o": "supported"
+    },
+    "iceblood_iceberg": {
+     "o": "supported"
+    },
+    "databend_iceberg": {
+     "o": "supported"
+    },
+    "polars_iceberg": {
+     "o": "supported"
+    },
+    "lakesail_iceberg": {
+     "o": "supported"
+    }
+   }
+  },
+  {
+   "group": "File list from a log",
+   "label": "Filter on the file name opens only that file",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported"
+    },
+    "chdb_iceberg": {
+     "o": "supported"
+    },
+    "duckdb_iceberg": {
+     "o": "supported"
+    },
+    "iceblood_iceberg": {
+     "o": "supported"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "FILES list: WHERE the file is part-2026-01-01-1.csv fails with the other files deleted, so it opens them: OperationalError: OperationalError: (1105, 'StorageNotFound. Code: 3001, Text = NotFound (persistent) at stat, co…"
+    },
+    "polars_iceberg": {
+     "o": "supported"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "USING csv view: WHERE the file is part-2026-01-01-1.csv fails with the other files corrupted, so it opens them: ParseException: ParseException: Error while parsing value 'not' as type 'Int64' for column 0 at line 0. Row…"
+    }
+   }
+  }
+ ]
+}

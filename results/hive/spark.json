@@ -1,0 +1,86 @@
+{
+ "engine": "spark",
+ "version": "4.2.1",
+ "rows": [
+  {
+   "key": "session",
+   "group": "setup",
+   "question": "the engine starts and reads one CSV from OneLake",
+   "outcome": "supported",
+   "detail": "4.2.1; one CSV read, USING csv view: 2 rows, the right ones"
+  },
+  {
+   "key": "manifest_read",
+   "group": "manifest",
+   "question": "read a table through its symlink manifests",
+   "outcome": "supported",
+   "detail": "Hive DDL: 12 rows, the right ones"
+  },
+  {
+   "key": "manifest_partition",
+   "group": "manifest",
+   "question": "the partition column, from the manifest's folder",
+   "outcome": "supported",
+   "detail": "Hive DDL: 12 rows, the right ones"
+  },
+  {
+   "key": "manifest_prune",
+   "group": "manifest",
+   "question": "a partition filter opens only its files",
+   "outcome": "supported",
+   "detail": "Hive DDL: WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "manifest_update",
+   "group": "manifest",
+   "question": "a file added to the manifest is read by the next query",
+   "outcome": "supported",
+   "detail": "Hive DDL: part-2026-01-02-3.csv added to the manifest, read by the next query"
+  },
+  {
+   "key": "list_read",
+   "group": "list",
+   "question": "read an explicit list of CSVs",
+   "outcome": "supported",
+   "detail": "USING csv view: 12 rows, the right ones"
+  },
+  {
+   "key": "list_statement",
+   "group": "list",
+   "question": "the list read from the log in the same statement",
+   "outcome": "no",
+   "detail": "read_files over a subquery: AnalysisException: AnalysisException: [UNRESOLVABLE_TABLE_VALUED_FUNCTION] Could not resolve `read_files` to a table-valued function. Please make sure that `read_files` is defined as a table-valued function and that all required parameters are provided correctly. If `read_files` is not defined, ple\u2026"
+  },
+  {
+   "key": "list_session",
+   "group": "list",
+   "question": "the list read from the log in SQL alone",
+   "outcome": "supported",
+   "detail": "EXECUTE IMMEDIATE of a built view: 12 rows, the right ones"
+  },
+  {
+   "key": "list_log_filter",
+   "group": "list",
+   "question": "a filter on the log opens only the matching files",
+   "outcome": "supported",
+   "detail": "EXECUTE IMMEDIATE of a built view: the log's files WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "list_filename",
+   "group": "list",
+   "question": "the source file name as a column",
+   "outcome": "supported",
+   "detail": "USING csv view: 12 rows, the right ones"
+  },
+  {
+   "key": "list_filename_filter",
+   "group": "list",
+   "question": "a filter on the file name opens only that file",
+   "outcome": "supported",
+   "detail": "query on csv files, _metadata.file_path: WHERE the file is part-2026-01-01-1.csv returns [(111, 1110), (112, 1120)] with the other files deleted; a full scan fails, as it should"
+  }
+ ],
+ "run": "52289165990",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "date": "2026-12-28"
+}
