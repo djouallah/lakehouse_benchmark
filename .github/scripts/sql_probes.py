@@ -23,7 +23,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import sys
 import tempfile
 import traceback
@@ -158,7 +157,10 @@ class Iceblood:
     def fresh(self, params: dict):
         import iceblood
 
-        con = iceblood.connect()
+        # DuckDB's default session: a database in memory. Without one, tables need a catalog.
+        con = iceblood.connect(init=False)
+        con.execute("ATTACH ':memory:' AS lab")
+        con.execute("USE lab")
         return lambda sql: con.execute(sql).fetchall()
 
 
@@ -200,15 +202,16 @@ class LakeSail:
         from pysail.spark import SparkConnectServer
         from pyspark.sql import SparkSession
 
-        # A new server per TRY: its catalog is in memory, its tables in ./spark-warehouse.
+        # A new server per TRY: its catalog is in memory, its tables in the warehouse folder.
         if self.server:
             self.spark.stop()
             self.server.stop()
-        shutil.rmtree("spark-warehouse", ignore_errors=True)
         self.server = SparkConnectServer()
         self.server.start()
         _, port = self.server.listening_address
         self.spark = spark = SparkSession.builder.remote(f"sc://localhost:{port}").create()
+        # Absolute: Sail refuses its own default, the relative `spark-warehouse`, for Delta.
+        spark.conf.set("spark.sql.warehouse.dir", tempfile.mkdtemp())
         return lambda sql: [tuple(row) for row in spark.sql(sql).collect()]
 
 
