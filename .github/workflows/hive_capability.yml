@@ -88,6 +88,8 @@ jobs:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       SPARK_DRIVER_MEMORY: 11g
+      # The last nightly that reads OneLake files: hive_capability_databend.py says why.
+      DATABEND_IMAGE: datafuselabs/databend:v1.2.968-nightly
       CAPABILITY_KEEP: ${{ inputs.keep && '1' || '0' }}
       CAPABILITY_PROBES: ${{ inputs.probes }}
       RESULTS_FILE: results/hive/${{ matrix.client }}.json

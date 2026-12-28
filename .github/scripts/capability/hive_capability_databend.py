@@ -1,7 +1,10 @@
 """Databend reading raw CSVs in OneLake from a list of files, in SQL.
 
 Through azblob with the environment credential, positional columns and `FILES => (...)`, as in the
-ETL (bench/etl/engines/databend_iceberg.py).
+ETL (bench/etl/engines/databend_iceberg.py). NOT the bench's image: since v1.2.970 a nightly refuses
+an azblob location without an `account_key`, which OneLake does not have, and the setting that
+allows the environment credential again is an open PR (databendlabs/databend#21604). So
+hive_capability.yml runs an earlier nightly, through DATABEND_IMAGE.
 """
 
 from __future__ import annotations
@@ -17,6 +20,8 @@ FORMAT = "hive_csv"
 
 class DatabendHive(HiveProbe):
     CLIENT, TITLE = "databend", "Databend"
+    # Positional columns are text, so a bad number is no error.
+    SPOIL = "delete"
 
     def start(self) -> str:
         databend.start()

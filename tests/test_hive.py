@@ -28,7 +28,7 @@ class _Lake:
         self.there[name] = {f.leaf for f in fx.files}
         return fx
 
-    def delete(self, fx, files):
+    def corrupt(self, fx, files):
         self.there[fx.relative] -= {f.leaf for f in files}
 
     def add_file(self, fx, day):
@@ -64,7 +64,7 @@ class _Engine(hive_probe.HiveProbe):
 
 def test_a_pruned_read_is_a_yes_only_when_the_other_files_were_never_opened():
     assert "a full scan fails" in _Engine().manifest_prune()
-    with pytest.raises(Refused, match="so it opens them"):
+    with pytest.raises(Refused, match="opens them"):
         _Engine(prunes=False).manifest_prune()
     with pytest.raises(Broken, match="skips missing files"):
         _Engine(skips=True).manifest_prune()
@@ -92,6 +92,7 @@ def test_every_refusal_is_quoted_and_the_first_plan_that_works_wins():
 def test_values_agree_across_drivers_and_a_wrong_one_is_not_an_error():
     rows = [("1", "abfss://x/raw/a.csv")]
     assert hive_probe.typed(("id", "file"), rows) == [(1, "a.csv")]
+    assert "1c52" not in hive_probe.one_line("In SQL: read_csv('abfss://1c52481c-0523-4a...")
     with pytest.raises(NoOp):
         hive_probe.typed(("id",), [("1,2",)])
 

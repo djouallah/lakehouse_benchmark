@@ -10,7 +10,7 @@ One fixture per probe, in a folder of its own, so no engine cache answers for an
 The data is outside the table root and its names do not say `dt=`, so the partition value can only
 come from the manifest's folder or from the log. OneLake does not show an engine's requests, so
 nothing here can say whether an engine listed a folder: the decoy shows which files it read, and
-deleting files shows which ones it opens.
+deleting or corrupting files shows which ones it opens.
 """
 
 from __future__ import annotations
@@ -125,6 +125,11 @@ class Lake:
     def delete(self, fixture: Fixture, files: list[File]) -> None:
         for f in files:
             self.fs.get_file_client(f"{fixture.relative}/raw/{f.leaf}").delete_file()
+
+    def corrupt(self, fixture: Fixture, files: list[File]) -> None:
+        """The files stay, with a row no engine can read as two whole numbers."""
+        for f in files:
+            self.put(f"{fixture.relative}/raw/{f.leaf}", b"not,numbers\n")
 
     def purge(self) -> None:
         self.fs.get_directory_client(self.folder).delete_directory()

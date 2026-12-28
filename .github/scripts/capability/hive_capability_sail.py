@@ -12,6 +12,8 @@ from hive_probe import run
 
 class SailHive(SparkHive):
     CLIENT, TITLE = "sail", "LakeSail"
+    # Unlike Spark it skips a missing file and refuses a bad number.
+    SPOIL = "corrupt"
 
     start = SailDelta.start
     close = SailDelta.close

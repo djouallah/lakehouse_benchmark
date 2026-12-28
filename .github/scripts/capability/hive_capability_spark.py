@@ -6,6 +6,11 @@ symlink manifest table is a Hive table, so it needs the Hive catalog, here an em
 Spark SQL names a list of files as a brace glob in a `USING csv` view, as the dbt project does
 (workload/macros/spark_read_csv.sql). The view resolves its files when it is created, which is why
 the probes create it before they delete any.
+
+IGNOREEMPTYSPLITS IS OFF, or a partitioned symlink table returns no row and no error (run
+52284260174). Hive's SymlinkTextInputFormat reports splits of length 0 and Spark drops empty splits.
+Spark's own fix (SPARK-40815) replaces the format for the table, but HadoopTableReader reads a
+partition with the format the partition recorded, which is Hive's.
 """
 
 from __future__ import annotations
@@ -16,11 +21,13 @@ from hive_probe import HiveProbe, quote, run, source
 
 from bench.capability.engines.pyspark_delta import PysparkDelta
 
-FILE_NAMES = ("_metadata.file_path", "input_file_name()")
+INPUT_FILE = {"file": "input_file_name()"}
 
 
 class SparkHive(HiveProbe):
     CLIENT, TITLE = "spark", "Spark"
+    # Spark and Hive read a bad number as NULL.
+    SPOIL = "delete"
 
     def start(self) -> str:
         scratch = tempfile.mkdtemp()
@@ -28,6 +35,9 @@ class SparkHive(HiveProbe):
         self.engine.setup(
             {
                 "spark.sql.catalogImplementation": "hive",
+                "spark.hadoopRDD.ignoreEmptySplits": "false",
+                # A view keeps the files it resolved when created, _metadata view included.
+                "spark.sql.legacy.storeAnalyzedPlanForView": "true",
                 "spark.sql.warehouse.dir": f"{scratch}/warehouse",
                 "spark.hadoop.javax.jdo.option.ConnectionURL": (
                     f"jdbc:derby:;databaseName={scratch}/metastore;create=true"
@@ -52,13 +62,17 @@ class SparkHive(HiveProbe):
         )
 
     def list_plans(self, fx, leaves):
-        plans = []
-        for expression in FILE_NAMES:
-            name = self.unique("files")
-            setup = [self.view(name, fx, ",".join(leaves))]
-            plans.append(source(f"USING csv view, {expression}", name, setup, {"file": expression}))
-        return plans
-
+        names = ",".join(leaves)
+        typed, plain = self.unique("files"), self.unique("files")
+        # A `USING csv` view has no _metadata column, a query on the files does.
+        query = (
+            f"CREATE OR REPLACE TEMPORARY VIEW {plain} AS SELECT _c0 AS id, _c1 AS v, "
+            f"_metadata.file_path AS file FROM csv.`{fx.raw}/{{{names}}}`"
+        )
+        return [
+            source("USING csv view", typed, [self.view(typed, fx, names)], INPUT_FILE),
+            source("query on csv files, _metadata.file_path", plain, [query]),
+        ]
     def statement_plans(self, fx, day):
         where = f" WHERE dt = '{day}'" if day else ""
         paths = f"(SELECT collect_list(path) FROM parquet.`{fx.log}`{where})"

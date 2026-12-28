@@ -17,6 +17,7 @@ prove are bench/capability/hive.py's.
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -43,11 +44,13 @@ from bench.capability.hive import DAYS, FOLDER, Fixture, Lake
 from bench.config import Config
 
 DAY = DAYS[1]
-GONE = "the other files deleted"
+# A path in an error: it names the workspace, and an engine may cut it short, past the scrubber.
+PATH = re.compile(r"\b(?:abfss|https|azblob)://[^\s'\"\]})]*/")
 
 
 def one_line(text: object, limit: int = 500) -> str:
-    flat = " ".join(scrub.scrub(str(text)).split())
+    flat = PATH.sub("…/", " ".join(scrub.scrub(str(text)).split()))
+    flat = re.sub(r"\babfss://\S*", "…", flat)
     return flat if len(flat) <= limit else flat[: limit - 1] + "…"
 
 
@@ -59,7 +62,7 @@ def quote(text: str) -> str:
 @dataclass
 class Plan:
     """One way to read a fixture. `names` maps id, v, dt and file to the client's expressions.
-    `setup` runs once, before any file is deleted. `query` turns a SELECT list and a WHERE into the
+    `setup` runs once, before any file is spoiled. `query` turns a SELECT list and a WHERE into the
     statements to run, the last of which returns the rows."""
 
     how: str
@@ -97,6 +100,13 @@ def typed(cols: tuple[str, ...], rows) -> list[tuple]:
         raise NoOp(f"unexpected values {one_line(rows, 200)}: {exc}") from None
 
 
+def all_failed(failed: list[tuple[str, Exception]]) -> Exception:
+    """One verdict for a probe whose every plan failed, quoting each."""
+    kinds = {type(exc) for _, exc in failed}
+    kind = next(k for k in (Broken, NoOp, Refused) if k in kinds)
+    return kind("; ".join(f"{how}: {one_line(exc, 300)}" for how, exc in failed))
+
+
 def first_that_works(plans: list[Plan], ask: Callable[[Plan], str]) -> str:
     """The first plan `ask` accepts, or every plan's own reason."""
     failed: list[tuple[str, Exception]] = []
@@ -106,13 +116,15 @@ def first_that_works(plans: list[Plan], ask: Callable[[Plan], str]) -> str:
         except (Refused, NoOp, Broken) as exc:
             print(f"       {plan.how}: {type(exc).__name__}: {one_line(exc)}", flush=True)
             failed.append((plan.how, exc))
-    kinds = {type(exc) for _, exc in failed}
-    kind = next(k for k in (Broken, NoOp, Refused) if k in kinds)
-    raise kind("; ".join(f"{how}: {one_line(exc, 300)}" for how, exc in failed))
+    raise all_failed(failed)
 
 
 class HiveProbe:
     CLIENT = TITLE = ""
+    # How a file that must not be opened is spoiled. "corrupt" by default: an engine may check that
+    # every listed file exists without opening it, or skip a missing one. "delete" for a client
+    # that reads text leniently, so a bad row is no error.
+    SPOIL = "corrupt"
 
     def __init__(self, cfg: Config):
         self.cfg = cfg
@@ -208,8 +220,22 @@ class HiveProbe:
     def leaves(self, fx: Fixture) -> list[str]:
         return [f.leaf for f in fx.files]
 
-    def only_day_left(self, fx: Fixture) -> None:
-        self.lake.delete(fx, [f for f in fx.files if f.day != DAY])
+    def spoil(self, fx: Fixture, files) -> str:
+        """Make `files` unreadable; how, for the reading."""
+        getattr(self.lake, self.SPOIL)(fx, files)
+        return "the other files " + ("deleted" if self.SPOIL == "delete" else "corrupted")
+
+    def opens_only(self, what: str, some, expected, every, gone: str) -> str:
+        """`some` is right with the other files spoiled, where `every`, reading them all, fails."""
+
+        def control():
+            try:
+                return every()
+            except NoOp as odd:
+                # Rows came back, so the engine read past the bad file: not the failure it must be.
+                return str(odd)
+
+        return read_without_files(what, some, expected, control, gone)
 
     # == the probes ============================================================================
 
@@ -242,26 +268,27 @@ class HiveProbe:
         return self._read(self.manifest_plans(fx), expected, ("id", "dt"))
 
     def manifest_prune(self) -> str:
-        fx = self.lake.fixture("manifest_prune")
-        used: list[str] = []
-
-        def ask(plan: Plan) -> str:
-            # The files can be deleted once, so only the first plan to get this far is asked.
-            self.prepare(plan)
-            if used:
-                raise Refused(f"not asked, {used[0]} already used the fixture")
-            used.append(plan.how)
-            self.only_day_left(fx)
-            return read_without_files(
-                f"WHERE dt = '{DAY}'",
-                lambda: self.rows(plan, where=("dt", DAY)),
-                fx.rows(DAY),
-                lambda: self.rows(plan),
-                GONE,
-            )
-
-        return first_that_works(self.manifest_plans(fx), ask)
-
+        """Each way is first asked on an intact fixture, so one that never works says so."""
+        errors: list[tuple[str, Exception]] = []
+        for i in range(len(self.manifest_plans(Fixture("", "")))):
+            intact = self.lake.fixture(f"manifest_prune_intact_{i}")
+            fx = self.lake.fixture(f"manifest_prune_{i}")
+            sample, plan = self.manifest_plans(intact)[i], self.manifest_plans(fx)[i]
+            try:
+                self.prepare(sample)
+                self.expect(sample, intact.rows(DAY), where=("dt", DAY))
+                self.prepare(plan)
+                gone = self.spoil(fx, [f for f in fx.files if f.day != DAY])
+                return f"{plan.how}: " + self.opens_only(
+                    f"WHERE dt = '{DAY}'",
+                    lambda plan=plan: self.rows(plan, where=("dt", DAY)),
+                    fx.rows(DAY),
+                    lambda plan=plan: self.rows(plan),
+                    gone,
+                )
+            except (Refused, NoOp, Broken) as exc:
+                errors.append((plan.how, exc))
+        raise all_failed(errors)
     def manifest_update(self) -> str:
         fx = self.lake.fixture("manifest_update")
 
@@ -289,30 +316,31 @@ class HiveProbe:
         return self._read(self.session_plans(fx, None), fx.rows())
 
     def list_log_filter(self) -> str:
-        """A WHERE on the log picks the files. Each way gets its own fixture, because asking
-        deletes files. The unfiltered read is prepared before they go, and must fail after."""
-        errors = []
+        """A WHERE on the log picks the files. The unfiltered read is prepared before the others
+        are spoiled, and must fail after."""
+        errors: list[tuple[str, Exception]] = []
         for what, make in (("statement", self.statement_plans), ("session", self.session_plans)):
             for i in range(len(make(Fixture("", ""), DAY))):
-                fx = self.lake.fixture(f"list_log_filter_{what}_{i}")
+                intact = self.lake.fixture(f"log_filter_intact_{what}_{i}")
+                fx = self.lake.fixture(f"log_filter_{what}_{i}")
+                sample = make(intact, DAY)[i]
                 some, every = make(fx, DAY)[i], make(fx, None)[i]
                 try:
+                    self.prepare(sample)
+                    self.expect(sample, intact.rows(DAY))
                     self.prepare(some)
                     self.prepare(every)
-                    self.only_day_left(fx)
-                    return f"{some.how}: " + read_without_files(
+                    gone = self.spoil(fx, [f for f in fx.files if f.day != DAY])
+                    return f"{some.how}: " + self.opens_only(
                         f"the log's files WHERE dt = '{DAY}'",
                         lambda some=some: self.rows(some),
                         fx.rows(DAY),
                         lambda every=every: self.rows(every),
-                        GONE,
+                        gone,
                     )
                 except (Refused, NoOp, Broken) as exc:
-                    print(f"       {some.how}: {one_line(exc)}", flush=True)
                     errors.append((some.how, exc))
-        kind = Broken if any(isinstance(e, Broken) for _, e in errors) else Refused
-        raise kind("; ".join(f"{how}: {one_line(e, 300)}" for how, e in errors))
-
+        raise all_failed(errors)
     def list_filename(self) -> str:
         fx = self.lake.fixture("list_filename")
         expected = sorted((i, f.leaf) for f in fx.files for i, _ in f.rows)
@@ -320,9 +348,9 @@ class HiveProbe:
 
     def list_filename_filter(self) -> str:
         """The files are listed, the filter names one. How the engine spells a file is learned on
-        a fixture of its own, so nothing of the one under test is read before files go."""
+        a fixture of its own, so nothing of the one under test is read before files are spoiled."""
         known = self.lake.fixture("list_filename_known")
-        errors = []
+        errors: list[tuple[str, Exception]] = []
         for i, sample in enumerate(self.list_plans(known, self.leaves(known))):
             fx = self.lake.fixture(f"list_filename_filter_{i}")
             plan = self.list_plans(fx, self.leaves(fx))[i]
@@ -336,21 +364,19 @@ class HiveProbe:
                 )
                 name = spelled.replace("list_filename_known", f"list_filename_filter_{i}")
                 self.prepare(plan)
-                self.lake.delete(fx, fx.files[1:])
-                return f"{plan.how}: " + read_without_files(
+                gone = self.spoil(fx, fx.files[1:])
+                return f"{plan.how}: " + self.opens_only(
                     f"WHERE the file is {keep_.leaf}",
                     lambda plan=plan, name=name: self.rows(plan, where=("file", name)),
                     sorted(keep_.rows),
                     lambda plan=plan: self.rows(plan),
-                    GONE,
+                    gone,
                 )
             except StopIteration:
                 errors.append((plan.how, NoOp("no row carries the file's name")))
             except (Refused, NoOp, Broken) as exc:
-                print(f"       {plan.how}: {one_line(exc)}", flush=True)
                 errors.append((plan.how, exc))
-        kind = Broken if any(isinstance(e, Broken) for _, e in errors) else Refused
-        raise kind("; ".join(f"{how}: {one_line(e, 300)}" for how, e in errors))
+        raise all_failed(errors)
 
 
 PROBES = [

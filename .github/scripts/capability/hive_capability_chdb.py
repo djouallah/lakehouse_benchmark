@@ -21,9 +21,6 @@ class ChdbHive(HiveProbe):
         from chdb import session
 
         self.conn = session.Session()
-        # By default a missing file in a glob is skipped, and a deleted file would prove nothing.
-        self.conn.query("SET http_skip_not_found_url_for_globs = 0")
-        self.conn.query("SET http_max_tries = 2")
         self.headers = f"headers('Authorization'='Bearer {auth.onelake_token()}')"
         return chdb.__version__
 
@@ -47,7 +44,9 @@ class ChdbHive(HiveProbe):
         return f"(SELECT concat('{fx.https}/raw/{{', {names}, '}}') FROM {log}{where})"
 
     def list_plans(self, fx, leaves):
-        return [self.csv("url over a brace list", f"'{fx.https}/raw/{{{','.join(leaves)}}}'")]
+        # Braces around one name are not a list: they stay in the URL.
+        names = leaves[0] if len(leaves) == 1 else f"{{{','.join(leaves)}}}"
+        return [self.csv("url over a brace list", f"'{fx.https}/raw/{names}'")]
 
     def statement_plans(self, fx, day):
         return [self.csv("url over a subquery", self.picked(fx, day))]
