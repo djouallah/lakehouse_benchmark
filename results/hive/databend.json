@@ -63,7 +63,7 @@
    "group": "list",
    "question": "a filter on the log opens only the matching files",
    "outcome": "supported",
-   "detail": "EXECUTE IMMEDIATE of a built query: the log's files WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files deleted; a full scan fails, as it should"
+   "detail": "EXECUTE IMMEDIATE of a built query: the log's files WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files corrupted; a full scan fails, as it should"
   },
   {
    "key": "list_filename",
@@ -77,10 +77,10 @@
    "group": "list",
    "question": "a filter on the file name opens only that file",
    "outcome": "no",
-   "detail": "FILES list: WHERE the file is part-2026-01-01-1.csv fails with the other files deleted, so it opens them: OperationalError: OperationalError: (1105, 'StorageNotFound. Code: 3001, Text = NotFound (persistent) at stat, context: { uri: \u2026/part-2026-01-01-2.csv, response: Parts { status: 404, version: HTTP/1.1, hea\u2026"
+   "detail": "FILES list: WHERE the file is part-2026-01-01-1.csv fails with the other files corrupted, so it opens them: OperationalError: OperationalError: (1105, \"BadBytes. Code: 1046, Text = Invalid value '\ufffd,' for column 0 (_$1 String NULL): Invalid Utf8, cause: invalid utf-8 sequence of 1 bytes from index 0\\nat file 'p\u2026"
   }
  ],
- "run": "52289165990",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "run": "52293294205",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293294205",
  "date": "2026-12-28"
 }
