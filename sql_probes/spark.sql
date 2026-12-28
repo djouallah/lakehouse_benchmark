@@ -1,24 +1,20 @@
 -- What can Spark's SQL say, and LakeSail's? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
--- Statements are separated by blank lines. Every TRY starts from the SETUP below. Tables are Delta.
+-- Statements are separated by blank lines. Every TRY starts from the SETUP below.
 
 -- SETUP
-CREATE SCHEMA dev;
+CREATE TABLE dev.t USING iceberg AS SELECT * FROM VALUES (1, 'a'), (1, 'b'), (2, 'c') AS v(id, name);
 
-CREATE SCHEMA prod;
+CREATE TABLE prod.t USING iceberg AS SELECT * FROM VALUES (3, 'p') AS v(id, name);
 
-CREATE TABLE dev.t USING delta AS SELECT * FROM VALUES (1, 'a'), (1, 'b'), (2, 'c') AS v(id, name);
+CREATE TABLE dev.layout USING iceberg AS SELECT * FROM VALUES (1, 'id', 'INT'), (2, 'name', 'STRING'), (3, 'score', 'DOUBLE') AS v(pos, name, typ);
 
-CREATE TABLE prod.t USING delta AS SELECT * FROM VALUES (3, 'p') AS v(id, name);
+CREATE TABLE dev.raw USING iceberg AS SELECT '1.5' AS a, '2' AS b, 'x' AS c;
 
-CREATE TABLE dev.layout USING delta AS SELECT * FROM VALUES (1, 'id', 'INT'), (2, 'name', 'STRING'), (3, 'score', 'DOUBLE') AS v(pos, name, typ);
+CREATE TABLE dev.a (i INT) USING iceberg;
 
-CREATE TABLE dev.raw USING delta AS SELECT '1.5' AS a, '2' AS b, 'x' AS c;
+CREATE TABLE dev.b (i INT) USING iceberg;
 
-CREATE TABLE dev.a (i INT) USING delta;
-
-CREATE TABLE dev.b (i INT) USING delta;
-
-CREATE TABLE dev.todo USING delta AS SELECT * FROM VALUES ('dev.a'), ('dev.b') AS v(tbl);
+CREATE TABLE dev.todo USING iceberg AS SELECT * FROM VALUES ('dev.a'), ('dev.b') AS v(tbl);
 
 DECLARE VARIABLE env = 'dev';
 
@@ -74,20 +70,20 @@ SELECT name FROM dev.t WHERE id = 2;
 
 -- TRY native: EXECUTE IMMEDIATE
 -- EXPECT [["new"]]
-EXECUTE IMMEDIATE 'MERGE INTO ' || tbl_name || ' t USING (SELECT 2 AS id, "new" AS name) s ON t.id = s.id WHEN MATCHED THEN UPDATE SET *';
+EXECUTE IMMEDIATE 'MERGE INTO ' || tbl_name || ' t USING (SELECT 2 AS id, \'new\' AS name) s ON t.id = s.id WHEN MATCHED THEN UPDATE SET *';
 
 SELECT name FROM dev.t WHERE id = 2;
 
 -- PROBE 2d CREATE and DROP a table named by a variable
--- TRY native: IDENTIFIER(); the new table reads, the dropped one does not
--- EXPECT ERROR TABLE_OR_VIEW_NOT_FOUND
+-- TRY native: IDENTIFIER()
+-- EXPECT [[1, 5]]
 CREATE TABLE IDENTIFIER(tbl_name || '2') AS SELECT 1 AS x;
 
 DROP TABLE IDENTIFIER(tbl_name);
 
-SELECT x FROM dev.t2;
+CREATE TABLE dev.t AS SELECT 5 AS x;
 
-SELECT count(*) FROM dev.t;
+SELECT (SELECT x FROM dev.t2), (SELECT x FROM dev.t);
 
 -- PROBE 3 Select a column named by a variable
 -- TRY native: IDENTIFIER()
@@ -217,7 +213,7 @@ SELECT r.* FROM (SELECT from_csv(value, txt) AS r FROM lines);
 -- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
 SET VAR txt = (SELECT array_join(transform(array_sort(collect_list(struct(pos, name, typ))), c -> c.name || ' ' || c.typ), ', ') FROM dev.layout);
 
-EXECUTE IMMEDIATE 'CREATE TEMPORARY VIEW people (' || txt || ') USING csv OPTIONS (path "people.csv")';
+EXECUTE IMMEDIATE 'CREATE TEMPORARY VIEW people (' || txt || ') USING csv OPTIONS (path \'people.csv\')';
 
 SELECT * FROM people;
 

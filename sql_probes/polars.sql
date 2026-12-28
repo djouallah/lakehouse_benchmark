@@ -1,14 +1,10 @@
 -- What can Polars' SQL say? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
--- Statements are separated by blank lines. Every TRY starts from the SETUP below. `lake` is a local
--- Iceberg catalog: Polars' schemas and MERGE need one. The $names are query parameters, passed from
+-- Statements are separated by blank lines. Every TRY starts from the SETUP below. `lake` is the
+-- OneLake catalog. The $names are query parameters, passed from
 -- Python: the docs list no SQL variables.
 -- PARAMS {"schema_t": "lake.dev.t", "schema_a": "lake.dev.a", "new_schema": "lake.dev_new", "tbl": "lake.dev.t", "tbl2": "lake.dev.t2", "col": "^id$", "nums": "^(a|b)$", "txt": "INSERT INTO lake.dev.a VALUES (1)"}
 
 -- SETUP
-CREATE SCHEMA lake.dev;
-
-CREATE SCHEMA lake.prod;
-
 CREATE TABLE lake.dev.t AS SELECT * FROM (VALUES (1, 'a'), (1, 'b'), (2, 'c')) AS v(id, name);
 
 CREATE TABLE lake.prod.t AS SELECT * FROM (VALUES (3, 'p')) AS v(id, name);
@@ -115,20 +111,24 @@ SELECT name FROM lake.dev.t WHERE id = 2;
 
 -- PROBE 2d CREATE and DROP a table named by a variable
 -- TRY native: a parameter as the table name
--- EXPECT [[1]]
+-- EXPECT [[1, 5]]
 CREATE TABLE $tbl2 AS SELECT * FROM (VALUES (1)) AS v(x);
 
 DROP TABLE $tbl;
 
-SELECT x FROM lake.dev.t2;
+CREATE TABLE lake.dev.t AS SELECT * FROM (VALUES (5)) AS v(x);
+
+SELECT (SELECT x FROM lake.dev.t2) AS a, (SELECT x FROM lake.dev.t) AS b;
 
 -- TRY native: IDENTIFIER()
--- EXPECT [[1]]
+-- EXPECT [[1, 5]]
 CREATE TABLE IDENTIFIER($tbl2) AS SELECT * FROM (VALUES (1)) AS v(x);
 
 DROP TABLE IDENTIFIER($tbl);
 
-SELECT x FROM lake.dev.t2;
+CREATE TABLE lake.dev.t AS SELECT * FROM (VALUES (5)) AS v(x);
+
+SELECT (SELECT x FROM lake.dev.t2) AS a, (SELECT x FROM lake.dev.t) AS b;
 
 -- PROBE 3 Select a column named by a variable
 -- TRY native: COLUMNS() with the name as a pattern

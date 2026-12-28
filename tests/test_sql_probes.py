@@ -51,6 +51,14 @@ def test_page_data_has_a_cell_per_engine_and_a_group_per_probe():
     assert "refused" in cell["duckdb_iceberg"]["n"]
 
 
+def test_a_file_only_names_its_own_engines_namespaces():
+    text = probes.rename("from dev.t join prod.t; create schema dev_new; 'dev' device", "duckdb")
+    assert text == (
+        "from sqlprobe_duckdb_dev.t join sqlprobe_duckdb_prod.t; "
+        "create schema sqlprobe_duckdb_dev_new; 'sqlprobe_duckdb_dev' device"
+    )
+
+
 def _attempt(expect, answers):
     def execute(sql):
         if isinstance(answers[sql], Exception):

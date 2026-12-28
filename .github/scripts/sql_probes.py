@@ -6,16 +6,20 @@
 Iceblood is asked DuckDB's file and LakeSail Spark's, unchanged: each speaks that dialect, so a
 difference between the two columns is a difference between the engines.
 
+Every table is an Iceberg table in OneLake, through the REST catalog and the bench's own
+connections. `dev` and `prod` in the files are the namespaces sqlprobe_<engine>_dev and _prod.
+The tables are made once; after a TRY, the ones it changed (their metadata file moved) are made again.
+
 A probe file is plain SQL with marker comments. Statements are separated by blank lines.
 
-    -- SETUP                     run before every TRY, on an empty database
+    -- SETUP                     CREATE TABLEs, then what every session starts with (variables)
     -- PROBE <id> <need>         one thing a data engineer needs
     -- TRY native|workaround: <how>
     -- EXPECT <json rows>        what the last statement returns, in any order
     -- EXPECT ERROR <text>       or: the last statement fails, with this text in the message
 
 A probe's grade is its best passing TRY, `no` when none passes. The grade is never written by hand:
-a TRY counts only when its last statement returns the expected rows. Needs no OneLake and no secret.
+a TRY counts only when its last statement returns the expected rows.
 """
 
 from __future__ import annotations
@@ -29,6 +33,8 @@ import traceback
 from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
+
+from bench import scrub
 
 REPO = Path(__file__).resolve().parents[2]
 PROBES = REPO / "sql_probes"
@@ -92,7 +98,7 @@ def parse(text: str) -> dict:
 
 
 def one_line(text: object, limit: int = 300) -> str:
-    return re.sub(r"\s+", " ", str(text)).strip()[:limit]
+    return scrub.scrub(re.sub(r"\s+", " ", str(text)).strip())[:limit]
 
 
 def same(found: list, expected: list) -> bool:
@@ -141,90 +147,109 @@ def grade(tries: list[dict]) -> str:
     return next((g for g in GRADES if g in passed), "no")
 
 
+def rename(text: str, engine: str) -> str:
+    """`dev`, `prod` and `dev_new` as this engine's own namespaces in the shared lakehouse."""
+    return re.sub(r"\b(dev|prod)(_new)?\b", rf"{prefix(engine)}\1\2", text)
+
+
+def prefix(engine: str) -> str:
+    return f"sqlprobe_{engine}_"
+
+
 class DuckDB:
     packages = ("duckdb",)
+    con = None
+
+    def __init__(self, cfg):
+        self.cfg = cfg
 
     def fresh(self, params: dict):
+        from types import SimpleNamespace
+
         import duckdb
 
-        con = duckdb.connect()
+        from bench import auth
+        from bench.capability.engines.duckdb_iceberg import attach
+
+        if self.con:
+            self.con.close()
+        self.con = con = duckdb.connect()
+        attach(SimpleNamespace(sql=con.execute), self.cfg, auth.onelake_token())
+        con.execute(f"USE onelake.{prefix('duckdb')}prod")
         return lambda sql: con.execute(sql).fetchall()
 
 
 class Iceblood:
     packages = ("iceblood",)
+    con = None
+
+    def __init__(self, cfg):
+        self.cfg = cfg
 
     def fresh(self, params: dict):
-        import iceblood
+        from bench import auth
+        from bench.config import ICEBERG_ENDPOINT
+        from bench.tpch.engines.iceblood_iceberg import connect
 
-        # DuckDB's default session: a database in memory. Without one, tables need a catalog.
-        con = iceblood.connect(init=False)
-        con.execute("ATTACH ':memory:' AS lab")
-        con.execute("USE lab")
+        if self.con:
+            self.con.close()
+        self.con = con = connect(auth.onelake_token())
+        con.execute(
+            f"ATTACH '{self.cfg.warehouse}' AS onelake (TYPE iceberg, URI '{ICEBERG_ENDPOINT}', "
+            "TOKEN getenv('AZURE_STORAGE_TOKEN'), STAGE_CREATE_TABLES false)"
+        )
+        con.execute(f"USE onelake.{prefix('iceblood')}prod")
         return lambda sql: con.execute(sql).fetchall()
 
 
 class Spark:
-    packages = ("pyspark", "delta-spark")
+    packages = ("pyspark",)
 
-    def __init__(self):
-        from delta import configure_spark_with_delta_pip
-        from pyspark.sql import SparkSession
+    def __init__(self, cfg):
+        from bench.capability.engines.pyspark_iceberg import PysparkCapability
 
-        builder = (
-            SparkSession.builder.master("local[2]")
-            .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
-            .config(
-                "spark.sql.catalog.spark_catalog",
-                "org.apache.spark.sql.delta.catalog.DeltaCatalog",
-            )
-            .config("spark.sql.sources.default", "delta")
-            .config("spark.sql.shuffle.partitions", "1")
-            .config("spark.ui.enabled", "false")
-        )
-        self.spark = configure_spark_with_delta_pip(builder).getOrCreate()
-        self.spark.sparkContext.setLogLevel("OFF")
+        self.engine = PysparkCapability(cfg)
+        self.engine.setup()
 
     def fresh(self, params: dict):
-        # A new session drops variables, temp views and temp functions; schemas are shared.
-        spark = self.spark.newSession()
-        for (name,) in spark.sql("SHOW SCHEMAS").collect():
-            if name != "default":
-                spark.sql(f"DROP SCHEMA {name} CASCADE")
+        # A new session drops variables, temp views and temp functions.
+        spark = self.engine.session.newSession()
         return lambda sql: [tuple(row) for row in spark.sql(sql).collect()]
 
 
 class LakeSail:
     packages = ("pysail", "pyspark-client")
-    server = spark = None
+
+    def __init__(self, cfg):
+        from bench.tpch.engines.lakesail_iceberg import LakesailIceberg
+
+        self.engine = LakesailIceberg(cfg)
+        self.engine.setup()
 
     def fresh(self, params: dict):
-        from pysail.spark import SparkConnectServer
         from pyspark.sql import SparkSession
 
-        # A new server per TRY: its catalog is in memory, its tables in the warehouse folder.
-        if self.server:
-            self.spark.stop()
-            self.server.stop()
-        self.server = SparkConnectServer()
-        self.server.start()
-        _, port = self.server.listening_address
-        self.spark = spark = SparkSession.builder.remote(f"sc://localhost:{port}").create()
-        # Absolute: Sail refuses its own default, the relative `spark-warehouse`, for Delta.
-        spark.conf.set("spark.sql.warehouse.dir", tempfile.mkdtemp())
+        _, port = self.engine._server.listening_address
+        spark = SparkSession.builder.remote(f"sc://localhost:{port}").create()
         return lambda sql: [tuple(row) for row in spark.sql(sql).collect()]
 
 
 class Polars:
     packages = ("polars", "pyiceberg")
 
+    def __init__(self, cfg):
+        self.cfg = cfg
+
     def fresh(self, params: dict):
         import polars as pl
-        from pyiceberg.catalog.sql import SqlCatalog
 
-        path = Path(tempfile.mkdtemp(dir=".")).resolve()
-        catalog = SqlCatalog("lake", uri=f"sqlite:///{path}/c.db", warehouse=f"file://{path}")
-        ctx = pl.SQLContext().register_catalog("lake", catalog)
+        from bench import auth
+
+        ctx = pl.SQLContext().register_catalog(
+            "lake",
+            auth.catalog(self.cfg),
+            storage_options={"bearer_token": auth.onelake_token()},
+        )
 
         def execute(sql: str) -> list[tuple]:
             # Polars refuses a parameter the statement does not use.
@@ -243,22 +268,90 @@ CLIENTS = {
 }
 
 
+class Tables:
+    """The SETUP tables in OneLake, seen through pyiceberg: made by the engine asked, put back
+    between TRYs."""
+
+    def __init__(self, catalog, engine: str, setup: list[str]):
+        self.catalog = catalog
+        self.namespaces = [f"{prefix(engine)}{name}" for name in ("dev", "prod")]
+        self.scratch = f"{prefix(engine)}dev_new"
+        self.create, self.session = {}, []
+        for statement in setup:
+            made = re.match(r"(?i)create table (?:lake\.)?(\w+)\.(\w+)", statement)
+            if made:
+                self.create[made.groups()] = statement
+            else:
+                self.session.append(statement)
+        self.seen: dict[tuple, str] = {}
+
+    def _drop(self, name: tuple) -> None:
+        try:
+            self.catalog.purge_table(name)
+        except Exception:  # noqa: BLE001 - purge needs more than drop
+            self.catalog.drop_table(name)
+
+    def clear(self) -> None:
+        for namespace in [*self.namespaces, self.scratch]:
+            if self.catalog.namespace_exists(namespace):
+                for name in self.catalog.list_tables(namespace):
+                    self._drop(name)
+        if self.catalog.namespace_exists(self.scratch):
+            self.catalog.drop_namespace(self.scratch)
+        self.seen = {}
+
+    def restore(self, execute) -> None:
+        """A table that cannot be made is the harness's failure, not an answer, so it raises."""
+        for namespace in self.namespaces:
+            self.catalog.create_namespace_if_not_exists(namespace)
+            for name in self.catalog.list_tables(namespace):
+                if tuple(name) not in self.create or self.catalog.load_table(
+                    name
+                ).metadata_location != self.seen.get(tuple(name)):
+                    self._drop(name)
+                    self.seen.pop(tuple(name), None)
+        for name, statement in self.create.items():
+            if name not in self.seen or not self.catalog.table_exists(name):
+                execute(statement)
+                self.seen[name] = self.catalog.load_table(name).metadata_location
+        if self.catalog.namespace_exists(self.scratch):
+            for name in self.catalog.list_tables(self.scratch):
+                self._drop(name)
+            self.catalog.drop_namespace(self.scratch)
+
+
 def run(engine: str, parts: Path) -> int:
     parts = parts.resolve()
     parts.mkdir(parents=True, exist_ok=True)
-    spec = parse((PROBES / ENGINES[engine]).read_text(encoding="utf-8"))
+    from bench import auth
+    from bench.config import Config
+
+    cfg = Config.from_env()
+    text = (PROBES / ENGINES[engine]).read_text(encoding="utf-8")
+    spec = parse(rename(text, engine))
+    tables = Tables(auth.catalog(cfg), engine, spec["setup"])
     os.chdir(tempfile.mkdtemp())
     Path("people.csv").write_text(PEOPLE_CSV, encoding="utf-8")
-    client = CLIENTS[engine]()
+    tables.clear()
+    for namespace in tables.namespaces:
+        tables.catalog.create_namespace_if_not_exists(namespace)
+    client = CLIENTS[engine](cfg)
     versions = {name: metadata.version(name) for name in client.packages}
+    if engine == "polars":
+        from bench.polars_build import polars_version
+
+        versions["polars"] = polars_version()
     print(engine, versions)
     for probe in spec["probes"]:
         for trial in probe["tries"]:
-            trial["error"] = attempt(client.fresh(spec["params"]), spec["setup"], trial)
+            tables.restore(client.fresh(spec["params"]))
+            why = attempt(client.fresh(spec["params"]), tables.session, trial)
+            trial["error"] = why.replace(prefix(engine), "")
         probe["grade"] = grade(probe["tries"])
         print(f"\n{probe['grade'].upper():<11} {probe['id']} {probe['need']}")
         for trial in probe["tries"]:
             print(f"    {trial['grade']}, {trial['how']}: {trial['error'] or 'passes'}")
+    tables.clear()
     part = {"engine": engine, "versions": versions, "probes": spec["probes"]}
     (parts / f"{engine}.json").write_text(json.dumps(part, indent=1), encoding="utf-8")
     return 0
@@ -315,7 +408,7 @@ def main(argv: list[str]) -> int:
         try:
             code = run(argv[1], Path(argv[2]))
         except Exception:  # noqa: BLE001 - printed, then exit 1
-            traceback.print_exc()
+            print(scrub.scrub(traceback.format_exc()))
         # Sail's server threads are not daemons: leaving normally would hang.
         sys.stdout.flush()
         os._exit(code)

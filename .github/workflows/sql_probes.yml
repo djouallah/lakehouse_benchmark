@@ -1,36 +1,62 @@
 name: sql probes
 
-# WHAT CAN EACH ENGINE'S SQL SAY: dynamic names, functions as values, control flow
-# (sql_probes/*.sql, .github/scripts/sql_probes.py). Local files only: no OneLake, no secret. A push
-# is a check, its grid in the run's summary; `publish` commits the site's SQL tab. The findings are
-# in SQL_LEARNING.md.
+# WHAT CAN EACH ENGINE'S SQL SAY, on Iceberg tables in OneLake: dynamic names, functions as values,
+# control flow (sql_probes/*.sql, .github/scripts/sql_probes.py). A run is a check, its grid in the
+# run's summary; `publish` commits the site's SQL tab. The findings are in SQL_LEARNING.md.
 
 on:
   workflow_dispatch:
     inputs:
+      engines:
+        description: Comma-separated engines.
+        type: string
+        default: duckdb,iceblood,spark,lakesail,polars
       publish:
         description: Commit docs/data/sql.json, the site's SQL tab. Needs every engine.
         type: boolean
         default: false
-  push:
-    paths:
-      - "sql_probes/**"
-      - ".github/scripts/sql_probes.py"
-      - ".github/workflows/sql_probes.yml"
-      - "requirements/sql_probes_*.txt"
 
-permissions:
-  contents: read
+concurrency:
+  group: onelake
+  cancel-in-progress: false
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+  PYTHONUNBUFFERED: "1"
+  FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+  FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
+  AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      engines: ${{ steps.plan.outputs.engines }}
+    steps:
+      - id: plan
+        env:
+          ENGINES: ${{ inputs.engines }}
+        run: echo "engines=$(printf '%s' "$ENGINES" | tr -d ' ' | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
+
   probe:
+    needs: plan
     name: ${{ matrix.engine }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The OneLake token lives about an hour.
+    timeout-minutes: 55
+    permissions:
+      id-token: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        engine: [duckdb, iceblood, spark, lakesail, polars]
+        engine: ${{ fromJSON(needs.plan.outputs.engines) }}
+    env:
+      SPARK_DRIVER_MEMORY: 11g
+      AZURE_TRANSPORT_OPTION_TYPE: curl
+      CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -41,7 +67,27 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - run: pip install -r requirements/sql_probes_${{ matrix.engine }}.txt
+      - uses: actions/cache@v4
+        if: matrix.engine == 'spark'
+        with:
+          path: |
+            ~/.ivy2
+            ~/.ivy2.5.2
+            ~/.m2/repository
+          key: ivy-spark41-iceberg112-azure-v1
+      # The Iceberg support grid's packages, so both tabs ask the same engines.
+      - run: pip install -r requirements/capability_${{ matrix.engine == 'lakesail' && 'sail' || matrix.engine }}.txt
+      # As the dbt workload's leg: the wheel, with the nightly iceberg extension.
+      - name: DuckDB and its iceberg extension
+        if: matrix.engine == 'duckdb'
+        run: |
+          pip install -r requirements/sql_probes_duckdb.txt
+          python -c "import duckdb; duckdb.sql('FORCE INSTALL iceberg FROM core_nightly')"
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
       - run: python .github/scripts/sql_probes.py run ${{ matrix.engine }} parts
       - uses: actions/upload-artifact@v6
         with:
@@ -50,14 +96,17 @@ jobs:
 
   grid:
     needs: probe
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v6
         with:
+          pattern: sql-probes-*
+          merge-multiple: true
           path: /tmp/parts
       - run: python3 .github/scripts/sql_probes.py grid /tmp/parts | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Commit it

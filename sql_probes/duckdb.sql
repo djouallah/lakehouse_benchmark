@@ -2,10 +2,6 @@
 -- Statements are separated by blank lines. Every TRY starts from the SETUP below.
 
 -- SETUP
-create schema dev;
-
-create schema prod;
-
 create table dev.t as from (values (1, 'a'), (1, 'b'), (2, 'c')) v(id, name);
 
 create table prod.t as from (values (3, 'p')) v(id, name);
@@ -51,7 +47,9 @@ select count(*) from dev.a;
 -- EXPECT [[1]]
 create schema getvariable('env') || '_new';
 
-select count(*) from information_schema.schemata where schema_name = 'dev_new';
+create table dev_new.x as select 1 as i;
+
+select i from dev_new.x;
 
 -- TRY workaround: write the statement to a file, IMPORT DATABASE runs it
 -- EXPECT [[1]]
@@ -61,7 +59,9 @@ copy (select '' where false) to 'load.sql' (format csv, header false);
 
 import database '.';
 
-select count(*) from information_schema.schemata where schema_name = 'dev_new';
+create table dev_new.x as select 1 as i;
+
+select i from dev_new.x;
 
 -- PROBE 2a SELECT from a table named by a variable
 -- TRY native: query_table()
@@ -110,22 +110,26 @@ select name from dev.t where id = 2;
 
 -- PROBE 2d CREATE and DROP a table named by a variable
 -- TRY native: IDENTIFIER()
--- EXPECT [["t2"]]
+-- EXPECT [[1, 5]]
 create table identifier(getvariable('tbl') || '2') as select 1 as x;
 
 drop table identifier(getvariable('tbl'));
 
-select table_name from information_schema.tables where table_name in ('t', 't2') and table_schema = 'dev';
+create table dev.t as select 5 as x;
+
+select (select x from dev.t2), (select x from dev.t);
 
 -- TRY workaround: write the statements to a file, IMPORT DATABASE runs them
--- EXPECT [["t2"]]
+-- EXPECT [[1, 5]]
 copy (select 'create table ' || getvariable('tbl') || '2 as select 1 as x; drop table ' || getvariable('tbl') || ';') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
 
 copy (select '' where false) to 'load.sql' (format csv, header false);
 
 import database '.';
 
-select table_name from information_schema.tables where table_name in ('t', 't2') and table_schema = 'dev';
+create table dev.t as select 5 as x;
+
+select (select x from dev.t2), (select x from dev.t);
 
 -- PROBE 3 Select a column named by a variable
 -- TRY native: COLUMNS() with a lambda
