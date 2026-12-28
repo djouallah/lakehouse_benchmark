@@ -371,6 +371,7 @@ class HiveProbe:
                     raise NoOp(f"{new.leaf} is in the folder, and the next query returns {got}")
                 return f"{plan.how}: {new.leaf} added to the folder, read by the next query"
             except (Refused, NoOp, Broken) as exc:
+                print(f"       {plan.how}: {type(exc).__name__}: {one_line(exc)}", flush=True)
                 errors.append((plan.how, exc))
         raise all_failed(errors)
 
