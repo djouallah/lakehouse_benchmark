@@ -1,11 +1,17 @@
 name: sql probes
 
 # WHAT CAN EACH ENGINE'S SQL SAY: dynamic names, functions as values, control flow
-# (sql_probes/*.sql, .github/scripts/sql_probes.py). Local files only: no OneLake, no secret, and
-# nothing is committed. The grid is in the run's summary; the findings are in SQL_LEARNING.md.
+# (sql_probes/*.sql, .github/scripts/sql_probes.py). Local files only: no OneLake, no secret. A push
+# is a check, its grid in the run's summary; `publish` commits the site's SQL tab. The findings are
+# in SQL_LEARNING.md.
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Commit docs/data/sql.json, the site's SQL tab. Needs every engine.
+        type: boolean
+        default: false
   push:
     paths:
       - "sql_probes/**"
@@ -24,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [duckdb, spark, polars]
+        engine: [duckdb, iceblood, spark, lakesail, polars]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -46,9 +52,26 @@ jobs:
     needs: probe
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7
         with:
-          path: parts
-      - run: python3 .github/scripts/sql_probes.py grid parts | tee -a "$GITHUB_STEP_SUMMARY"
+          path: /tmp/parts
+      - run: python3 .github/scripts/sql_probes.py grid /tmp/parts | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Commit it
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 .github/scripts/sql_probes.py grid /tmp/parts --write > /dev/null
+            git add docs/data/sql.json
+            git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+            git commit -q -m "sql probes: results for run ${{ github.run_id }}"
+            git push -q && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1

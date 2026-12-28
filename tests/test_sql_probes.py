@@ -13,8 +13,8 @@ import sql_probes as probes  # noqa: E402
 
 def test_every_engine_is_asked_the_same_needs():
     needs = []
-    for engine in probes.ENGINES:
-        spec = probes.parse((probes.PROBES / f"{engine}.sql").read_text(encoding="utf-8"))
+    for engine in sorted(set(probes.ENGINES.values())):
+        spec = probes.parse((probes.PROBES / engine).read_text(encoding="utf-8"))
         needs.append([(p["id"], p["need"]) for p in spec["probes"]])
         for probe in spec["probes"]:
             assert probe["tries"], (engine, probe["id"])
@@ -22,6 +22,33 @@ def test_every_engine_is_asked_the_same_needs():
                 assert trial["expect"] is not None, (engine, probe["id"])
                 assert trial["statements"], (engine, probe["id"])
     assert needs[0] == needs[1] == needs[2]
+
+
+def test_a_refused_setup_statement_is_quoted_only_when_the_try_fails():
+    def execute(sql):
+        if sql != "works":
+            raise ValueError(f"cannot {sql}")
+        return [(1,)]
+
+    ok = {"expect": [[1]], "statements": ["works"]}
+    assert probes.attempt(execute, ["declare"], ok) == ""
+    needs_it = {"expect": [[1]], "statements": ["use it"]}
+    assert "cannot declare" in probes.attempt(execute, ["declare"], needs_it)
+
+
+def test_page_data_has_a_cell_per_engine_and_a_group_per_probe():
+    spec = probes.parse((probes.PROBES / "duckdb.sql").read_text(encoding="utf-8"))
+    for probe in spec["probes"]:
+        for trial in probe["tries"]:
+            trial["error"] = "refused" if trial["grade"] == "native" else ""
+        probe["grade"] = probes.grade(probe["tries"])
+    parts = [{"engine": e, "versions": {e: "1"}, "probes": spec["probes"]} for e in probes.ENGINES]
+    data = probes.page_data(parts, {"run": "1", "url": "u", "date": "d"})
+    assert {row["group"] for row in data["rows"]} == set(data["groups"])
+    assert all(list(row["cells"]) == list(data["engines"]) for row in data["rows"])
+    cell = next(r for r in data["rows"] if r["label"].startswith("INSERT"))["cells"]
+    assert cell["duckdb_iceberg"]["o"] == "workaround"
+    assert "refused" in cell["duckdb_iceberg"]["n"]
 
 
 def _attempt(expect, answers):

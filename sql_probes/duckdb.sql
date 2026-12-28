@@ -1,4 +1,4 @@
--- What can DuckDB's SQL say? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
+-- What can DuckDB's SQL say, and Iceblood's? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
 -- Statements are separated by blank lines. Every TRY starts from the SETUP below.
 
 -- SETUP

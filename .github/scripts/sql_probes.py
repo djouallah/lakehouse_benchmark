@@ -1,7 +1,10 @@
-"""What can each engine's SQL say? Runs sql_probes/<engine>.sql and grades it:
+"""What can each engine's SQL say? Runs a probe file on an engine and grades it:
 
-    python sql_probes.py run <duckdb|spark|polars> <parts dir>
-    python sql_probes.py grid <parts dir>
+    python sql_probes.py run <engine> <parts dir>
+    python sql_probes.py grid <parts dir> [--write]    # --write: docs/data/sql.json, the SQL tab
+
+Iceblood is asked DuckDB's file and LakeSail Spark's, unchanged: each speaks that dialect, so a
+difference between the two columns is a difference between the engines.
 
 A probe file is plain SQL with marker comments. Statements are separated by blank lines.
 
@@ -20,14 +23,33 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
+import traceback
+from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 PROBES = REPO / "sql_probes"
-ENGINES = ("duckdb", "spark", "polars")
+# The probe file each engine is asked, in the grid's column order.
+ENGINES = {
+    "duckdb": "duckdb.sql",
+    "iceblood": "duckdb.sql",
+    "spark": "spark.sql",
+    "lakesail": "spark.sql",
+    "polars": "polars.sql",
+}
+PAGE_DATA = REPO / "docs" / "data" / "sql.json"
+PAGE_ENGINE = {"spark": "pyspark_iceberg"}  # the page's names: every other one is <engine>_iceberg
+# A probe's group on the page, by the number its id starts with.
+GROUPS = {
+    "Names from a variable": (1, 2, 3, 4),
+    "Functions": (5, 6, 7),
+    "Columns as data": (8, 9),
+    "Control": (10, 11, 12),
+}
 GRADES = ("native", "workaround")
 PEOPLE_CSV = "1,ann,1.5\n2,bob,2.5\n"
 
@@ -84,10 +106,19 @@ def same(found: list, expected: list) -> bool:
 
 
 def attempt(execute, setup: list[str], trial: dict) -> str:
-    """'' when the TRY does what it says, else why not. A failing SETUP is a bug here, not an
-    answer, so it raises."""
+    """'' when the TRY does what it says, else why not. A SETUP statement the engine refuses (a
+    variable, say) only matters to a TRY that then fails, and is quoted in its reason."""
+    refused = []
     for statement in setup:
-        execute(statement)
+        try:
+            execute(statement)
+        except Exception as exc:  # noqa: BLE001
+            refused.append(f"setup `{one_line(statement, 60)}`: {one_line(exc, 160)}")
+    why = _attempt(execute, trial)
+    return " | ".join([why, *refused]) if why else ""
+
+
+def _attempt(execute, trial: dict) -> str:
     *before, last = trial["statements"]
     expect = trial["expect"]
     try:
@@ -121,6 +152,16 @@ class DuckDB:
         return lambda sql: con.execute(sql).fetchall()
 
 
+class Iceblood:
+    packages = ("iceblood",)
+
+    def fresh(self, params: dict):
+        import iceblood
+
+        con = iceblood.connect()
+        return lambda sql: con.execute(sql).fetchall()
+
+
 class Spark:
     packages = ("pyspark", "delta-spark")
 
@@ -151,6 +192,26 @@ class Spark:
         return lambda sql: [tuple(row) for row in spark.sql(sql).collect()]
 
 
+class LakeSail:
+    packages = ("pysail", "pyspark-client")
+    server = spark = None
+
+    def fresh(self, params: dict):
+        from pysail.spark import SparkConnectServer
+        from pyspark.sql import SparkSession
+
+        # A new server per TRY: its catalog is in memory, its tables in ./spark-warehouse.
+        if self.server:
+            self.spark.stop()
+            self.server.stop()
+        shutil.rmtree("spark-warehouse", ignore_errors=True)
+        self.server = SparkConnectServer()
+        self.server.start()
+        _, port = self.server.listening_address
+        self.spark = spark = SparkSession.builder.remote(f"sc://localhost:{port}").create()
+        return lambda sql: [tuple(row) for row in spark.sql(sql).collect()]
+
+
 class Polars:
     packages = ("polars", "pyiceberg")
 
@@ -170,13 +231,22 @@ class Polars:
         return execute
 
 
+CLIENTS = {
+    "duckdb": DuckDB,
+    "iceblood": Iceblood,
+    "spark": Spark,
+    "lakesail": LakeSail,
+    "polars": Polars,
+}
+
+
 def run(engine: str, parts: Path) -> int:
     parts = parts.resolve()
     parts.mkdir(parents=True, exist_ok=True)
-    spec = parse((PROBES / f"{engine}.sql").read_text(encoding="utf-8"))
+    spec = parse((PROBES / ENGINES[engine]).read_text(encoding="utf-8"))
     os.chdir(tempfile.mkdtemp())
     Path("people.csv").write_text(PEOPLE_CSV, encoding="utf-8")
-    client = {"duckdb": DuckDB, "spark": Spark, "polars": Polars}[engine]()
+    client = CLIENTS[engine]()
     versions = {name: metadata.version(name) for name in client.packages}
     print(engine, versions)
     for probe in spec["probes"]:
@@ -192,7 +262,6 @@ def run(engine: str, parts: Path) -> int:
 
 
 def grid(parts: list[dict]) -> str:
-    parts = sorted(parts, key=lambda p: ENGINES.index(p["engine"]))
     heads = [f"{p['engine']} {next(iter(p['versions'].values()))}" for p in parts]
     lines = ["| Need | " + " | ".join(heads) + " |", "|---|" + "---|" * len(parts)]
     for row in zip(*(p["probes"] for p in parts), strict=True):
@@ -201,11 +270,67 @@ def grid(parts: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def note(probe: dict) -> str:
+    """The cell's hover: how it is done, or what was tried and what the engine said."""
+    best = next(
+        (t for t in probe["tries"] if t["grade"] == probe["grade"] and not t["error"]), None
+    )
+    first = probe["tries"][0]
+    if best and probe["grade"] == "native":
+        return best["how"]
+    said = f"{first['how']}: {one_line(first['error'], 200)}"
+    return f"{best['how']}. Not directly: {said}" if best else said
+
+
+def page_data(parts: list[dict], run: dict) -> dict:
+    """The capability grids' shape (docs/index.html, renderCapability)."""
+    names = [PAGE_ENGINE.get(p["engine"], f"{p['engine']}_iceberg") for p in parts]
+    outcome = {"native": "supported", "workaround": "workaround", "no": "no"}
+    rows = []
+    for asked in zip(*(p["probes"] for p in parts), strict=True):
+        number = int(re.match(r"\d+", asked[0]["id"]).group())
+        rows.append(
+            {
+                "group": next(g for g, numbers in GROUPS.items() if number in numbers),
+                "label": asked[0]["need"],
+                "cells": {
+                    name: {"o": outcome[probe["grade"]], "n": note(probe)}
+                    for name, probe in zip(names, asked, strict=True)
+                },
+            }
+        )
+    engines = {
+        name: {"version": next(iter(p["versions"].values())), **run}
+        for name, p in zip(names, parts, strict=True)
+    }
+    return {"engines": engines, "groups": list(GROUPS), "rows": rows}
+
+
 def main(argv: list[str]) -> int:
     if argv[0] == "run":
-        return run(argv[1], Path(argv[2]))
-    found = sorted(Path(argv[1]).rglob("*.json"))
-    print(grid([json.loads(p.read_text(encoding="utf-8")) for p in found]))
+        code = 1
+        try:
+            code = run(argv[1], Path(argv[2]))
+        except Exception:  # noqa: BLE001 - printed, then exit 1
+            traceback.print_exc()
+        # Sail's server threads are not daemons: leaving normally would hang.
+        sys.stdout.flush()
+        os._exit(code)
+    parts = [json.loads(p.read_text(encoding="utf-8")) for p in Path(argv[1]).rglob("*.json")]
+    parts.sort(key=lambda p: list(ENGINES).index(p["engine"]))
+    print(grid(parts))
+    if "--write" in argv:
+        if [p["engine"] for p in parts] != list(ENGINES):
+            raise SystemExit("--write needs a part of every engine")
+        run_id = os.environ["GITHUB_RUN_ID"]
+        repo = os.environ["GITHUB_REPOSITORY"]
+        meta = {
+            "run": run_id,
+            "url": f"https://github.com/{repo}/actions/runs/{run_id}",
+            "date": datetime.now(UTC).strftime("%Y-%m-%d"),
+        }
+        text = json.dumps(page_data(parts, meta), indent=1, ensure_ascii=False)
+        PAGE_DATA.write_text(text + "\n", encoding="utf-8")
     return 0
 
 

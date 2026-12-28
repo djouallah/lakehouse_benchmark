@@ -1,4 +1,4 @@
--- What can Spark's SQL say? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
+-- What can Spark's SQL say, and LakeSail's? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
 -- Statements are separated by blank lines. Every TRY starts from the SETUP below. Tables are Delta.
 
 -- SETUP
@@ -6,19 +6,19 @@ CREATE SCHEMA dev;
 
 CREATE SCHEMA prod;
 
-CREATE TABLE dev.t AS SELECT * FROM VALUES (1, 'a'), (1, 'b'), (2, 'c') AS v(id, name);
+CREATE TABLE dev.t USING delta AS SELECT * FROM VALUES (1, 'a'), (1, 'b'), (2, 'c') AS v(id, name);
 
-CREATE TABLE prod.t AS SELECT * FROM VALUES (3, 'p') AS v(id, name);
+CREATE TABLE prod.t USING delta AS SELECT * FROM VALUES (3, 'p') AS v(id, name);
 
-CREATE TABLE dev.layout AS SELECT * FROM VALUES (1, 'id', 'INT'), (2, 'name', 'STRING'), (3, 'score', 'DOUBLE') AS v(pos, name, typ);
+CREATE TABLE dev.layout USING delta AS SELECT * FROM VALUES (1, 'id', 'INT'), (2, 'name', 'STRING'), (3, 'score', 'DOUBLE') AS v(pos, name, typ);
 
-CREATE TABLE dev.raw AS SELECT '1.5' AS a, '2' AS b, 'x' AS c;
+CREATE TABLE dev.raw USING delta AS SELECT '1.5' AS a, '2' AS b, 'x' AS c;
 
-CREATE TABLE dev.a (i INT);
+CREATE TABLE dev.a (i INT) USING delta;
 
-CREATE TABLE dev.b (i INT);
+CREATE TABLE dev.b (i INT) USING delta;
 
-CREATE TABLE dev.todo AS SELECT * FROM VALUES ('dev.a'), ('dev.b') AS v(tbl);
+CREATE TABLE dev.todo USING delta AS SELECT * FROM VALUES ('dev.a'), ('dev.b') AS v(tbl);
 
 DECLARE VARIABLE env = 'dev';
 
