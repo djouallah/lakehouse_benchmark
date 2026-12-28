@@ -289,6 +289,7 @@ class HiveProbe:
             except (Refused, NoOp, Broken) as exc:
                 errors.append((plan.how, exc))
         raise all_failed(errors)
+
     def manifest_update(self) -> str:
         fx = self.lake.fixture("manifest_update")
 
@@ -343,6 +344,7 @@ class HiveProbe:
                 except (Refused, NoOp, Broken) as exc:
                     errors.append((some.how, exc))
         raise all_failed(errors)
+
     def list_filename(self) -> str:
         fx = self.lake.fixture("list_filename")
         expected = sorted((i, f.leaf) for f in fx.files for i, _ in f.rows)

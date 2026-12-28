@@ -73,6 +73,7 @@ class SparkHive(HiveProbe):
             source("USING csv view", typed, [self.view(typed, fx, names)], INPUT_FILE),
             source("query on csv files, _metadata.file_path", plain, [query]),
         ]
+
     def statement_plans(self, fx, day):
         where = f" WHERE dt = '{day}'" if day else ""
         paths = f"(SELECT collect_list(path) FROM parquet.`{fx.log}`{where})"
