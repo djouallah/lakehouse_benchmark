@@ -2,32 +2,32 @@
  "engines": {
   "duckdb_iceberg": {
    "version": "2.0.1",
-   "run": "52293063539",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "run": "52297007536",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52297007536",
    "date": "2026-12-28"
   },
   "iceblood_iceberg": {
    "version": "0.3.0",
-   "run": "52293063539",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "run": "52297007536",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52297007536",
    "date": "2026-12-28"
   },
   "pyspark_iceberg": {
    "version": "4.1.4",
-   "run": "52293063539",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "run": "52297007536",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52297007536",
    "date": "2026-12-28"
   },
   "lakesail_iceberg": {
    "version": "0.8.0",
-   "run": "52293063539",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "run": "52297007536",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52297007536",
    "date": "2026-12-28"
   },
   "polars_iceberg": {
    "version": "main fb0949a5fa",
-   "run": "52293063539",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "run": "52297007536",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52297007536",
    "date": "2026-12-28"
   }
  },
@@ -529,6 +529,110 @@
     "polars_iceberg": {
      "o": "no",
      "n": "FOR in a script: sql parser error: Expected: end of statement, found: FOR at Line: 1, Column: 7"
+    }
+   }
+  },
+  {
+   "group": "Control",
+   "label": "Compute in a loop until a condition holds",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "a recursive CTE"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "a recursive CTE"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "WHILE in a script"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "WHILE in a script: invalid argument: found BEGIN at 0:5 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';"
+    },
+    "polars_iceberg": {
+     "o": "supported",
+     "n": "a recursive CTE"
+    }
+   }
+  },
+  {
+   "group": "Control",
+   "label": "Repeat a write WHILE a check holds",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "a capped number of guarded statements written to a file, IMPORT DATABASE runs them. Not directly: WHILE: Parser Error: syntax error at or near \"while\" LINE 1: while (select count(*) from dev.a) < 3 do... ^^^^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "a capped number of guarded statements written to a file, IMPORT DATABASE runs them. Not directly: WHILE: 1:1: found `while` where a statement should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "WHILE in a script"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "WHILE in a script: invalid argument: found BEGIN at 0:5 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "WHILE in a script: sql parser error: Expected: end of statement, found: WHILE at Line: 2, Column: 3"
+    }
+   }
+  },
+  {
+   "group": "Control",
+   "label": "Leave a loop early",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "LEAVE in a FOR loop: Parser Error: syntax error at or near \"each\" LINE 2: each: for r as select tbl from dev.todo... ^^^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "guarded statements written to a file, IMPORT DATABASE runs them. Not directly: LEAVE in a FOR loop: 2:3: found `each` where the end of the statement should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "LEAVE in a FOR loop"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "LEAVE in a FOR loop: invalid argument: found BEGIN at 0:5 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "LEAVE in a FOR loop: sql parser error: Expected: end of statement, found: each at Line: 2, Column: 3"
+    }
+   }
+  },
+  {
+   "group": "Control",
+   "label": "Catch an error and carry on",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "TRY(), for an expression only. Not directly: an EXCEPTION block: Parser Error: syntax error at or near \"do\" LINE 1: do $$ begin insert into dev.a values ('x... ^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "TRY(), for an expression only. Not directly: an EXCEPTION block: 1:1: found `do` where a statement should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "an EXIT handler in an inner block"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "TRY_CAST, for a failing cast only. Not directly: a CONTINUE handler: invalid argument: found BEGIN at 0:5 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "TRY_CAST, for a failing cast only. Not directly: a CONTINUE handler: sql parser error: Expected: end of statement, found: DECLARE at Line: 2, Column: 3"
     }
    }
   },

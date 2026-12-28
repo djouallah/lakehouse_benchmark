@@ -11,7 +11,7 @@ The In production tab is not a benchmark. It simulates a data engineer's job: on
 
 ## What can SQL say?
 
-Speed is not everything: [21 small probes](SQL_LEARNING.md) of what each engine can express in SQL alone, on OneLake (the SQL tab).
+Speed is not everything: [25 small probes](SQL_LEARNING.md) of what each engine can express in SQL alone, on OneLake (the SQL tab).
 
 ## Adding an engine
 

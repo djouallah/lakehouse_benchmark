@@ -1,19 +1,19 @@
 # What can SQL say?
 
 Speed is one way to compare engines. This is another: how much of a data engineer's job can be
-written in SQL alone, before Python or Jinja has to write the SQL. 21 small probes on Iceberg tables
-in OneLake, through the REST catalog ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539), 2026-12-28).
+written in SQL alone, before Python or Jinja has to write the SQL. 25 small probes on Iceberg tables
+in OneLake, through the REST catalog ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52297007536), 2026-12-28).
 
 The grid is the [SQL tab](https://djouallah.github.io/lakehouse_benchmark/#sql); hover a cell for how
 it is done, or for the engine's error.
 
 | | Native | Workaround | No |
 |---|---:|---:|---:|
-| Spark 4.1.4 | 14 | 6 | 1 |
-| DuckDB 2.0.1 | 9 | 10 | 2 |
-| Iceblood 0.3.0 | 9 | 11 | 1 |
-| LakeSail 0.8.0 | 2 | 3 | 16 |
-| Polars (main, 2026-12-21) | 1 | 5 | 15 |
+| Spark 4.1.4 | 18 | 6 | 1 |
+| DuckDB 2.0.1 | 10 | 12 | 3 |
+| Iceblood 0.3.0 | 10 | 14 | 1 |
+| LakeSail 0.8.0 | 2 | 4 | 19 |
+| Polars (main, 2026-12-21) | 2 | 6 | 17 |
 
 - **Native**: the SQL says it directly.
 - **Workaround**: possible, by a detour.
@@ -22,8 +22,14 @@ it is done, or for the engine's error.
 ## Learnings
 
 **Spark has the control, DuckDB and Iceblood have the composition.** Spark has `IDENTIFIER()`,
-`EXECUTE IMMEDIATE`, `IF` and `FOR`. In DuckDB and Iceblood a macro can take a table, a column name or a
+`EXECUTE IMMEDIATE`, `IF`, `FOR`, `WHILE`, `LEAVE` and error handlers. In DuckDB and Iceblood a macro can take a table, a column name or a
 lambda, so a generic `dedup(table, key)` is one statement. None of them has both.
+
+**A loop that computes needs no script, a loop that writes does.** A recursive CTE computes until a
+condition holds, on every engine but LakeSail. Only Spark can write in a loop: `WHILE`, `LEAVE` to stop
+early, and an `EXIT` handler to carry on after an error (4.1 refuses a `CONTINUE` one). DuckDB and
+Iceblood can only generate a fixed number of guarded statements and import them. Elsewhere an error is
+caught inside an expression only, with `TRY()` or `TRY_CAST`.
 
 **DuckDB can be dynamic when it reads, not when it writes.** `query_table()` takes a computed name in
 `FROM`; no `INSERT`, `MERGE`, `CREATE` or `DROP` does. For dev and prod,
@@ -56,7 +62,7 @@ covers the first three. Reusable functions are the gap that is left.
 
 - Iceblood: [#1698](https://github.com/nicosuave/iceblood/issues/1698), [#1699](https://github.com/nicosuave/iceblood/issues/1699)
 - Polars: [#31866](https://github.com/pola-rs/polars/issues/31866), [#31867](https://github.com/pola-rs/polars/issues/31867), [#31868](https://github.com/pola-rs/polars/issues/31868)
-- LakeSail: [#3464](https://github.com/lakehq/sail/issues/3464), [#3465](https://github.com/lakehq/sail/issues/3465), [#3466](https://github.com/lakehq/sail/issues/3466), [#3467](https://github.com/lakehq/sail/issues/3467); `IDENTIFIER()` in writes was already [#1444](https://github.com/lakehq/sail/issues/1444)
+- LakeSail: [#3464](https://github.com/lakehq/sail/issues/3464), [#3465](https://github.com/lakehq/sail/issues/3465), [#3466](https://github.com/lakehq/sail/issues/3466), [#3467](https://github.com/lakehq/sail/issues/3467), [#3469](https://github.com/lakehq/sail/issues/3469); `IDENTIFIER()` in writes was already [#1444](https://github.com/lakehq/sail/issues/1444)
 
 ## Limits
 
