@@ -28,6 +28,12 @@ class _Lake:
         self.there[name] = {f.leaf for f in fx.files}
         return fx
 
+    def folder_fixture(self, name, partitioned):
+        return self.fixture(name)
+
+    def names(self, fx):
+        return sorted(self.there[fx.relative])
+
     def corrupt(self, fx, files):
         self.there[fx.relative] -= {f.leaf for f in files}
 
@@ -40,11 +46,19 @@ class _Lake:
 
 class _Engine(hive_probe.HiveProbe):
     """An engine that follows manifests. `prunes`: a filter opens only its files. `skips`: a
-    missing file is not an error. `cached`: the manifest is read once."""
+    missing file is not an error. `cached`: the files are listed once. `drops_files`: DROP TABLE
+    deletes them."""
 
-    def __init__(self, prunes=True, skips=False, cached=False):
-        self.lake, self._names = _Lake(), 0
+    def __init__(self, prunes=True, skips=False, cached=False, drops_files=False):
+        self.lake, self._names, self.drops_files = _Lake(), 0, drops_files
         self.prunes, self.skips, self.cached = prunes, skips, cached
+
+    def sql(self, statement):
+        if isinstance(statement, str):  # DROP TABLE
+            if self.drops_files:
+                self.lake.there[statement.split()[-1]].clear()
+            return []
+        return super().sql(statement)
 
     def execute(self, statement):
         fx, where = statement
@@ -59,7 +73,11 @@ class _Engine(hive_probe.HiveProbe):
     def manifest_plans(self, fx):
         seen = Fixture(fx.workspace, fx.relative) if self.cached else fx
         day = lambda where: DAYS[1] if where else None  # noqa: E731
-        return [hive_probe.Plan("fake", lambda cols, where: [(seen, day(where))])]
+        query = lambda cols, where: [(seen, day(where))]  # noqa: E731
+        return [hive_probe.Plan("fake", query, table=fx.relative)]
+
+    def table_plans(self, fx, partitioned):
+        return self.manifest_plans(fx)
 
 
 def test_a_pruned_read_is_a_yes_only_when_the_other_files_were_never_opened():
@@ -74,6 +92,18 @@ def test_a_manifest_read_once_does_not_pass_for_an_updated_one():
     assert "read by the next query" in _Engine().manifest_update()
     with pytest.raises(NoOp, match="the next query returns"):
         _Engine(cached=True).manifest_update()
+
+
+def test_a_table_over_a_folder_prunes_sees_new_files_and_drops_without_them():
+    assert "a full scan fails" in _Engine().table_prune()
+    with pytest.raises(Refused, match="opens them"):
+        _Engine(prunes=False).table_prune()
+    assert "read by the next query" in _Engine().table_new_file()
+    with pytest.raises(NoOp, match="the next query returns"):
+        _Engine(cached=True).table_new_file()
+    assert "still there" in _Engine().table_drop()
+    with pytest.raises(NoOp, match="left 0 of"):
+        _Engine(drops_files=True).table_drop()
 
 
 def test_every_refusal_is_quoted_and_the_first_plan_that_works_wins():

@@ -20,10 +20,16 @@ class IcebloodHive(DuckdbHive):
 
     def start(self) -> str:
         self.conn = connect(auth.onelake_token())
+        # DuckDB's default session: without a database, CREATE TABLE has nowhere to go.
+        self.conn.execute("ATTACH ':memory:' AS lab")
+        self.conn.execute("USE lab")
         return version("iceblood")
 
     def manifest_plans(self, fx):
         return HiveProbe.manifest_plans(self, fx)
+
+    def table_plans(self, fx, partitioned):
+        return HiveProbe.table_plans(self, fx, partitioned)
 
 
 if __name__ == "__main__":

@@ -78,6 +78,13 @@ class DuckdbHive(HiveProbe):
         glue = source("hive_scan", scan, ["INSTALL glue", "LOAD glue"])
         return [glue, *super().manifest_plans(fx)]
 
+    def table_plans(self, fx, partitioned):
+        """The glue extension's two spellings, in DuckDB's own catalog: there is no AWS here."""
+        glue, hive = super().table_plans(fx, partitioned)
+        glue.setup[:0] = ["INSTALL glue", "LOAD glue"]
+        hive.setup[:0] = ["LOAD glue", "SET active_grammar_extensions = ['glue_hive_ddl']"]
+        return [glue, hive]
+
 
 if __name__ == "__main__":
     run(DuckdbHive)

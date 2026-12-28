@@ -28,6 +28,8 @@ class SparkHive(HiveProbe):
     CLIENT, TITLE = "spark", "Spark"
     # Spark and Hive read a bad number as NULL.
     SPOIL = "delete"
+    # For a table over a folder, where a deleted file is no error: a bad number fails the read.
+    CSV = "header 'false', mode 'FAILFAST'"
 
     def start(self) -> str:
         scratch = tempfile.mkdtemp()
@@ -73,6 +75,22 @@ class SparkHive(HiveProbe):
             source("USING csv view", typed, [self.view(typed, fx, names)], INPUT_FILE),
             source("query on csv files, _metadata.file_path", plain, [query]),
         ]
+
+    def table_plans(self, fx, partitioned):
+        plain, repaired = self.unique("folder"), self.unique("folder")
+
+        def create(name: str) -> str:
+            return (
+                f"CREATE TABLE {name} (id BIGINT, v BIGINT{', dt STRING' if partitioned else ''}) "
+                f"USING csv OPTIONS ({self.CSV}) "
+                f"{'PARTITIONED BY (dt) ' if partitioned else ''}LOCATION '{fx.folder}'"
+            )
+
+        plans = [source("CREATE TABLE ... USING csv LOCATION", plain, [create(plain)])]
+        if partitioned:
+            repair = [create(repaired), f"MSCK REPAIR TABLE {repaired}"]
+            plans.append(source("USING csv LOCATION, then MSCK REPAIR TABLE", repaired, repair))
+        return [*plans, *super().table_plans(fx, partitioned)[1:]]
 
     def statement_plans(self, fx, day):
         where = f" WHERE dt = '{day}'" if day else ""

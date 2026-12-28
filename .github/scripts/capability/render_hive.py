@@ -16,7 +16,7 @@ from render_readme import SITE_KEY, _one_line, cell, load
 
 ENGINES = ("spark", "duckdb", "polars", "sail", "chdb", "databend", "iceblood")
 
-MANIFEST, LOG = "Symlink manifest", "File list from a log"
+MANIFEST, LOG, FOLDER = "Symlink manifest", "File list from a log", "Table over a folder"
 # (group, row label, probe key), the keys in hive_probe.PROBES.
 TABLE = [
     (MANIFEST, "Read a table through its manifests", "manifest_read"),
@@ -29,6 +29,11 @@ TABLE = [
     (LOG, "Filter on the log opens only the matching files", "list_log_filter"),
     (LOG, "Source file name as a column", "list_filename"),
     (LOG, "Filter on the file name opens only that file", "list_filename_filter"),
+    (FOLDER, "CREATE TABLE with the CSV format and a location", "table_folder"),
+    (FOLDER, "Partition column from the dt= folders", "table_partition"),
+    (FOLDER, "Partition filter opens only its files", "table_prune"),
+    (FOLDER, "File added to the folder: read by the next query", "table_new_file"),
+    (FOLDER, "DROP TABLE leaves the files", "table_drop"),
 ]
 
 
@@ -51,7 +56,7 @@ def site_matrix(data: dict) -> dict:
         "engines": {
             SITE_KEY[e]: {k: data[e][k] for k in ("version", "run", "url", "date")} for e in engines
         },
-        "groups": [MANIFEST, LOG],
+        "groups": [FOLDER, MANIFEST, LOG],
         "rows": rows,
     }
 

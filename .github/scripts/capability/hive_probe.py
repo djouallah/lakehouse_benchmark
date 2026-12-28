@@ -1,6 +1,7 @@
 """What every Hive support probe shares: the probes, their checks, and the run.
 
-Raw CSVs in OneLake, read from a list of files instead of a folder. Two ways, never mixed:
+Raw CSVs in OneLake, as a named table over a folder (CREATE TABLE with the format and the location),
+or read from a list of files instead of a folder. The list comes in two ways, never mixed:
 
 * the SYMLINK MANIFEST, Hive's own (SymlinkTextInputFormat): each partition folder holds a text
   file naming the partition's data files, and the engine follows it by itself;
@@ -69,6 +70,7 @@ class Plan:
     query: Callable[[str, str], list[str]]
     setup: list[str] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)
+    table: str = ""  # what it reads FROM
 
     def statements(self, cols: tuple[str, ...], where: tuple[str, str] | None) -> list[str]:
         name = lambda c: self.names.get(c, c)  # noqa: E731
@@ -83,6 +85,7 @@ def source(how: str, text: str, setup=(), names=None) -> Plan:
         lambda cols, where: [f"SELECT {cols} FROM {text}{where}"],
         list(setup),
         dict(names or {}),
+        text,
     )
 
 
@@ -185,6 +188,34 @@ class HiveProbe:
             )
         ]
 
+    def table_plans(self, fx: Fixture, partitioned: bool) -> list[Plan]:
+        """A named table over folder/, in the two spellings any engine may take: DuckDB's glue
+        extension's and Hive's."""
+        glue, hive = self.unique("folder"), self.unique("folder")
+        parts = " ".join(f"PARTITION (dt = '{d}') LOCATION '{fx.folder}/dt={d}'" for d in DAYS)
+        return [
+            source(
+                "CREATE TABLE ... WITH (format, location)",
+                glue,
+                [
+                    f"CREATE TABLE {glue} (id BIGINT, v BIGINT"
+                    + (", dt VARCHAR) PARTITIONED BY (dt)" if partitioned else ")")
+                    + f" WITH (format = 'csv', location = '{fx.folder}')"
+                ],
+            ),
+            source(
+                "CREATE EXTERNAL TABLE, Hive DDL",
+                hive,
+                [
+                    f"CREATE EXTERNAL TABLE {hive} (id BIGINT, v BIGINT)"
+                    + (" PARTITIONED BY (dt STRING)" if partitioned else "")
+                    + " ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE"
+                    + f" LOCATION '{fx.folder}'",
+                    *([f"ALTER TABLE {hive} ADD {parts}"] if partitioned else []),
+                ],
+            ),
+        ]
+
     # == helpers ===============================================================================
 
     def unique(self, what: str) -> str:
@@ -220,10 +251,11 @@ class HiveProbe:
     def leaves(self, fx: Fixture) -> list[str]:
         return [f.leaf for f in fx.files]
 
-    def spoil(self, fx: Fixture, files) -> str:
+    def spoil(self, fx: Fixture, files, how: str = "") -> str:
         """Make `files` unreadable; how, for the reading."""
-        getattr(self.lake, self.SPOIL)(fx, files)
-        return "the other files " + ("deleted" if self.SPOIL == "delete" else "corrupted")
+        how = how or self.SPOIL
+        getattr(self.lake, how)(fx, files)
+        return "the other files " + ("deleted" if how == "delete" else "corrupted")
 
     def opens_only(self, what: str, some, expected, every, gone: str) -> str:
         """`some` is right with the other files spoiled, where `every`, reading them all, fails."""
@@ -268,17 +300,20 @@ class HiveProbe:
         return self._read(self.manifest_plans(fx), expected, ("id", "dt"))
 
     def manifest_prune(self) -> str:
+        return self._prune("manifest_prune", self.lake.fixture, self.manifest_plans, self.SPOIL)
+
+    def _prune(self, name: str, make, plans, spoil: str) -> str:
         """Each way is first asked on an intact fixture, so one that never works says so."""
         errors: list[tuple[str, Exception]] = []
-        for i in range(len(self.manifest_plans(Fixture("", "")))):
-            intact = self.lake.fixture(f"manifest_prune_intact_{i}")
-            fx = self.lake.fixture(f"manifest_prune_{i}")
-            sample, plan = self.manifest_plans(intact)[i], self.manifest_plans(fx)[i]
+        for i in range(len(plans(Fixture("", "")))):
+            intact = make(f"{name}_intact_{i}")
+            fx = make(f"{name}_{i}")
+            sample, plan = plans(intact)[i], plans(fx)[i]
             try:
                 self.prepare(sample)
                 self.expect(sample, intact.rows(DAY), where=("dt", DAY))
                 self.prepare(plan)
-                gone = self.spoil(fx, [f for f in fx.files if f.day != DAY])
+                gone = self.spoil(fx, [f for f in fx.files if f.day != DAY], spoil)
                 return f"{plan.how}: " + self.opens_only(
                     f"WHERE dt = '{DAY}'",
                     lambda plan=plan: self.rows(plan, where=("dt", DAY)),
@@ -303,6 +338,56 @@ class HiveProbe:
             return f"{new.leaf} added to the manifest, read by the next query"
 
         return first_that_works(self.manifest_plans(fx), ask)
+
+    def table_folder(self) -> str:
+        fx = self.lake.folder_fixture("table_folder", partitioned=False)
+        return self._read(self.table_plans(fx, False), fx.rows())
+
+    def table_partition(self) -> str:
+        fx = self.lake.folder_fixture("table_partition", partitioned=True)
+        expected = sorted((i, f.day) for f in fx.files for i, _ in f.rows)
+        return self._read(self.table_plans(fx, True), expected, ("id", "dt"))
+
+    def table_prune(self) -> str:
+        """Always corrupted, never deleted: a table over a folder just lists fewer files."""
+        return self._prune(
+            "table_prune",
+            lambda name: self.lake.folder_fixture(name, partitioned=True),
+            lambda fx: self.table_plans(fx, True),
+            "corrupt",
+        )
+
+    def table_new_file(self) -> str:
+        errors: list[tuple[str, Exception]] = []
+        for i in range(len(self.table_plans(Fixture("", ""), False))):
+            fx = self.lake.folder_fixture(f"table_new_file_{i}", partitioned=False)
+            plan = self.table_plans(fx, False)[i]
+            try:
+                self.prepare(plan)
+                self.expect(plan, fx.rows())
+                new = self.lake.add_file(fx, DAY)
+                got = self.rows(plan)
+                if got != fx.rows():
+                    raise NoOp(f"{new.leaf} is in the folder, and the next query returns {got}")
+                return f"{plan.how}: {new.leaf} added to the folder, read by the next query"
+            except (Refused, NoOp, Broken) as exc:
+                errors.append((plan.how, exc))
+        raise all_failed(errors)
+
+    def table_drop(self) -> str:
+        fx = self.lake.folder_fixture("table_drop", partitioned=False)
+        there = self.lake.names(fx)
+
+        def ask(plan: Plan) -> str:
+            self.prepare(plan)
+            self.expect(plan, fx.rows())
+            self.sql(f"DROP TABLE {plan.table}")
+            left = self.lake.names(fx)
+            if left != there:
+                raise NoOp(f"DROP TABLE left {len(left)} of the folder's {len(there)} files")
+            return f"dropped, the folder's {len(there)} files still there"
+
+        return first_that_works(self.table_plans(fx, False), ask)
 
     def list_read(self) -> str:
         fx = self.lake.fixture("list_read")
@@ -395,6 +480,11 @@ PROBES = [
     ("list", "a filter on the log opens only the matching files", "list_log_filter"),
     ("list", "the source file name as a column", "list_filename"),
     ("list", "a filter on the file name opens only that file", "list_filename_filter"),
+    ("table", "CREATE TABLE over a folder of CSVs", "table_folder"),
+    ("table", "the partition column, from the dt= folders", "table_partition"),
+    ("table", "a partition filter opens only its files", "table_prune"),
+    ("table", "a file added to the folder is read by the next query", "table_new_file"),
+    ("table", "DROP TABLE leaves the files", "table_drop"),
 ]
 
 

@@ -61,6 +61,15 @@ class ChdbHive(HiveProbe):
             )
         ]
 
+    def table_plans(self, fx, partitioned):
+        """ClickHouse's table over files is an engine. URL is the only one that takes the bearer."""
+        name = self.unique("folder")
+        files = f"{fx.https}/folder/{'dt=*/' if partitioned else ''}*.csv"
+        columns = "id Int64, v Int64" + (", dt String" if partitioned else "")
+        engine = f"ENGINE = URL('{files}', 'CSV', {self.headers})"
+        own = source("ENGINE = URL", name, [f"CREATE TABLE {name} ({columns}) {engine}"])
+        return [own, *super().table_plans(fx, partitioned)]
+
 
 if __name__ == "__main__":
     run(ChdbHive)

@@ -7,6 +7,11 @@ One fixture per probe, in a folder of its own, so no engine cache answers for an
     table/dt=<day>/symlink.txt    Hive's symlink manifest: one absolute URI per line
     log.parquet                   path, dt: one row per data file
 
+A probe of a table over a folder has a folder of its own instead, with nothing else in it:
+
+    folder/part-<day>-<n>.csv             the same data, flat
+    folder/dt=<day>/part-<day>-<n>.csv    or in Hive's partition folders
+
 The data is outside the table root and its names do not say `dt=`, so the partition value can only
 come from the manifest's folder or from the log. OneLake does not show an engine's requests, so
 nothing here can say whether an engine listed a folder: the decoy shows which files it read, and
@@ -53,6 +58,7 @@ class Fixture:
     workspace: str
     relative: str  # the folder, from the workspace's file system
     files: list[File] = field(default_factory=all_files)
+    layout: str = "raw"  # where the data files are: raw, folder (flat) or partitioned
 
     @property
     def uri(self) -> str:
@@ -65,6 +71,15 @@ class Fixture:
     @property
     def raw(self) -> str:
         return f"{self.uri}/raw"
+
+    @property
+    def folder(self) -> str:
+        return f"{self.uri}/folder"
+
+    def path(self, f: File) -> str:
+        """The file's path from the workspace's file system."""
+        inside = {"raw": "raw", "folder": "folder", "partitioned": f"folder/dt={f.day}"}
+        return f"{self.relative}/{inside[self.layout]}/{f.leaf}"
 
     @property
     def root(self) -> str:
@@ -114,23 +129,37 @@ class Lake:
         self.put(f"{made.relative}/log.parquet", buffer.getvalue())
         return made
 
+    def folder_fixture(self, name: str, partitioned: bool) -> Fixture:
+        layout = "partitioned" if partitioned else "folder"
+        made = Fixture(self.cfg.workspace_id, f"{self.folder}/{name}", layout=layout)
+        for f in made.files:
+            self.put(made.path(f), to_csv(f.rows))
+        return made
+
+    def names(self, fixture: Fixture) -> list[str]:
+        """The files now in the fixture's folder, by name."""
+        paths = self.fs.get_paths(f"{fixture.relative}/folder")
+        return sorted(p.name.rsplit("/", 1)[-1] for p in paths if not p.is_directory)
+
     def add_file(self, fixture: Fixture, day: str) -> File:
         """One more data file, named in its day's manifest."""
         new = data_file(day, len(fixture.of(day)) + 1)
-        self.put(f"{fixture.relative}/raw/{new.leaf}", to_csv(new.rows))
+        self.put(fixture.path(new), to_csv(new.rows))
         fixture.files.append(new)
+        if fixture.layout != "raw":
+            return new
         self.put(f"{fixture.relative}/table/dt={day}/symlink.txt", fixture.manifest(day))
         return new
 
     def delete(self, fixture: Fixture, files: list[File]) -> None:
         for f in files:
-            self.fs.get_file_client(f"{fixture.relative}/raw/{f.leaf}").delete_file()
+            self.fs.get_file_client(fixture.path(f)).delete_file()
 
     def corrupt(self, fixture: Fixture, files: list[File]) -> None:
         """The files stay, with a row that is not two whole numbers, then one that is not CSV: a
         quote never closed, over bytes that are not UTF-8, for a client that reads text."""
         for f in files:
-            self.put(f"{fixture.relative}/raw/{f.leaf}", b'not,numbers\n"\xff,')
+            self.put(fixture.path(f), b'not,numbers\n"\xff,')
 
     def purge(self) -> None:
         self.fs.get_directory_client(self.folder).delete_directory()
