@@ -74,8 +74,7 @@ def test_one_table_format_tab_with_iceberg_and_delta():
 
     assert (
         '{ id: "features", title: "Table format support", '
-        "subs: [CAPABILITY, INTEROP, DELTA, HIVE] }"
-        in PAGE
+        "subs: [CAPABILITY, INTEROP, DELTA, HIVE] }" in PAGE
     )
     cap_path = Path(__file__).parent.parent / "docs" / "data" / "capability.json"
     cap = json.loads(cap_path.read_text(encoding="utf-8"))
