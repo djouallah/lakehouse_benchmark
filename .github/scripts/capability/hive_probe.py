@@ -312,8 +312,10 @@ class HiveProbe:
         return self._read(self.statement_plans(fx, None), fx.rows())
 
     def list_session(self) -> str:
+        """One statement is SQL alone too, so its plans count here."""
         fx = self.lake.fixture("list_session")
-        return self._read(self.session_plans(fx, None), fx.rows())
+        plans = [*self.statement_plans(fx, None), *self.session_plans(fx, None)]
+        return self._read(plans, fx.rows())
 
     def list_log_filter(self) -> str:
         """A WHERE on the log picks the files. The unfiltered read is prepared before the others
@@ -359,7 +361,7 @@ class HiveProbe:
                 self.prepare(sample)
                 spelled = next(
                     str(name)
-                    for (name,) in self.raw_rows(sample, ("file",))
+                    for _, name in self.raw_rows(sample, ("id", "file"))
                     if str(name).endswith(keep_.leaf)
                 )
                 name = spelled.replace("list_filename_known", f"list_filename_filter_{i}")

@@ -861,6 +861,32 @@ Spark, Polars, Sail, chDB, Iceblood and pyiceberg read all 16. The 10 failures a
 - **DuckDB refuses chDB's table partitioned by a DATE** (1): `Unimplemented type for cast (INTEGER ->
   DATE)` on the manifest. Six other readers take it.
 
+## Raw CSVs from a file list: Hive's symlink manifest, or a log of paths
+
+A folder of raw CSVs is usually read with a glob, which lists the folder whatever the filter is.
+Hive's answer is the symlink manifest (`SymlinkTextInputFormat`): each partition folder holds a text
+file naming the partition's files. The other answer is a table of paths, such as the workload's
+`csv_raw_archive_log.parquet`. `hive_capability.yml` asks both of seven engines, on OneLake.
+
+- **Only Spark reads a symlink manifest, and its default is a trap.** A partitioned symlink table
+  returns no rows and no error (Spark 4.2.1, run 52284260174). Hive's format reports splits of length
+  0 and Spark drops empty splits. SPARK-40815 fixed that for the table's own format, but
+  `HadoopTableReader` reads a partition with the format the partition recorded.
+  `spark.hadoopRDD.ignoreEmptySplits=false` brings the rows back (run 52286557780).
+- **DuckDB's `hive_scan` (glue extension) has no manifest option.** Asked for in
+  [duckdb-aws-glue#37](https://github.com/duckdb/duckdb-aws-glue/issues/37).
+- **Only chDB takes the file list from a subquery in the same statement**, inside `url()`. DuckDB and
+  Iceblood need a `SET VARIABLE` first; Spark and Databend build the statement and `EXECUTE
+  IMMEDIATE` it. Polars and LakeSail have neither, so Python or Jinja has to write the list.
+- **Databend stays on v1.2.968 here.** Later nightlies refuse an Azure location without an account
+  key, which OneLake does not have. The opt-in is an open PR,
+  [databend#21604](https://github.com/databendlabs/databend/pull/21604). The ETL reads its CSVs the
+  same way.
+- **What this cannot show.** OneLake does not expose an engine's requests, so no cell says "never
+  lists the folder". A file that is in the folder but in no manifest or log shows what was read, and
+  corrupting or deleting the other files shows what was opened. Corrupting is the fairer test:
+  DuckDB and Iceblood check that every listed file exists, even the ones a filter skips.
+
 ## dbt beyond `merge`: snapshots, microbatch, schema changes
 
 `dbt_features/` on the workload's five targets, two passes a feature, each table checked through
