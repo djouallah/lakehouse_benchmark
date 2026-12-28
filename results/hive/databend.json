@@ -78,9 +78,44 @@
    "question": "a filter on the file name opens only that file",
    "outcome": "no",
    "detail": "FILES list: WHERE the file is part-2026-01-01-1.csv fails with the other files corrupted, so it opens them: OperationalError: OperationalError: (1105, \"BadBytes. Code: 1046, Text = Invalid value '\ufffd,' for column 0 (_$1 String NULL): Invalid Utf8, cause: invalid utf-8 sequence of 1 bytes from index 0\\nat file 'p\u2026"
+  },
+  {
+   "key": "table_folder",
+   "group": "table",
+   "question": "CREATE TABLE over a folder of CSVs",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:45\\n |\\n1 | CREATE TABLE folder_1 (id BIGINT, v BIGINT) WITH (format = 'csv', location = '\u2026/folder')\\n | ^^^^ unexpected `WITH`. it's reserved keyword, you may avoid using it, expecting end of input\\\u2026; CREATE EXTERNAL TABLE, Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE folder_2 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE LOCATION '\u2026/folder'\\n | ------ ^^^^^ unexpected `TABLE`. it's reserve\u2026"
+  },
+  {
+   "key": "table_partition",
+   "group": "table",
+   "question": "the partition column, from the dt= folders",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:57\\n |\\n1 | CREATE TABLE folder_3 (id BIGINT, v BIGINT, dt VARCHAR) PARTITIONED BY (dt) WITH (format = 'csv', location = '\u2026/folder')\\n | ^^^^^^^^^^^ unexpected `PARTITIONED`, expecting end of input\\n\u2026; CREATE EXTERNAL TABLE, Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE folder_4 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE LOCATION '\u2026/folder'\\n | ------ ^^^^^ unexp\u2026"
+  },
+  {
+   "key": "table_prune",
+   "group": "table",
+   "question": "a partition filter opens only its files",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:57\\n |\\n1 | CREATE TABLE folder_7 (id BIGINT, v BIGINT, dt VARCHAR) PARTITIONED BY (dt) WITH (format = 'csv', location = '\u2026/folder')\\n | ^^^^^^^^^^^ unexpected `PARTITIONED`, expecting end of input\\n\u2026; CREATE EXTERNAL TABLE, Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE folder_12 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE LOCATION '\u2026/folder'\\n | ------ ^^^^^ unex\u2026"
+  },
+  {
+   "key": "table_new_file",
+   "group": "table",
+   "question": "a file added to the folder is read by the next query",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:46\\n |\\n1 | CREATE TABLE folder_17 (id BIGINT, v BIGINT) WITH (format = 'csv', location = '\u2026/folder')\\n | ^^^^ unexpected `WITH`. it's reserved keyword, you may avoid using it, expecting end of input\u2026; CREATE EXTERNAL TABLE, Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE folder_20 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE LOCATION '\u2026/folder'\\n | ------ ^^^^^ unexpected `TABLE`. it's reserv\u2026"
+  },
+  {
+   "key": "table_drop",
+   "group": "table",
+   "question": "DROP TABLE leaves the files",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:46\\n |\\n1 | CREATE TABLE folder_21 (id BIGINT, v BIGINT) WITH (format = 'csv', location = '\u2026/folder')\\n | ^^^^ unexpected `WITH`. it's reserved keyword, you may avoid using it, expecting end of input\u2026; CREATE EXTERNAL TABLE, Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE folder_22 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE LOCATION '\u2026/folder'\\n | ------ ^^^^^ unexpected `TABLE`. it's reserv\u2026"
   }
  ],
- "run": "52293294205",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293294205",
+ "run": "52303171819",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
  "date": "2026-12-28"
 }

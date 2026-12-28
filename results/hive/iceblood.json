@@ -78,9 +78,44 @@
    "question": "a filter on the file name opens only that file",
    "outcome": "supported",
    "detail": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv returns [(111, 1110), (112, 1120)] with the other files corrupted; a full scan fails, as it should"
+  },
+  {
+   "key": "table_folder",
+   "group": "table",
+   "question": "CREATE TABLE over a folder of CSVs",
+   "outcome": "no-op",
+   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+  },
+  {
+   "key": "table_partition",
+   "group": "table",
+   "question": "the partition column, from the dt= folders",
+   "outcome": "no-op",
+   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, '2026-01-01'), (112, '2026-01-01'), (121, '2026-01-01'), (122, '2026-01-01'), (211, '2026-01-02'), (212, '2026-01-02'), (221, '2026-01-02'), (222, '2026-01-02'), (311, '2026-01-03'), (312, '20\u2026; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+  },
+  {
+   "key": "table_prune",
+   "group": "table",
+   "question": "a partition filter opens only its files",
+   "outcome": "no-op",
+   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(211, 2110), (212, 2120), (221, 2210), (222, 2220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+  },
+  {
+   "key": "table_new_file",
+   "group": "table",
+   "question": "a file added to the folder is read by the next query",
+   "outcome": "no-op",
+   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+  },
+  {
+   "key": "table_drop",
+   "group": "table",
+   "question": "DROP TABLE leaves the files",
+   "outcome": "no-op",
+   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
   }
  ],
- "run": "52289165990",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "run": "52303171819",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
  "date": "2026-12-28"
 }

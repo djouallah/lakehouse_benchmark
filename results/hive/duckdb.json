@@ -78,9 +78,44 @@
    "question": "a filter on the file name opens only that file",
    "outcome": "supported",
    "detail": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv returns [(111, 1110), (112, 1120)] with the other files corrupted; a full scan fails, as it should"
+  },
+  {
+   "key": "table_folder",
+   "group": "table",
+   "question": "CREATE TABLE over a folder of CSVs",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: WITH clause is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error: syntax error at or near \"TABLE\" LINE 1: CREATE EXTERNAL TABLE folder_2 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED... ^^^^^"
+  },
+  {
+   "key": "table_partition",
+   "group": "table",
+   "question": "the partition column, from the dt= folders",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: PARTITIONED BY is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error: syntax error at or near \"TABLE\" LINE 1: CREATE EXTERNAL TABLE folder_4 (id BIGINT, v BIGINT) PARTITIONED BY (dt... ^^^^^"
+  },
+  {
+   "key": "table_prune",
+   "group": "table",
+   "question": "a partition filter opens only its files",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: PARTITIONED BY is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error: syntax error at or near \"TABLE\" LINE 1: CREATE EXTERNAL TABLE folder_12 (id BIGINT, v BIGINT) PARTITIONED BY (dt... ^^^^^"
+  },
+  {
+   "key": "table_new_file",
+   "group": "table",
+   "question": "a file added to the folder is read by the next query",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: WITH clause is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error: syntax error at or near \"TABLE\" LINE 1: CREATE EXTERNAL TABLE folder_20 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED... ^^^^^"
+  },
+  {
+   "key": "table_drop",
+   "group": "table",
+   "question": "DROP TABLE leaves the files",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: WITH clause is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error: syntax error at or near \"TABLE\" LINE 1: CREATE EXTERNAL TABLE folder_22 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED... ^^^^^"
   }
  ],
- "run": "52289165990",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "run": "52303171819",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
  "date": "2026-12-28"
 }

@@ -78,9 +78,44 @@
    "question": "a filter on the file name opens only that file",
    "outcome": "supported",
    "detail": "query on csv files, _metadata.file_path: WHERE the file is part-2026-01-01-1.csv returns [(111, 1110), (112, 1120)] with the other files deleted; a full scan fails, as it should"
+  },
+  {
+   "key": "table_folder",
+   "group": "table",
+   "question": "CREATE TABLE over a folder of CSVs",
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... USING csv LOCATION: 12 rows, the right ones"
+  },
+  {
+   "key": "table_partition",
+   "group": "table",
+   "question": "the partition column, from the dt= folders",
+   "outcome": "supported",
+   "detail": "USING csv LOCATION, then MSCK REPAIR TABLE: 12 rows, the right ones"
+  },
+  {
+   "key": "table_prune",
+   "group": "table",
+   "question": "a partition filter opens only its files",
+   "outcome": "supported",
+   "detail": "USING csv LOCATION, then MSCK REPAIR TABLE: WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files corrupted; a full scan fails, as it should"
+  },
+  {
+   "key": "table_new_file",
+   "group": "table",
+   "question": "a file added to the folder is read by the next query",
+   "outcome": "supported",
+   "detail": "CREATE EXTERNAL TABLE, Hive DDL: part-2026-01-02-3.csv added to the folder, read by the next query"
+  },
+  {
+   "key": "table_drop",
+   "group": "table",
+   "question": "DROP TABLE leaves the files",
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... USING csv LOCATION: dropped, the folder's 6 files still there"
   }
  ],
- "run": "52289165990",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "run": "52303171819",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
  "date": "2026-12-28"
 }

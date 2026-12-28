@@ -78,9 +78,44 @@
    "question": "a filter on the file name opens only that file",
    "outcome": "supported",
    "detail": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv returns [(111, 1110), (112, 1120)] with the other files corrupted; a full scan fails, as it should"
+  },
+  {
+   "key": "table_folder",
+   "group": "table",
+   "question": "CREATE TABLE over a folder of CSVs",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): SQLInterfaceError: SQLInterfaceError: table `WITH`/`OPTIONS` clauses are not supported In the SQL statement: CREATE TABLE folder_1 (id BIGINT, v BIGINT) WITH (format = 'csv', location = '\u2026; CREATE EXTERNAL TABLE, Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE folder_2 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' S..."
+  },
+  {
+   "key": "table_partition",
+   "group": "table",
+   "question": "the partition column, from the dt= folders",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): SQLInterfaceError: SQLInterfaceError: `PARTITIONED BY` is supported only for catalog tables In the SQL statement: CREATE TABLE folder_3 (id BIGINT, v BIGINT, dt VARCHAR) PARTITIONED BY (dt) WITH (format = 'csv', lo...; CREATE EXTERNAL TABLE, Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE folder_4 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED..."
+  },
+  {
+   "key": "table_prune",
+   "group": "table",
+   "question": "a partition filter opens only its files",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): SQLInterfaceError: SQLInterfaceError: `PARTITIONED BY` is supported only for catalog tables In the SQL statement: CREATE TABLE folder_7 (id BIGINT, v BIGINT, dt VARCHAR) PARTITIONED BY (dt) WITH (format = 'csv', lo...; CREATE EXTERNAL TABLE, Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE folder_12 (id BIGINT, v BIGINT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITE..."
+  },
+  {
+   "key": "table_new_file",
+   "group": "table",
+   "question": "a file added to the folder is read by the next query",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): SQLInterfaceError: SQLInterfaceError: table `WITH`/`OPTIONS` clauses are not supported In the SQL statement: CREATE TABLE folder_17 (id BIGINT, v BIGINT) WITH (format = 'csv', location = '\u2026; CREATE EXTERNAL TABLE, Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE folder_20 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' ..."
+  },
+  {
+   "key": "table_drop",
+   "group": "table",
+   "question": "DROP TABLE leaves the files",
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): SQLInterfaceError: SQLInterfaceError: table `WITH`/`OPTIONS` clauses are not supported In the SQL statement: CREATE TABLE folder_21 (id BIGINT, v BIGINT) WITH (format = 'csv', location = '\u2026; CREATE EXTERNAL TABLE, Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE folder_22 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' ..."
   }
  ],
- "run": "52289165990",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "run": "52303171819",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
  "date": "2026-12-28"
 }

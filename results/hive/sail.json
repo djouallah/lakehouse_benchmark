@@ -78,9 +78,44 @@
    "question": "a filter on the file name opens only that file",
    "outcome": "no",
    "detail": "USING csv view: WHERE the file is part-2026-01-01-1.csv fails with the other files corrupted, so it opens them: ParseException: ParseException: Error while parsing value 'not' as type 'Int64' for column 0 at line 0. Row data: '[not,numbers]'; query on csv files, _metadata.file_path: AnalysisException: AnalysisException: attribute ObjectName([Identifier(\"_metadata\"), Identifier(\"file_path\")]) is missing from the schema: cannot resolve attribute"
+  },
+  {
+   "key": "table_folder",
+   "group": "table",
+   "question": "CREATE TABLE over a folder of CSVs",
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... USING csv LOCATION: 12 rows, the right ones"
+  },
+  {
+   "key": "table_partition",
+   "group": "table",
+   "question": "the partition column, from the dt= folders",
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... USING csv LOCATION: 12 rows, the right ones"
+  },
+  {
+   "key": "table_prune",
+   "group": "table",
+   "question": "a partition filter opens only its files",
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... USING csv LOCATION: WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files corrupted; a full scan fails, as it should"
+  },
+  {
+   "key": "table_new_file",
+   "group": "table",
+   "question": "a file added to the folder is read by the next query",
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... USING csv LOCATION: part-2026-01-02-3.csv added to the folder, read by the next query"
+  },
+  {
+   "key": "table_drop",
+   "group": "table",
+   "question": "DROP TABLE leaves the files",
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... USING csv LOCATION: dropped, the folder's 6 files still there"
   }
  ],
- "run": "52289165990",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52289165990",
+ "run": "52303171819",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
  "date": "2026-12-28"
 }
