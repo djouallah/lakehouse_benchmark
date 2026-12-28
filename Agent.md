@@ -96,7 +96,7 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | `smoke.yml` | `engines`, `catalog` (true), `queries` (e.g. `3,72`); TPC-DS only |
 | `candidate_engine.yml` | `candidate`, `image`, `sf` (10) |
 | `capability.yml` (iceberg support) | `clients` spark/polars/duckdb/sail/chdb/databend/pyiceberg/duckdb_isolation (all), `keep` (false), `probes` (all), `publish` (false) |
-| `hive_capability.yml` (hive support) | `clients` spark/duckdb/polars/sail/chdb/databend/iceblood (all), `keep` (false), `probes` (all), `publish` (false). Raw CSVs in `Files/_bench_hive`, read through symlink manifests or a log of paths |
+| `hive_capability.yml` (hive support) | `clients` spark/duckdb/polars/sail/chdb/databend/iceblood (all), `keep` (false), `probes` (all), `publish` (false). Raw CSVs in `Files/_bench_hive`, read as a table over their folder, or through symlink manifests or a log of paths |
 | `interop.yml` | `clients` (all 8), `publish` (false; needs all 8). Every client writes, every client reads it back |
 | `dbt_features.yml` | `engines` (all 5), `publish` (false). Snapshots, microbatch and `on_schema_change` per dbt adapter |
 | `auth_smoke.yml` | none |
