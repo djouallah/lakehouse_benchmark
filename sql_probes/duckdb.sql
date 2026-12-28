@@ -305,6 +305,75 @@ import database '.';
 
 select (select count(*) from dev.a), (select count(*) from dev.b);
 
+-- PROBE 10c Compute in a loop until a condition holds
+-- TRY native: WHILE
+-- EXPECT [[15]]
+begin
+  declare i int default 0;
+  declare total int default 0;
+  while total <= 10 do
+    set i = i + 1;
+    set total = total + i;
+  end while;
+  select total;
+end;
+
+-- TRY native: a recursive CTE
+-- EXPECT [[15]]
+with recursive n(i, total) as (select 1, 1 union all select i + 1, total + i + 1 from n where total <= 10) select max(total) as total from n;
+
+-- PROBE 10d Repeat a write WHILE a check holds
+-- TRY native: WHILE
+-- EXPECT [[3]]
+while (select count(*) from dev.a) < 3 do insert into dev.a values (1); end while;
+
+select count(*) from dev.a;
+
+-- TRY workaround: a capped number of guarded statements written to a file, IMPORT DATABASE runs them
+-- EXPECT [[3]]
+copy (select 'insert into dev.a select 1 where (select count(*) from dev.a) < 3;' from range(5)) to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select count(*) from dev.a;
+
+-- PROBE 10e Leave a loop early
+-- TRY native: LEAVE in a FOR loop
+-- EXPECT [[1, 0]]
+begin
+  each: for r as select tbl from dev.todo order by tbl do
+    if (select count(*) from dev.a) > 0 then leave each; end if;
+    insert into identifier(r.tbl) values (1);
+  end for each;
+end;
+
+select (select count(*) from dev.a) as a, (select count(*) from dev.b) as b;
+
+-- TRY workaround: guarded statements written to a file, IMPORT DATABASE runs them
+-- EXPECT [[1, 0]]
+copy (select 'insert into ' || tbl || ' select 1 where (select count(*) from dev.a) = 0;' from dev.todo order by tbl) to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select (select count(*) from dev.a) as a, (select count(*) from dev.b) as b;
+
+-- PROBE 10f Catch an error and carry on
+-- TRY native: an EXCEPTION block
+-- EXPECT [[7]]
+do $$ begin insert into dev.a values ('x'); exception when others then insert into dev.a values (7); end $$;
+
+select i from dev.a;
+
+-- TRY workaround: TRY(), for an expression only
+-- EXPECT [[7]]
+insert into dev.a select coalesce(try(cast('x' as int)), 7);
+
+select i from dev.a;
+
 -- PROBE 11 Stop the script when a check fails
 -- TRY native: error()
 -- EXPECT ERROR bad rows

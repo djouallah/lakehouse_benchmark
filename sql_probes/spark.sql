@@ -305,6 +305,75 @@ END;
 
 SELECT (SELECT count(*) FROM dev.a), (SELECT count(*) FROM dev.b);
 
+-- PROBE 10c Compute in a loop until a condition holds
+-- TRY native: WHILE in a script
+-- EXPECT [[15]]
+BEGIN
+  DECLARE i INT DEFAULT 0;
+  DECLARE total INT DEFAULT 0;
+  WHILE total <= 10 DO
+    SET i = i + 1;
+    SET total = total + i;
+  END WHILE;
+  SELECT total;
+END;
+
+-- TRY native: a recursive CTE
+-- EXPECT [[15]]
+WITH RECURSIVE n(i, total) AS (SELECT 1, 1 UNION ALL SELECT i + 1, total + i + 1 FROM n WHERE total <= 10) SELECT max(total) AS total FROM n;
+
+-- PROBE 10d Repeat a write WHILE a check holds
+-- TRY native: WHILE in a script
+-- EXPECT [[3]]
+BEGIN
+  WHILE (SELECT count(*) FROM dev.a) < 3 DO
+    INSERT INTO dev.a VALUES (1);
+  END WHILE;
+END;
+
+SELECT count(*) FROM dev.a;
+
+-- PROBE 10e Leave a loop early
+-- TRY native: LEAVE in a FOR loop
+-- EXPECT [[1, 0]]
+BEGIN
+  each: FOR r AS SELECT tbl FROM dev.todo ORDER BY tbl DO
+    IF (SELECT count(*) FROM dev.a) > 0 THEN LEAVE each; END IF;
+    INSERT INTO IDENTIFIER(r.tbl) VALUES (1);
+  END FOR each;
+END;
+
+SELECT (SELECT count(*) FROM dev.a) AS a, (SELECT count(*) FROM dev.b) AS b;
+
+-- PROBE 10f Catch an error and carry on
+-- TRY native: a CONTINUE handler
+-- EXPECT [[7]]
+BEGIN
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+  INSERT INTO dev.a SELECT CAST('x' AS INT);
+  INSERT INTO dev.a VALUES (7);
+END;
+
+SELECT i FROM dev.a;
+
+-- TRY native: an EXIT handler in an inner block
+-- EXPECT [[7]]
+BEGIN
+  BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN END;
+    INSERT INTO dev.a SELECT CAST('x' AS INT);
+  END;
+  INSERT INTO dev.a VALUES (7);
+END;
+
+SELECT i FROM dev.a;
+
+-- TRY workaround: TRY_CAST, for a failing cast only
+-- EXPECT [[7]]
+INSERT INTO dev.a SELECT coalesce(try_cast('x' AS INT), 7);
+
+SELECT i FROM dev.a;
+
 -- PROBE 11 Stop the script when a check fails
 -- TRY native: raise_error()
 -- EXPECT ERROR bad rows

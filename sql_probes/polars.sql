@@ -290,6 +290,63 @@ BEGIN FOR r AS SELECT tbl FROM lake.dev.todo DO INSERT INTO IDENTIFIER(r.tbl) VA
 
 SELECT (SELECT COUNT(*) FROM lake.dev.a) AS a, (SELECT COUNT(*) FROM lake.dev.b) AS b;
 
+-- PROBE 10c Compute in a loop until a condition holds
+-- TRY native: WHILE in a script
+-- EXPECT [[15]]
+BEGIN
+  DECLARE i INT DEFAULT 0;
+  DECLARE total INT DEFAULT 0;
+  WHILE total <= 10 DO
+    SET i = i + 1;
+    SET total = total + i;
+  END WHILE;
+  SELECT total;
+END;
+
+-- TRY native: a recursive CTE
+-- EXPECT [[15]]
+WITH RECURSIVE n(i, total) AS (SELECT 1, 1 UNION ALL SELECT i + 1, total + i + 1 FROM n WHERE total <= 10) SELECT max(total) AS total FROM n;
+
+-- PROBE 10d Repeat a write WHILE a check holds
+-- TRY native: WHILE in a script
+-- EXPECT [[3]]
+BEGIN
+  WHILE (SELECT count(*) FROM lake.dev.a) < 3 DO
+    INSERT INTO lake.dev.a VALUES (1);
+  END WHILE;
+END;
+
+SELECT COUNT(*) AS n FROM lake.dev.a;
+
+-- PROBE 10e Leave a loop early
+-- TRY native: LEAVE in a FOR loop
+-- EXPECT [[1, 0]]
+BEGIN
+  each: FOR r AS SELECT tbl FROM lake.dev.todo ORDER BY tbl DO
+    IF (SELECT count(*) FROM lake.dev.a) > 0 THEN LEAVE each; END IF;
+    INSERT INTO IDENTIFIER(r.tbl) VALUES (1);
+  END FOR each;
+END;
+
+SELECT (SELECT count(*) FROM lake.dev.a) AS a, (SELECT count(*) FROM lake.dev.b) AS b;
+
+-- PROBE 10f Catch an error and carry on
+-- TRY native: a CONTINUE handler
+-- EXPECT [[7]]
+BEGIN
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+  INSERT INTO lake.dev.a SELECT CAST('x' AS INT);
+  INSERT INTO lake.dev.a VALUES (7);
+END;
+
+SELECT i FROM lake.dev.a;
+
+-- TRY workaround: TRY_CAST, for a failing cast only
+-- EXPECT [[7]]
+INSERT INTO lake.dev.a SELECT COALESCE(TRY_CAST('x' AS INT), 7) AS i;
+
+SELECT i FROM lake.dev.a;
+
 -- PROBE 11 Stop the script when a check fails
 -- TRY native: error()
 -- EXPECT ERROR bad rows
