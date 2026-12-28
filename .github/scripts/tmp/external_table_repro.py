@@ -60,11 +60,22 @@ if engine == "polars":
     import polars as pl
 
     print("polars", pl.__version__)
+    import inspect
+
+    for scan in (pl.scan_csv, pl.scan_parquet):
+        print(scan.__name__, [a for a in inspect.signature(scan).parameters if "hive" in a])
     ctx = pl.SQLContext()
     show(lambda sql: ctx.execute(sql).lazy().collect().rows(), "polars")
 else:
     from importlib.metadata import version
 
     print(engine, version(engine))
-    con = __import__(engine).connect()
+    if engine == "iceblood":
+        import iceblood
+
+        con = iceblood.connect(init=False)
+        con.execute("ATTACH ':memory:' AS lab")
+        con.execute("USE lab")
+    else:
+        con = __import__(engine).connect()
     show(lambda sql: con.sql(sql).fetchall() if sql[0] == "S" else con.execute(sql) and "ok", "duck")
