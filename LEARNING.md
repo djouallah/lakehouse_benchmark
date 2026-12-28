@@ -877,7 +877,9 @@ file naming the partition's files. The other answer is a table of paths, such as
   [duckdb-aws-glue#37](https://github.com/duckdb/duckdb-aws-glue/issues/37).
 - **Only chDB takes the file list from a subquery in the same statement**, inside `url()`. DuckDB and
   Iceblood need a `SET VARIABLE` first; Spark and Databend build the statement and `EXECUTE
-  IMMEDIATE` it. Polars and LakeSail have neither, so Python or Jinja has to write the list.
+  IMMEDIATE` it. Polars and LakeSail have neither, so Python or Jinja has to supply the list; Polars
+  takes it as a bound parameter, `read_csv($files)`. Filed: [polars#31869](https://github.com/pola-rs/polars/issues/31869)
+  and [iceblood#1700](https://github.com/nicosuave/iceblood/issues/1700), a list from a subquery.
 - **Databend stays on v1.2.968 here.** Later nightlies refuse an Azure location without an account
   key, which OneLake does not have. The opt-in is an open PR,
   [databend#21604](https://github.com/databendlabs/databend/pull/21604). The ETL reads its CSVs the
