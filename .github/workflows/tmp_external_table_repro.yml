@@ -1,0 +1,31 @@
+name: temporary external table repro
+
+# TEMPORARY: confirms the snippets of two feature requests before they are filed. No OneLake, no
+# secrets. Deleted once they are filed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { engine: polars, name: polars release, install: "polars" }
+          - { engine: polars, name: polars main, install: "-r requirements/polars_main.txt" }
+          - { engine: iceblood, name: iceblood, install: "iceblood" }
+          - { engine: duckdb, name: duckdb, install: "duckdb" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q ${{ matrix.install }}
+      - run: python .github/scripts/tmp/external_table_repro.py ${{ matrix.engine }}
