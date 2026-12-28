@@ -681,10 +681,10 @@ const DELTA = { id: "delta", title: "Delta", json: "data/delta.json", key: "delt
 const INTEROP = { id: "interop", title: "Interop", json: "data/interop.json", key: "interop", first: "Table",
   caption: "Each engine writes a small Iceberg table on the OneLake REST catalog; every engine, by column, reads it back, and the values are compared. The changed table is partitioned by date, then has a DELETE, an UPDATE, a new column and an INSERT.",
   rank: total => `Tables each engine reads back with the right values, out of ${total}: two written by each engine.` };
-// The Hive sub-tab: data/hive.json (.github/scripts/capability/render_hive.py), raw CSVs read from a list of files.
+// The Hive sub-tab: data/hive.json (.github/scripts/capability/render_hive.py), raw CSVs as a table over their folder, or read from a list of files.
 const HIVE = { id: "hive", title: "Hive", json: "data/hive.json", key: "hive",
-  caption: "Reading raw CSVs in OneLake from a list of files instead of a folder, in SQL. A symlink manifest is Hive's own: a text file in each partition folder that names the partition's files. A log is a table of file paths. Spark's manifest cells need spark.hadoopRDD.ignoreEmptySplits=false; by default it returns no rows.",
-  rank: total => `What each engine can do in SQL with raw CSVs in OneLake and a list of files, out of ${total}: Hive's symlink manifest, or a log of paths.` };
+  caption: "Raw CSVs in OneLake, in SQL: as a named table over their folder (CREATE TABLE with the format and the location), or read from a list of files. A symlink manifest is Hive's own: a text file in each partition folder that names the partition's files. A log is a table of file paths. Spark's manifest cells need spark.hadoopRDD.ignoreEmptySplits=false; by default it returns no rows.",
+  rank: total => `What each engine can do in SQL with raw CSVs in OneLake, out of ${total}: a table over a folder, Hive's symlink manifest, or a log of paths.` };
 // The SQL tab: data/sql.json (.github/scripts/sql_probes.py), the same grid shape. A workaround does not count in
 // the ranking: it is the need met by a detour, which the hover names.
 const SQL = { id: "sql", title: "SQL", json: "data/sql.json", key: "sql", first: "Need",

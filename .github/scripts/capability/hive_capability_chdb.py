@@ -67,7 +67,9 @@ class ChdbHive(HiveProbe):
         files = f"{fx.https}/folder/{'dt=*/' if partitioned else ''}*.csv"
         columns = "id Int64, v Int64" + (", dt String" if partitioned else "")
         engine = f"ENGINE = URL('{files}', 'CSV', {self.headers})"
-        own = source("ENGINE = URL", name, [f"CREATE TABLE {name} ({columns}) {engine}"])
+        # Experimental in ClickHouse: a * in a URL is resolved from the server's index page.
+        listing = "SET allow_url_wildcard_from_index_pages = 1"
+        own = source("ENGINE = URL", name, [listing, f"CREATE TABLE {name} ({columns}) {engine}"])
         return [own, *super().table_plans(fx, partitioned)]
 
 
