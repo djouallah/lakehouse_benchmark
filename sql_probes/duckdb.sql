@@ -233,12 +233,36 @@ set variable cols = (from query(getvariable('txt')));
 
 from read_csv('people.csv', header = false, columns = getvariable('cols'));
 
+-- TRY workaround: write the CREATE TABLE to a file, IMPORT DATABASE runs it
+-- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
+copy (select 'create table dev.people as from read_csv(''people.csv'', header = false, columns = {' || string_agg('''' || name || ''': ''' || typ || '''', ', ' order by pos) || '});' from dev.layout) to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+from dev.people;
+
 -- PROBE 8b Cast only the columns a list names
 -- TRY native: CAST over COLUMNS() with a lambda
 -- EXPECT [[1.5, 2.0, "x"]]
 set variable nums = ['a', 'b'];
 
 select cast(columns(lambda c: list_contains(getvariable('nums'), c)) as double), columns(lambda c: not list_contains(getvariable('nums'), c)) from dev.raw;
+
+-- TRY native: CAST over COLUMNS() with the list
+-- EXPECT [[1.5, 2.0, "x"]]
+set variable nums = ['a', 'b'];
+
+select cast(columns(getvariable('nums')) as double), c from dev.raw;
+
+-- TRY workaround: build the select as text, query() runs it
+-- EXPECT [[1.5, 2.0, "x"]]
+set variable nums = ['a', 'b'];
+
+set variable txt = (select 'select ' || string_agg('cast(' || n || ' as double)', ', ') || ', c from dev.raw' from unnest(getvariable('nums')) u(n));
+
+from query(getvariable('txt'));
 
 -- PROBE 9 MERGE without naming the columns
 -- TRY native: UPDATE and INSERT with no column list

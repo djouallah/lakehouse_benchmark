@@ -1,6 +1,9 @@
 -- What can Spark's SQL say, and LakeSail's? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
 -- Statements are separated by blank lines. Every TRY starts from the SETUP below.
 
+-- The :p_ names are query parameters, passed from Python.
+-- PARAMS {"p_schema_t": "dev.t", "p_schema_a": "dev.a", "p_tbl": "dev.t", "p_col": "id"}
+
 -- SETUP
 -- CREATE then INSERT: OneLake refuses the staged create behind Spark's CREATE TABLE AS.
 CREATE TABLE dev.t (id INT, name STRING) USING iceberg;
@@ -40,10 +43,20 @@ DECLARE VARIABLE txt STRING;
 -- EXPECT [[3]]
 SELECT count(*) FROM IDENTIFIER(env || '.t');
 
+-- TRY workaround: IDENTIFIER() with a query parameter, the name passed from Python
+-- EXPECT [[3]]
+SELECT count(*) FROM IDENTIFIER(:p_schema_t);
+
 -- PROBE 1b Write to a schema named by a variable
 -- TRY native: IDENTIFIER()
 -- EXPECT [[1]]
 INSERT INTO IDENTIFIER(env || '.a') VALUES (1);
+
+SELECT count(*) FROM dev.a;
+
+-- TRY workaround: IDENTIFIER() with a query parameter, the name passed from Python
+-- EXPECT [[1]]
+INSERT INTO IDENTIFIER(:p_schema_a) VALUES (1);
 
 SELECT count(*) FROM dev.a;
 
@@ -65,10 +78,20 @@ SHOW SCHEMAS LIKE 'dev_new';
 -- EXPECT [[3]]
 SELECT count(*) FROM IDENTIFIER(tbl_name);
 
+-- TRY workaround: IDENTIFIER() with a query parameter, the name passed from Python
+-- EXPECT [[3]]
+SELECT count(*) FROM IDENTIFIER(:p_tbl);
+
 -- PROBE 2b INSERT into a table named by a variable
 -- TRY native: IDENTIFIER()
 -- EXPECT [[4]]
 INSERT INTO IDENTIFIER(tbl_name) VALUES (9, 'z');
+
+SELECT count(*) FROM dev.t;
+
+-- TRY workaround: IDENTIFIER() with a query parameter, the name passed from Python
+-- EXPECT [[4]]
+INSERT INTO IDENTIFIER(:p_tbl) VALUES (9, 'z');
 
 SELECT count(*) FROM dev.t;
 
@@ -100,6 +123,10 @@ SELECT (SELECT count(x) FROM dev.t2), (SELECT count(x) FROM dev.t);
 -- TRY native: IDENTIFIER()
 -- EXPECT [[1], [1], [2]]
 SELECT IDENTIFIER(col_name) FROM dev.t;
+
+-- TRY workaround: IDENTIFIER() with a query parameter, the name passed from Python
+-- EXPECT [[1], [1], [2]]
+SELECT IDENTIFIER(:p_col) FROM dev.t;
 
 -- PROBE 4 Run any statement built as text
 -- TRY native: EXECUTE IMMEDIATE

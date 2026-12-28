@@ -131,7 +131,7 @@ CREATE TABLE lake.dev.t AS SELECT * FROM (VALUES (5)) AS v(x);
 SELECT (SELECT x FROM lake.dev.t2) AS a, (SELECT x FROM lake.dev.t) AS b;
 
 -- PROBE 3 Select a column named by a variable
--- TRY native: COLUMNS() with the name as a pattern
+-- TRY workaround: COLUMNS() with a query parameter, the name passed from Python
 -- EXPECT [[1], [1], [2]]
 SELECT COLUMNS($col) FROM lake.dev.t;
 

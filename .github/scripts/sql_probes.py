@@ -166,6 +166,14 @@ def prefix(engine: str) -> str:
     return f"sqlprobe_{engine}_"
 
 
+def spark_sql(spark, params: dict):
+    def execute(sql: str) -> list[tuple]:
+        used = {name: params[name] for name in re.findall(r":(p_\w+)", sql)}
+        return [tuple(row) for row in spark.sql(sql, args=used or None).collect()]
+
+    return execute
+
+
 class DuckDB:
     packages = ("duckdb",)
     con = None
@@ -218,13 +226,19 @@ class Spark:
     def __init__(self, cfg):
         from bench.capability.engines.pyspark_iceberg import PysparkCapability
 
-        self.engine = PysparkCapability(cfg)
+        class Session(PysparkCapability):
+            def _extra_config(self) -> dict[str, str]:
+                # Without Iceberg's SQL extension, which no probe needs: with it, CREATE FUNCTION
+                # with a parameter raises an UnsupportedOperationException that has no message.
+                return {**super()._extra_config(), "spark.sql.extensions": ""}
+
+        self.engine = Session(cfg)
         self.engine.setup()
 
     def fresh(self, params: dict):
         # A new session drops variables, temp views and temp functions.
         spark = self.engine.session.newSession()
-        return lambda sql: [tuple(row) for row in spark.sql(sql).collect()]
+        return spark_sql(spark, params)
 
 
 class LakeSail:
@@ -241,7 +255,7 @@ class LakeSail:
 
         _, port = self.engine._server.listening_address
         spark = SparkSession.builder.remote(f"sc://localhost:{port}").create()
-        return lambda sql: [tuple(row) for row in spark.sql(sql).collect()]
+        return spark_sql(spark, params)
 
 
 class Polars:
