@@ -113,40 +113,47 @@ def same(found: list, expected: list) -> bool:
     return not left
 
 
-def attempt(execute, setup: list[str], trial: dict) -> str:
-    """'' when the TRY does what it says, else why not. A SETUP statement the engine refuses (a
-    variable, say) only matters to a TRY that then fails, and is quoted in its reason."""
+def refusal(exc: Exception, limit: int = 300) -> str:
+    """Never empty: some engines raise with no message."""
+    return one_line(exc, limit) or f"{type(exc).__name__}, no message: {one_line(repr(exc), limit)}"
+
+
+def attempt(execute, setup: list[str], trial: dict) -> dict:
+    """{"passed", "said"}: `said` is the rows or the error a pass rests on, else why it failed. A
+    SETUP statement the engine refuses (a variable, say) only matters to a TRY that then fails, and
+    is quoted in its reason."""
     refused = []
     for statement in setup:
         try:
             execute(statement)
         except Exception as exc:  # noqa: BLE001
-            refused.append(f"setup `{one_line(statement, 60)}`: {one_line(exc, 160)}")
-    why = _attempt(execute, trial)
-    return " | ".join([why, *refused]) if why else ""
+            refused.append(f"setup `{one_line(statement, 60)}`: {refusal(exc, 160)}")
+    passed, said = _attempt(execute, trial)
+    return {"passed": passed, "said": said if passed else " | ".join([said, *refused])}
 
 
-def _attempt(execute, trial: dict) -> str:
+def _attempt(execute, trial: dict) -> tuple[bool, str]:
     *before, last = trial["statements"]
     expect = trial["expect"]
-    try:
-        for statement in before:
+    for statement in before:
+        try:
             execute(statement)
-    except Exception as exc:  # noqa: BLE001 - the engine's refusal IS the result
-        return one_line(exc)
+        except Exception as exc:  # noqa: BLE001 - the engine's refusal IS the result
+            return False, refusal(exc)
     try:
         rows = execute(last)
     except Exception as exc:  # noqa: BLE001
-        if isinstance(expect, dict) and expect["error"] in str(exc):
-            return ""
-        return one_line(exc)
+        stopped = isinstance(expect, dict) and expect["error"] in str(exc)
+        return stopped, refusal(exc)
     if isinstance(expect, dict):
-        return f"no error, returned {one_line(rows)}"
-    return "" if same(rows, expect) else f"returned {one_line(rows)}, expected {expect}"
+        return False, f"no error, returned {one_line(rows)}"
+    if same(rows, expect):
+        return True, f"returned {one_line(rows)}"
+    return False, f"returned {one_line(rows)}, expected {expect}"
 
 
 def grade(tries: list[dict]) -> str:
-    passed = {t["grade"] for t in tries if not t["error"]}
+    passed = {t["grade"] for t in tries if t["passed"]}
     return next((g for g in GRADES if g in passed), "no")
 
 
@@ -361,16 +368,18 @@ def run(engine: str, parts: Path) -> int:
     for probe in spec["probes"]:
         for trial in probe["tries"]:
             tables.restore(client.fresh(spec["params"]))
-            why = attempt(client.fresh(spec["params"]), tables.session, trial)
-            if TRANSIENT.search(why):
-                print(f"  asking {probe['id']} again: {why}")
+            result = attempt(client.fresh(spec["params"]), tables.session, trial)
+            if not result["passed"] and TRANSIENT.search(result["said"]):
+                print(f"  asking {probe['id']} again: {result['said']}")
                 tables.restore(client.fresh(spec["params"]))
-                why = attempt(client.fresh(spec["params"]), tables.session, trial)
-            trial["error"] = why.replace(prefix(engine), "")
+                result = attempt(client.fresh(spec["params"]), tables.session, trial)
+            trial["passed"] = result["passed"]
+            trial["said"] = result["said"].replace(prefix(engine), "")
         probe["grade"] = grade(probe["tries"])
         print(f"\n{probe['grade'].upper():<11} {probe['id']} {probe['need']}")
         for trial in probe["tries"]:
-            print(f"    {trial['grade']}, {trial['how']}: {trial['error'] or 'passes'}")
+            word = "passes" if trial["passed"] else "fails"
+            print(f"    {trial['grade']}, {trial['how']}: {word}, {trial['said']}")
     tables.clear()
     part = {"engine": engine, "versions": versions, "probes": spec["probes"]}
     (parts / f"{engine}.json").write_text(json.dumps(part, indent=1), encoding="utf-8")
@@ -388,13 +397,11 @@ def grid(parts: list[dict]) -> str:
 
 def note(probe: dict) -> str:
     """The cell's hover: how it is done, or what was tried and what the engine said."""
-    best = next(
-        (t for t in probe["tries"] if t["grade"] == probe["grade"] and not t["error"]), None
-    )
+    best = next((t for t in probe["tries"] if t["grade"] == probe["grade"] and t["passed"]), None)
     first = probe["tries"][0]
     if best and probe["grade"] == "native":
         return best["how"]
-    said = f"{first['how']}: {one_line(first['error'], 200)}"
+    said = f"{first['how']}: {one_line(first['said'], 200)}"
     return f"{best['how']}. Not directly: {said}" if best else said
 
 

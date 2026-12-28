@@ -31,16 +31,17 @@ def test_a_refused_setup_statement_is_quoted_only_when_the_try_fails():
         return [(1,)]
 
     ok = {"expect": [[1]], "statements": ["works"]}
-    assert probes.attempt(execute, ["declare"], ok) == ""
+    assert probes.attempt(execute, ["declare"], ok)["passed"]
     needs_it = {"expect": [[1]], "statements": ["use it"]}
-    assert "cannot declare" in probes.attempt(execute, ["declare"], needs_it)
+    result = probes.attempt(execute, ["declare"], needs_it)
+    assert not result["passed"] and "cannot declare" in result["said"]
 
 
 def test_page_data_has_a_cell_per_engine_and_a_group_per_probe():
     spec = probes.parse((probes.PROBES / "duckdb.sql").read_text(encoding="utf-8"))
     for probe in spec["probes"]:
         for trial in probe["tries"]:
-            trial["error"] = "refused" if trial["grade"] == "native" else ""
+            trial["passed"], trial["said"] = trial["grade"] == "workaround", "refused"
         probe["grade"] = probes.grade(probe["tries"])
     parts = [{"engine": e, "versions": {e: "1"}, "probes": spec["probes"]} for e in probes.ENGINES]
     data = probes.page_data(parts, {"run": "1", "url": "u", "date": "d"})
@@ -65,23 +66,25 @@ def _attempt(expect, answers):
             raise answers[sql]
         return answers[sql]
 
-    return probes.attempt(execute, [], {"expect": expect, "statements": list(answers)})
+    trial = {"expect": expect, "statements": list(answers)}
+    return probes.attempt(execute, [], trial)["passed"]
 
 
 def test_wrong_rows_and_early_errors_do_not_pass():
-    assert _attempt([[2], [1]], {"q": [(1,), (2,)]}) == ""
-    assert _attempt([[1.5]], {"q": [("1.5",)]})
-    assert _attempt([[1], [2]], {"q": [(1,), (1,)]})
+    assert _attempt([[2], [1]], {"q": [(1,), (2,)]})
+    assert not _attempt([[1.5]], {"q": [("1.5",)]})
+    assert not _attempt([[1], [2]], {"q": [(1,), (1,)]})
+    assert not _attempt([[1]], {"first": ValueError(""), "q": [(1,)]})  # no message, still an error
     stop = {"error": "bad rows"}
-    assert _attempt(stop, {"q": ValueError("bad rows")}) == ""
-    assert _attempt(stop, {"q": ValueError("no such function: error")})
-    assert _attempt(stop, {"first": ValueError("bad rows"), "q": [(1,)]})
+    assert _attempt(stop, {"q": ValueError("bad rows")})
+    assert not _attempt(stop, {"q": ValueError("no such function: error")})
+    assert not _attempt(stop, {"first": ValueError("bad rows"), "q": [(1,)]})
 
 
 def test_grade_is_the_best_passing_try():
-    failed = {"grade": "native", "error": "x"}
-    native = {"grade": "native", "error": ""}
-    other = {"grade": "workaround", "error": ""}
+    failed = {"grade": "native", "passed": False}
+    native = {"grade": "native", "passed": True}
+    other = {"grade": "workaround", "passed": True}
     assert probes.grade([failed]) == "no"
     assert probes.grade([failed, other]) == "workaround"
     assert probes.grade([other, native]) == "native"
