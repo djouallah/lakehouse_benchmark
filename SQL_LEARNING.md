@@ -1,79 +1,76 @@
 # What can SQL say?
 
 Speed is one way to compare engines. This is another: how much of a data engineer's job can be
-written in SQL alone, before Python or Jinja has to write the SQL. 21 small probes on made-up rows,
-run on local files in CI ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52280822030), 2026-12-28).
+written in SQL alone, before Python or Jinja has to write the SQL. 21 small probes on Iceberg tables
+in OneLake, through the REST catalog ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539), 2026-12-28).
 
-- **native**: the SQL says it directly.
-- **workaround**: possible, by a detour. The detour is in the probe file.
-- **no**: every form we tried failed. If you know one that works, add a `TRY` to the probe file.
+The grid is the [SQL tab](https://djouallah.github.io/lakehouse_benchmark/#sql); hover a cell for how
+it is done, or for the engine's error.
 
-| Need | DuckDB 2.0.1 | Spark 4.3.0 | Polars 2.2.0 |
-|---|---|---|---|
-| **Names from a variable** | | | |
-| Read from a schema | native | native | no |
-| Write to a schema | workaround | native | no |
-| Create a schema | workaround | native | no |
-| `SELECT` from a table | native | native | no |
-| `INSERT` into a table | workaround | native | no |
-| `MERGE` into a table | workaround | native | no |
-| `CREATE` and `DROP` a table | workaround | native | no |
-| Select a column | native | native | native |
-| Run any statement built as text | workaround | native | no |
-| **Functions** | | | |
-| Take a table, return a table | native | workaround | workaround |
-| Generic `dedup(table, key)` | native | workaround | workaround |
-| Pass a lambda to your own function | native | workaround | no |
-| Pass a named function as a value | workaround | workaround | workaround |
-| Return a function | workaround | workaround | no |
-| **Columns as data** | | | |
-| Read a CSV with a column list kept in a table | workaround | native | no |
-| Cast only the columns a list names | native | workaround | no |
-| `MERGE` without naming the columns | native | native | workaround |
-| **Control** | | | |
-| Create a table only `IF` a check holds | workaround | native | no |
-| Loop over a list of tables | workaround | native | no |
-| Stop when a check fails | native | native | workaround |
-| Roll back two tables together | native | no | no |
+| | Native | Workaround | No |
+|---|---:|---:|---:|
+| Spark 4.1.4 | 14 | 6 | 1 |
+| DuckDB 2.0.1 | 9 | 10 | 2 |
+| Iceblood 0.3.0 | 9 | 11 | 1 |
+| LakeSail 0.8.0 | 2 | 3 | 16 |
+| Polars (main, 2026-12-21) | 1 | 5 | 15 |
+
+- **Native**: the SQL says it directly.
+- **Workaround**: possible, by a detour.
+- **No**: every form we tried failed. If you know one that works, add a `TRY` to the probe file.
 
 ## Learnings
 
-**DuckDB and Spark are strong in opposite places.** Spark has the control: `IDENTIFIER()`,
-`EXECUTE IMMEDIATE`, `IF` and `FOR`. DuckDB has the composition: a macro can take a table, a column
-name or a lambda. Neither has both.
+**Spark has the control, DuckDB and Iceblood have the composition.** Spark has `IDENTIFIER()`,
+`EXECUTE IMMEDIATE`, `IF` and `FOR`. In DuckDB and Iceblood a macro can take a table, a column name or a
+lambda, so a generic `dedup(table, key)` is one statement. None of them has both.
 
 **DuckDB can be dynamic when it reads, not when it writes.** `query_table()` takes a computed name in
-`FROM`, but no `INSERT`, `MERGE`, `CREATE` or `DROP` does. `SET schema = getvariable('env')` covers
-the dev or prod case, for tables in one schema.
+`FROM`; no `INSERT`, `MERGE`, `CREATE` or `DROP` does. For dev and prod,
+`SET schema = getvariable('env')` works. Iceblood is the same.
 
 **DuckDB has a hidden `EXECUTE IMMEDIATE`.** `COPY` writes the generated SQL to `schema.sql`, and
-`IMPORT DATABASE` runs it. It covers every dynamic write, `IF` and loops, all in SQL. It is a hack:
-it needs a folder it can write to, and nobody would guess it from reading the script.
+`IMPORT DATABASE` runs it. Iceblood runs it too. It is a hack: it needs a folder it can write to, and
+nobody would guess it from reading the script.
 
-**In Spark, a function cannot use its parameter as a table name.** `IDENTIFIER()` wants a constant, and
-a parameter is not one. The way around is a function that returns the query as text, which
-`EXECUTE IMMEDIATE` runs. That is what a Jinja macro does.
+**No engine changes two OneLake tables in one transaction.** DuckDB and Iceblood have the SQL, and both
+refuse it because the catalog has no commit for several tables. It also stops the DuckDB hack from
+loading two tables in one go: `IMPORT DATABASE` is one transaction. Iceblood's is not.
 
-**No engine has functions as values.** None can return a function, or take one by its name. DuckDB
-takes a lambda as an argument, and that is as far as it goes. The workarounds pass text around.
+**A catalog changes what the SQL can do.** On DuckDB, `CREATE MACRO` fails in an Iceberg catalog, which
+cannot store functions: `CREATE TEMP MACRO` works. On Spark, OneLake refuses `CREATE TABLE AS`: create,
+then insert.
 
-**Polars SQL is a query language, not a scripting one.** Its parameters are values and come from
-Python, so a table name cannot be one. Names, loops and conditions are Python's job there.
+**No engine has functions as values.** None returns a function. The workarounds pass the SQL around as
+text, which is what a Jinja macro does.
 
-**The dbt connection.** The needs that are not native are what Jinja is used for: names,
-loops, conditions and reusable functions. On Spark, SQL now covers most of the first three.
-Reusable functions are the gap that is left.
+**LakeSail runs Spark's queries, not yet its scripts.** Variables, `EXECUTE IMMEDIATE`, scripting and SQL
+functions do not parse. `IDENTIFIER()` works in a query, with the name passed from Python.
+
+**Polars SQL is a query language.** Table names, loops and conditions are Python's job there.
+
+**The dbt connection.** Jinja is used for names, loops, conditions and reusable functions. On Spark, SQL
+covers the first three. Reusable functions are the gap that is left.
+
+## Filed
+
+- Iceblood: [#1698](https://github.com/nicosuave/iceblood/issues/1698), [#1699](https://github.com/nicosuave/iceblood/issues/1699)
+- Polars: [#31866](https://github.com/pola-rs/polars/issues/31866), [#31867](https://github.com/pola-rs/polars/issues/31867), [#31868](https://github.com/pola-rs/polars/issues/31868)
+- LakeSail: [#3464](https://github.com/lakehq/sail/issues/3464), [#3465](https://github.com/lakehq/sail/issues/3465), [#3466](https://github.com/lakehq/sail/issues/3466), [#3467](https://github.com/lakehq/sail/issues/3467); `IDENTIFIER()` in writes was already [#1444](https://github.com/lakehq/sail/issues/1444)
 
 ## Limits
 
-- The tables are DuckDB's own, Delta on Spark, and a local Iceberg catalog on Polars. Nothing here was
-  tried on OneLake.
-- Spark's transactions: `BEGIN ATOMIC` is documented by Databricks; open-source Spark 4.3 refuses it.
+- Spark is 4.1.4: Iceberg has no Spark 4.3 build. It runs without Iceberg's SQL extension here. With it,
+  `CREATE FUNCTION` with a parameter fails with an empty `UnsupportedOperationException`.
 - T-SQL is not here: the bench has no Fabric Warehouse connection.
 
 ## Run it
 
-The probes are [`sql_probes/duckdb.sql`](sql_probes/duckdb.sql), [`spark.sql`](sql_probes/spark.sql)
-and [`polars.sql`](sql_probes/polars.sql). A grade is never typed in: a `TRY` counts only when it
-returns the rows it expects. Pushing a change to them runs the `sql probes` workflow, and the grid is
-in the run's summary, with every error in the log.
+The probes are [`duckdb.sql`](sql_probes/duckdb.sql), which Iceblood is asked too,
+[`spark.sql`](sql_probes/spark.sql), which LakeSail is asked too, and [`polars.sql`](sql_probes/polars.sql).
+A grade is never typed in: a `TRY` counts only when it returns the rows it expects.
+
+```bash
+gh workflow run sql_probes.yml                    # a check, the grid in the run's summary
+gh workflow run sql_probes.yml -f publish=true    # and the SQL tab
+```

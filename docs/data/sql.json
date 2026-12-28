@@ -1,0 +1,588 @@
+{
+ "engines": {
+  "duckdb_iceberg": {
+   "version": "2.0.1",
+   "run": "52293063539",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "date": "2026-12-28"
+  },
+  "iceblood_iceberg": {
+   "version": "0.3.0",
+   "run": "52293063539",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "date": "2026-12-28"
+  },
+  "pyspark_iceberg": {
+   "version": "4.1.4",
+   "run": "52293063539",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "date": "2026-12-28"
+  },
+  "lakesail_iceberg": {
+   "version": "0.8.0",
+   "run": "52293063539",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "date": "2026-12-28"
+  },
+  "polars_iceberg": {
+   "version": "main fb0949a5fa",
+   "run": "52293063539",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52293063539",
+   "date": "2026-12-28"
+  }
+ },
+ "groups": [
+  "Names from a variable",
+  "Functions",
+  "Columns as data",
+  "Control"
+ ],
+ "rows": [
+  {
+   "group": "Names from a variable",
+   "label": "Read from a schema named by a variable",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "query_table() takes a computed name"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "query_table() takes a computed name"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IDENTIFIER()"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "IDENTIFIER() with a query parameter, the name passed from Python. Not directly: IDENTIFIER(): attribute ObjectName([Identifier(\"env\")]) is missing from the schema: cannot resolve attribute | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, '"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a parameter as the table name: sql parser error: Expected: identifier, found: $schema_t at Line: 1, Column: 27"
+    }
+   }
+  },
+  {
+   "group": "Names from a variable",
+   "label": "Write to a schema named by a variable",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "SET schema takes a variable, then write unqualified. Not directly: query_table() as the target: Parser Error: syntax error at or near \"(\" LINE 1: insert into query_table(getvariable('env') || '.a') values (1) ^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "SET schema takes a variable, then write unqualified. Not directly: query_table() as the target: 1:36: found `(` where `)` should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IDENTIFIER()"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "IDENTIFIER(): invalid argument: found | at 27:28 expected ',', or ')' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input | setup "
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a parameter as the table name: sql parser error: Expected: identifier, found: $schema_a at Line: 1, Column: 13"
+    }
+   }
+  },
+  {
+   "group": "Names from a variable",
+   "label": "Create a schema named by a variable",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: an expression as the name: Parser Error: syntax error at or near \"(\" LINE 1: create schema getvariable('env') || '_new' ^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: an expression as the name: 1:26: found `(` where the end of the statement should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IDENTIFIER()"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "IDENTIFIER(): invalid argument: found ( at 24:25 expected '.', 'COMMENT', 'LOCATION', 'WITH', ';', or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something e"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a parameter as the name: sql parser error: Expected: identifier, found: $new_schema at Line: 1, Column: 15"
+    }
+   }
+  },
+  {
+   "group": "Names from a variable",
+   "label": "SELECT from a table named by a variable",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "query_table()"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "query_table()"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IDENTIFIER()"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "IDENTIFIER() with a query parameter, the name passed from Python. Not directly: IDENTIFIER(): attribute ObjectName([Identifier(\"tbl_name\")]) is missing from the schema: cannot resolve attribute | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something el"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a parameter as the table name: sql parser error: Expected: identifier, found: $tbl at Line: 1, Column: 27"
+    }
+   }
+  },
+  {
+   "group": "Names from a variable",
+   "label": "INSERT into a table named by a variable",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: query_table() as the target: Parser Error: syntax error at or near \"(\" LINE 1: insert into query_table(getvariable('tbl')) values (9, 'z') ^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: query_table() as the target: 1:36: found `(` where `)` should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IDENTIFIER()"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "IDENTIFIER(): [TABLE_OR_VIEW_NOT_FOUND] The table or view `IDENTIFIER` cannot be found | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end "
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a parameter as the table name: sql parser error: Expected: identifier, found: $tbl at Line: 1, Column: 13"
+    }
+   }
+  },
+  {
+   "group": "Names from a variable",
+   "label": "MERGE into a table named by a variable",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: query_table() as the target: Parser Error: syntax error at or near \"(\" LINE 1: merge into query_table(getvariable('tbl')) t using (select 2 as id, 'new' as name... ^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: query_table() as the target: 1:23: found `(` where USING should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IDENTIFIER()"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "IDENTIFIER(): invalid argument: found ( at 21:22 expected '.', 'AS', identifier, or 'USING' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a parameter as the table name: sql parser error: Expected: identifier, found: $tbl at Line: 1, Column: 12"
+    }
+   }
+  },
+  {
+   "group": "Names from a variable",
+   "label": "CREATE and DROP a table named by a variable",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "write the statements to a file, IMPORT DATABASE runs them. Not directly: IDENTIFIER(): Parser Error: syntax error at or near \"(\" LINE 1: create table identifier(getvariable('tbl') || '2') as select 1 as x ^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "write the statements to a file, IMPORT DATABASE runs them. Not directly: IDENTIFIER(): 1:36: found `(` where a type should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IDENTIFIER()"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "IDENTIFIER(): invalid argument: found | at 33:34 expected data type | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input | setup `D"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a parameter as the table name: sql parser error: Expected: identifier, found: $tbl2 at Line: 1, Column: 14"
+    }
+   }
+  },
+  {
+   "group": "Names from a variable",
+   "label": "Select a column named by a variable",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "COLUMNS() with a lambda"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "COLUMNS() with a lambda"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IDENTIFIER()"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "IDENTIFIER() with a query parameter, the name passed from Python. Not directly: IDENTIFIER(): attribute ObjectName([Identifier(\"col_name\")]) is missing from the schema: cannot resolve attribute | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something el"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "COLUMNS() with a query parameter, the name passed from Python. Not directly: COLUMNS() with a query parameter, the name passed from Python: returned [(1,), (1,), (2,)]"
+    }
+   }
+  },
+  {
+   "group": "Names from a variable",
+   "label": "Run any statement built as text",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: EXECUTE IMMEDIATE: Parser Error: syntax error at or near \"'insert into dev.a values (1)'\" LINE 1: execute immediate 'insert into dev.a values (1)' ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: EXECUTE IMMEDIATE: 1:19: found 'insert into dev.a values (1)' where the end of the statement should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "EXECUTE IMMEDIATE"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "EXECUTE IMMEDIATE: invalid argument: found EXECUTE at 0:7 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, "
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "EXECUTE IMMEDIATE: `EXECUTE` statements are not supported In the SQL statement: EXECUTE IMMEDIATE $txt"
+    }
+   }
+  },
+  {
+   "group": "Functions",
+   "label": "Write a function that takes a table and returns a table",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "a table macro over query_table()"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "a table macro over query_table()"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "a query template in a variable, EXECUTE IMMEDIATE binds the name. Not directly: a SQL table function over IDENTIFIER(parameter): [NOT_A_CONSTANT_STRING.NOT_CONSTANT] The expression outer(first_rows.tbl) used for the routine or clause IDENTIFIER must be a constant STRING which is NOT NULL. To be considered constant the expressio"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "a SQL table function over IDENTIFIER(parameter): invalid argument: found FUNCTION at 17:25 expected 'EXTERNAL', 'TABLE', or 'VIEW' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "the macro reads a fixed temp table, replaced before each call. Not directly: a table macro, the parameter in FROM: relation 'tbl' was not found; no default catalog is set In the SQL statement: SELECT COUNT(*) AS n FROM first_rows(lake.dev.t)"
+    }
+   }
+  },
+  {
+   "group": "Functions",
+   "label": "Write a generic dedup(table, key)",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "a table macro, the key read from the row as a struct"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "a table macro, the key read from the row as a struct"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "a query template in a variable, EXECUTE IMMEDIATE binds the names. Not directly: a SQL table function over IDENTIFIER(parameter): [NOT_A_CONSTANT_STRING.NOT_CONSTANT] The expression outer(dedup.tbl) used for the routine or clause IDENTIFIER must be a constant STRING which is NOT NULL. To be considered constant the expression mus"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "a SQL table function over IDENTIFIER(parameter): invalid argument: found FUNCTION at 17:25 expected 'EXTERNAL', 'TABLE', or 'VIEW' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "the table through a fixed temp table, the key as a pattern for COLUMNS(). Not directly: a table macro with both as parameters: macro 'dedup' uses parameter 'key' in a query, where its value cannot read columns"
+    }
+   }
+  },
+  {
+   "group": "Functions",
+   "label": "Pass a lambda to your own function",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "a macro parameter used where a lambda goes"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "a macro parameter used where a lambda goes"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "the lambda as text, EXECUTE IMMEDIATE runs it. Not directly: an untyped parameter: [PARSE_SYNTAX_ERROR] Syntax error at or near ')'. SQLSTATE: 42601 (line 1, pos 51) == SQL == CREATE TEMPORARY FUNCTION apply_all(l ARRAY<INT>, f) RETURNS ARRAY<INT> RETURN transform(l, f) ------------"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "an untyped parameter: invalid argument: found FUNCTION at 17:25 expected 'EXTERNAL', 'TABLE', or 'VIEW' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a macro parameter used where a lambda goes: macro 'apply_all' has no definition for the given arguments"
+    }
+   }
+  },
+  {
+   "group": "Functions",
+   "label": "Pass a named function as a value",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "wrap it in a lambda. Not directly: its name as the argument: Binder Error: Referenced column \"inc\" was not found because the FROM clause is missing LINE 1: select list_transform([1, 2], inc) ^^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "wrap it in a lambda. Not directly: its name as the argument: 1:8: list_transform takes a lambda, as in `lambda x: x + 1`"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "call it by a name held in a variable. Not directly: its name as the argument: [UNRESOLVED_COLUMN.WITHOUT_SUGGESTION] A column, variable, or function parameter with name `inc` cannot be resolved. SQLSTATE: 42703; line 1 pos 30; 'Project [unresolvedalias('transform(array(1, 2), '"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "its name as the argument: invalid argument: found FUNCTION at 17:25 expected 'EXTERNAL', 'TABLE', or 'VIEW' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "wrap it in a lambda. Not directly: its name as the argument: the second argument of LIST_TRANSFORM must be a lambda, as in `lambda x: x + 1` SQL at line 1, column 8: LINE 1: SELECT LIST_TRANSFORM([1, 2], inc) AS r ^ Resolved plan until failure: ---> FAILED HERE"
+    }
+   }
+  },
+  {
+   "group": "Functions",
+   "label": "Write a function that returns a function",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "return the lambda as text, query() runs it. Not directly: a macro whose body is a lambda: Binder Error: invalid lambda expression"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "return the lambda as text, query() runs it. Not directly: a macro whose body is a lambda: 1:32: found `lambda` where an expression should be"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "return the lambda as text, EXECUTE IMMEDIATE runs it. Not directly: a function whose body is a lambda: An error occurred while calling o1111.sql. : org.apache.spark.sql.catalyst.analysis.UnresolvedException: [INTERNAL_ERROR] Invalid call to dataType on unresolved object SQLSTATE: XX000 at org.apache.sp"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "a function whose body is a lambda: invalid argument: found FUNCTION at 17:25 expected 'EXTERNAL', 'TABLE', or 'VIEW' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a macro whose body is a lambda: one (and only one) statement can be parsed at a time"
+    }
+   }
+  },
+  {
+   "group": "Columns as data",
+   "label": "Read a CSV with a column list kept in a table",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "build the struct as text, query() turns it into a value. Not directly: build the columns argument from the table: Binder Error: read_csv columns requires a struct as input LINE 1: from read_csv('people.csv', header = false, columns = getvariable... ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "write the CREATE TABLE to a file, IMPORT DATABASE runs it. Not directly: build the columns argument from the table: 1:6: columns of read_csv takes a struct of types, such as {'id': 'BIGINT', 'name': 'VARCHAR'}"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "from_csv() with the schema in a variable"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "from_csv() with the schema in a variable: invalid argument: [INVALID_SET_SYNTAX] Expected format is 'SET', 'SET key', or 'SET key=value'. If you want to include special characters in key, or include semicolon in value, please use backquotes, "
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "a columns argument from a subquery: `read_csv` option 'columns' is not supported in SQL: select the columns in the SELECT list; to set their types, use schema SQL at line 1, column 59: LINE 1: ... FROM read_csv('people.csv', has_header "
+    }
+   }
+  },
+  {
+   "group": "Columns as data",
+   "label": "Cast only the columns a list names",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "CAST over COLUMNS() with a lambda"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "CAST over COLUMNS() with the list"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "build the select list as text, EXECUTE IMMEDIATE runs it. Not directly: COLUMNS() with a lambda: [UNRESOLVED_ROUTINE] Cannot resolve routine `COLUMNS` on search path [`system`.`builtin`, `system`.`session`, `onelake`]. SQLSTATE: 42883; line 1 pos 12"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "COLUMNS() with a lambda: unknown function: COLUMNS | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE tbl_name = '"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "CAST over COLUMNS() with a pattern: 'Expr: cs.by_name('a', 'b', require_all=true)' not allowed in this context/location In the SQL statement: SELECT CAST(COLUMNS($nums) AS DOUBLE), c FROM lake.dev.raw This error occurred in the followin"
+    }
+   }
+  },
+  {
+   "group": "Columns as data",
+   "label": "MERGE without naming the columns",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "UPDATE and INSERT with no column list"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "UPDATE and INSERT with no column list"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "UPDATE SET * and INSERT *"
+    },
+    "lakesail_iceberg": {
+     "o": "supported",
+     "n": "UPDATE SET * and INSERT *"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "INSERT OVERWRITE the whole table with kept and new rows. Not directly: UPDATE SET * and INSERT *: UPDATE SET * is not yet supported in MERGE (WHEN clause 1); write the assignments, as `UPDATE SET id = s.id, v = s.v` In the SQL statement: MERGE INTO lake.dev.t AS t USING (SELECT * FROM (VALUES (2, "
+    }
+   }
+  },
+  {
+   "group": "Control",
+   "label": "Create a table only IF a check holds",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "CASE picks the statement, written to a file for IMPORT DATABASE to run. Not directly: IF: Parser Error: syntax error at or near \"if\" LINE 1: if (select count(*) from dev.t) = 3 then... ^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "CASE picks the statement, written to a file for IMPORT DATABASE to run. Not directly: IF: 1:1: found `if` where a statement should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "IF in a script"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "IF in a script: invalid argument: found BEGIN at 0:5 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "IF: `IF` statements are not supported In the SQL statement: IF (SELECT COUNT(*) FROM lake.dev.t) = 3 THEN CREATE TABLE lake.dev...."
+    }
+   }
+  },
+  {
+   "group": "Control",
+   "label": "Loop over a list of tables and load each",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "FOR: Parser Error: syntax error at or near \"for\" LINE 1: for r in (from dev.todo) do insert into... ^^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "one statement per row written to a file, IMPORT DATABASE runs them. Not directly: FOR: 1:1: found `for` where a statement should be"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "FOR with IDENTIFIER() on the loop variable"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "FOR with IDENTIFIER() on the loop variable: invalid argument: found BEGIN at 0:5 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "FOR in a script: sql parser error: Expected: end of statement, found: FOR at Line: 1, Column: 7"
+    }
+   }
+  },
+  {
+   "group": "Control",
+   "label": "Stop the script when a check fails",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "error()"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "error()"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "raise_error()"
+    },
+    "lakesail_iceberg": {
+     "o": "supported",
+     "n": "raise_error()"
+    },
+    "polars_iceberg": {
+     "o": "supported",
+     "n": "error()"
+    }
+   }
+  },
+  {
+   "group": "Control",
+   "label": "Write two tables in one transaction, roll back both",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "BEGIN and ROLLBACK: TransactionContext Error: Iceberg REST Catalog cannot commit this transaction atomically because it would require multiple table commit requests without atomic multi-table commit support"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "BEGIN and ROLLBACK: 1:1: a transaction can't change both dev.a and dev.b: the catalog onelake can't change several tables at once"
+    },
+    "pyspark_iceberg": {
+     "o": "no",
+     "n": "BEGIN TRANSACTION and ROLLBACK: [PARSE_SYNTAX_ERROR] Syntax error at or near end of input. SQLSTATE: 42601 (line 1, pos 17) == SQL == BEGIN TRANSACTION -----------------^^^"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "BEGIN TRANSACTION and ROLLBACK: invalid argument: found BEGIN at 0:5 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "BEGIN and ROLLBACK: `BEGIN` is not supported: there are no transactions, and each statement applies as it runs In the SQL statement: BEGIN"
+    }
+   }
+  }
+ ]
+}
