@@ -121,7 +121,13 @@ select (select x from dev.t2), (select x from dev.t);
 
 -- TRY workaround: write the statements to a file, IMPORT DATABASE runs them
 -- EXPECT [[1, 5]]
-copy (select 'create table ' || getvariable('tbl') || '2 as select 1 as x; drop table ' || getvariable('tbl') || ';') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+copy (select 'create table ' || getvariable('tbl') || '2 as select 1 as x;') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+copy (select 'drop table ' || getvariable('tbl') || ';') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
 
 copy (select '' where false) to 'load.sql' (format csv, header false);
 
@@ -162,41 +168,41 @@ select count(*) from dev.a;
 -- PROBE 5 Write a function that takes a table and returns a table
 -- TRY native: a table macro over query_table()
 -- EXPECT [[2]]
-create macro first_rows(tbl, n) as table from query_table(tbl) limit n;
+create temp macro first_rows(tbl, n) as table from query_table(tbl) limit n;
 
 select count(*) from first_rows(getvariable('tbl'), 2);
 
 -- PROBE 6 Write a generic dedup(table, key)
 -- TRY native: a table macro, the key read from the row as a struct
 -- EXPECT [[1], [2]]
-create macro dedup(tbl, key) as table from query_table(tbl) r qualify row_number() over (partition by struct_extract(r, key)) = 1;
+create temp macro dedup(tbl, key) as table from query_table(tbl) r qualify row_number() over (partition by struct_extract(r, key)) = 1;
 
 select id from dedup(getvariable('tbl'), getvariable('col'));
 
 -- PROBE 7a Pass a lambda to your own function
 -- TRY native: a macro parameter used where a lambda goes
 -- EXPECT [[[2, 3]]]
-create macro apply_all(l, f) as list_transform(l, f);
+create temp macro apply_all(l, f) as list_transform(l, f);
 
 select apply_all([1, 2], lambda x: x + 1);
 
 -- PROBE 7b Pass a named function as a value
 -- TRY native: its name as the argument
 -- EXPECT [[[2, 3]]]
-create macro inc(x) as x + 1;
+create temp macro inc(x) as x + 1;
 
 select list_transform([1, 2], inc);
 
 -- TRY workaround: wrap it in a lambda
 -- EXPECT [[[2, 3]]]
-create macro inc(x) as x + 1;
+create temp macro inc(x) as x + 1;
 
 select list_transform([1, 2], lambda x: inc(x));
 
 -- PROBE 7c Write a function that returns a function
 -- TRY native: a macro whose body is a lambda
 -- EXPECT [[[4, 5]]]
-create macro adder(n) as (lambda x: x + n);
+create temp macro adder(n) as (lambda x: x + n);
 
 select list_transform([1, 2], adder(3));
 
@@ -208,7 +214,7 @@ select list_transform([1, 2], getvariable('add3'));
 
 -- TRY workaround: return the lambda as text, query() runs it
 -- EXPECT [[[4, 5]]]
-create macro adder(n) as 'lambda x: x + ' || n;
+create temp macro adder(n) as 'lambda x: x + ' || n;
 
 from query('select list_transform([1, 2], ' || adder(3) || ')');
 

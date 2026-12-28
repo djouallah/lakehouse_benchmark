@@ -8,7 +8,8 @@ difference between the two columns is a difference between the engines.
 
 Every table is an Iceberg table in OneLake, through the REST catalog and the bench's own
 connections. `dev` and `prod` in the files are the namespaces sqlprobe_<engine>_dev and _prod.
-The tables are made once; after a TRY, the ones it changed (their metadata file moved) are made again.
+The tables are made once; after a TRY, the ones it changed (their metadata file moved) are made
+again.
 
 A probe file is plain SQL with marker comments. Statements are separated by blank lines.
 
@@ -46,6 +47,8 @@ ENGINES = {
     "lakesail": "spark.sql",
     "polars": "polars.sql",
 }
+# The network's answer, not the engine's: asked once more.
+TRANSIENT = re.compile(r"was lost|timed? ?out|connection (reset|closed)|\b(429|50[0234])\b", re.I)
 PAGE_DATA = REPO / "docs" / "data" / "sql.json"
 PAGE_ENGINE = {"spark": "pyspark_iceberg"}  # the page's names: every other one is <engine>_iceberg
 # A probe's group on the page, by the number its id starts with.
@@ -221,7 +224,7 @@ class LakeSail:
     packages = ("pysail", "pyspark-client")
 
     def __init__(self, cfg):
-        from bench.tpch.engines.lakesail_iceberg import LakesailIceberg
+        from bench.capability.engines.lakesail_iceberg import LakesailIceberg
 
         self.engine = LakesailIceberg(cfg)
         self.engine.setup()
@@ -278,9 +281,9 @@ class Tables:
         self.scratch = f"{prefix(engine)}dev_new"
         self.create, self.session = {}, []
         for statement in setup:
-            made = re.match(r"(?i)create table (?:lake\.)?(\w+)\.(\w+)", statement)
+            made = re.match(r"(?i)(?:create table|insert into) (?:lake\.)?(\w+)\.(\w+)", statement)
             if made:
-                self.create[made.groups()] = statement
+                self.create.setdefault(made.groups(), []).append(statement)
             else:
                 self.session.append(statement)
         self.seen: dict[tuple, str] = {}
@@ -300,6 +303,19 @@ class Tables:
             self.catalog.drop_namespace(self.scratch)
         self.seen = {}
 
+    def _make(self, name: tuple, execute) -> None:
+        for left in (2, 1, 0):
+            try:
+                for statement in self.create[name]:
+                    execute(statement)
+                return
+            except Exception as exc:  # noqa: BLE001 - OneLake drops a request now and then
+                if not left:
+                    raise
+                print(f"  making {name[1]} again: {one_line(exc)}")
+                if self.catalog.table_exists(name):
+                    self._drop(name)
+
     def restore(self, execute) -> None:
         """A table that cannot be made is the harness's failure, not an answer, so it raises."""
         for namespace in self.namespaces:
@@ -310,9 +326,9 @@ class Tables:
                 ).metadata_location != self.seen.get(tuple(name)):
                     self._drop(name)
                     self.seen.pop(tuple(name), None)
-        for name, statement in self.create.items():
+        for name in self.create:
             if name not in self.seen or not self.catalog.table_exists(name):
-                execute(statement)
+                self._make(name, execute)
                 self.seen[name] = self.catalog.load_table(name).metadata_location
         if self.catalog.namespace_exists(self.scratch):
             for name in self.catalog.list_tables(self.scratch):
@@ -346,6 +362,10 @@ def run(engine: str, parts: Path) -> int:
         for trial in probe["tries"]:
             tables.restore(client.fresh(spec["params"]))
             why = attempt(client.fresh(spec["params"]), tables.session, trial)
+            if TRANSIENT.search(why):
+                print(f"  asking {probe['id']} again: {why}")
+                tables.restore(client.fresh(spec["params"]))
+                why = attempt(client.fresh(spec["params"]), tables.session, trial)
             trial["error"] = why.replace(prefix(engine), "")
         probe["grade"] = grade(probe["tries"])
         print(f"\n{probe['grade'].upper():<11} {probe['id']} {probe['need']}")

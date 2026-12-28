@@ -2,19 +2,30 @@
 -- Statements are separated by blank lines. Every TRY starts from the SETUP below.
 
 -- SETUP
-CREATE TABLE dev.t USING iceberg AS SELECT * FROM VALUES (1, 'a'), (1, 'b'), (2, 'c') AS v(id, name);
+-- CREATE then INSERT: OneLake refuses the staged create behind Spark's CREATE TABLE AS.
+CREATE TABLE dev.t (id INT, name STRING) USING iceberg;
 
-CREATE TABLE prod.t USING iceberg AS SELECT * FROM VALUES (3, 'p') AS v(id, name);
+INSERT INTO dev.t VALUES (1, 'a'), (1, 'b'), (2, 'c');
 
-CREATE TABLE dev.layout USING iceberg AS SELECT * FROM VALUES (1, 'id', 'INT'), (2, 'name', 'STRING'), (3, 'score', 'DOUBLE') AS v(pos, name, typ);
+CREATE TABLE prod.t (id INT, name STRING) USING iceberg;
 
-CREATE TABLE dev.raw USING iceberg AS SELECT '1.5' AS a, '2' AS b, 'x' AS c;
+INSERT INTO prod.t VALUES (3, 'p');
+
+CREATE TABLE dev.layout (pos INT, name STRING, typ STRING) USING iceberg;
+
+INSERT INTO dev.layout VALUES (1, 'id', 'INT'), (2, 'name', 'STRING'), (3, 'score', 'DOUBLE');
+
+CREATE TABLE dev.raw (a STRING, b STRING, c STRING) USING iceberg;
+
+INSERT INTO dev.raw VALUES ('1.5', '2', 'x');
 
 CREATE TABLE dev.a (i INT) USING iceberg;
 
 CREATE TABLE dev.b (i INT) USING iceberg;
 
-CREATE TABLE dev.todo USING iceberg AS SELECT * FROM VALUES ('dev.a'), ('dev.b') AS v(tbl);
+CREATE TABLE dev.todo (tbl STRING) USING iceberg;
+
+INSERT INTO dev.todo VALUES ('dev.a'), ('dev.b');
 
 DECLARE VARIABLE env = 'dev';
 
@@ -76,14 +87,14 @@ SELECT name FROM dev.t WHERE id = 2;
 
 -- PROBE 2d CREATE and DROP a table named by a variable
 -- TRY native: IDENTIFIER()
--- EXPECT [[1, 5]]
-CREATE TABLE IDENTIFIER(tbl_name || '2') AS SELECT 1 AS x;
+-- EXPECT [[0, 0]]
+CREATE TABLE IDENTIFIER(tbl_name || '2') (x INT) USING iceberg;
 
 DROP TABLE IDENTIFIER(tbl_name);
 
-CREATE TABLE dev.t AS SELECT 5 AS x;
+CREATE TABLE dev.t (x INT) USING iceberg;
 
-SELECT (SELECT x FROM dev.t2), (SELECT x FROM dev.t);
+SELECT (SELECT count(x) FROM dev.t2), (SELECT count(x) FROM dev.t);
 
 -- PROBE 3 Select a column named by a variable
 -- TRY native: IDENTIFIER()
@@ -240,7 +251,7 @@ SELECT * FROM dev.t;
 -- EXPECT [[0]]
 BEGIN
   IF (SELECT count(*) FROM dev.t) = 3 THEN
-    CREATE TABLE dev.flag (i INT);
+    CREATE TABLE dev.flag (i INT) USING iceberg;
   END IF;
 END;
 
