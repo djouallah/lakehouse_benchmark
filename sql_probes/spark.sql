@@ -115,10 +115,18 @@ CREATE TEMPORARY FUNCTION first_rows(tbl TABLE) RETURNS TABLE (id INT, name STRI
 SELECT count(*) FROM first_rows(TABLE(dev.t));
 
 -- TRY workaround: a query template in a variable, EXECUTE IMMEDIATE binds the name
--- EXPECT [[2]]
-DECLARE VARIABLE first_rows = 'SELECT count(*) FROM (SELECT * FROM IDENTIFIER(:tbl) LIMIT 2)';
+-- EXPECT [[1, "a"], [1, "b"], [2, "c"]]
+DECLARE VARIABLE first_rows = 'SELECT * FROM IDENTIFIER(:tbl) LIMIT 3';
 
 EXECUTE IMMEDIATE first_rows USING 'dev.t' AS tbl;
+
+-- TRY workaround: a function that returns the query as text, EXECUTE IMMEDIATE runs it
+-- EXPECT [[1, "a"], [1, "b"], [2, "c"]]
+CREATE TEMPORARY FUNCTION first_rows(tbl STRING) RETURNS STRING RETURN 'SELECT * FROM ' || tbl || ' LIMIT 3';
+
+SET VAR txt = first_rows('dev.t');
+
+EXECUTE IMMEDIATE txt;
 
 -- PROBE 6 Write a generic dedup(table, key)
 -- TRY native: a SQL table function over IDENTIFIER(parameter)
@@ -132,6 +140,14 @@ SELECT id FROM dedup('dev.t', 'id');
 DECLARE VARIABLE dedup = 'SELECT id FROM (SELECT *, row_number() OVER (PARTITION BY IDENTIFIER(:key) ORDER BY 1) AS rn FROM IDENTIFIER(:tbl)) WHERE rn = 1';
 
 EXECUTE IMMEDIATE dedup USING 'dev.t' AS tbl, 'id' AS key;
+
+-- TRY workaround: a function that returns the query as text, EXECUTE IMMEDIATE runs it
+-- EXPECT [[1], [2]]
+CREATE TEMPORARY FUNCTION dedup(tbl STRING, key STRING) RETURNS STRING RETURN 'SELECT id FROM (SELECT *, row_number() OVER (PARTITION BY ' || key || ' ORDER BY 1) AS rn FROM ' || tbl || ') WHERE rn = 1';
+
+SET VAR txt = dedup('dev.t', 'id');
+
+EXECUTE IMMEDIATE txt;
 
 -- PROBE 7a Pass a lambda to your own function
 -- TRY native: an untyped parameter

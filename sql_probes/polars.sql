@@ -167,9 +167,9 @@ CREATE MACRO first_rows(tbl) AS TABLE SELECT * FROM query_table(tbl) LIMIT 2;
 
 SELECT COUNT(*) AS n FROM first_rows('lake.dev.t');
 
--- TRY workaround: the macro reads a fixed view, replaced before each call
+-- TRY workaround: the macro reads a fixed temp table, replaced before each call
 -- EXPECT [[2]]
-CREATE OR REPLACE VIEW input AS SELECT * FROM lake.dev.t;
+CREATE OR REPLACE TEMP TABLE input AS SELECT * FROM lake.dev.t;
 
 CREATE MACRO first_rows() AS TABLE SELECT * FROM input LIMIT 2;
 
@@ -182,20 +182,28 @@ CREATE MACRO dedup(tbl, key) AS TABLE SELECT * FROM tbl QUALIFY ROW_NUMBER() OVE
 
 SELECT id FROM dedup(lake.dev.t, id);
 
--- TRY workaround: the table through a fixed view, the key as a parameter
+-- TRY workaround: the table through a fixed temp table, the key as a pattern for COLUMNS()
 -- EXPECT [[1], [2]]
-CREATE OR REPLACE VIEW input AS SELECT * FROM lake.dev.t;
+CREATE OR REPLACE TEMP TABLE input AS SELECT * FROM lake.dev.t;
 
-CREATE MACRO dedup(key) AS TABLE SELECT * FROM input QUALIFY ROW_NUMBER() OVER (PARTITION BY key ORDER BY key) = 1;
+CREATE MACRO dedup(key) AS TABLE WITH keyed AS (SELECT *, COLUMNS(key) AS dedup_key FROM input) SELECT * FROM keyed QUALIFY ROW_NUMBER() OVER (PARTITION BY dedup_key ORDER BY dedup_key) = 1;
 
-SELECT id FROM dedup(id);
+SELECT id FROM dedup('^id$');
+
+-- TRY workaround: both fixed names, renamed into a temp table before each call
+-- EXPECT [[1], [2]]
+CREATE OR REPLACE TEMP TABLE input AS SELECT *, id AS dedup_key FROM lake.dev.t;
+
+CREATE MACRO dedup() AS TABLE SELECT * FROM input QUALIFY ROW_NUMBER() OVER (PARTITION BY dedup_key ORDER BY dedup_key) = 1;
+
+SELECT id FROM dedup();
 
 -- PROBE 7a Pass a lambda to your own function
 -- TRY native: a macro parameter used where a lambda goes
 -- EXPECT [[[2, 3]]]
 CREATE MACRO apply_all(l, f) AS LIST_TRANSFORM(l, f);
 
-SELECT apply_all([1, 2], x -> x + 1) AS r;
+SELECT apply_all([1, 2], lambda x: x + 1) AS r;
 
 -- PROBE 7b Pass a named function as a value
 -- TRY native: its name as the argument
@@ -208,34 +216,50 @@ SELECT LIST_TRANSFORM([1, 2], inc) AS r;
 -- EXPECT [[[2, 3]]]
 CREATE MACRO inc(x) AS x + 1;
 
-SELECT LIST_TRANSFORM([1, 2], x -> inc(x)) AS r;
+SELECT LIST_TRANSFORM([1, 2], lambda x: inc(x)) AS r;
 
 -- PROBE 7c Write a function that returns a function
 -- TRY native: a macro whose body is a lambda
 -- EXPECT [[[4, 5]]]
-CREATE MACRO adder(n) AS x -> x + n;
+CREATE MACRO adder(n) AS lambda x: x + n;
 
 SELECT LIST_TRANSFORM([1, 2], adder(3)) AS r;
 
 -- TRY native: the same in parentheses
 -- EXPECT [[[4, 5]]]
-CREATE MACRO adder(n) AS (x -> x + n);
+CREATE MACRO adder(n) AS (lambda x: x + n);
 
 SELECT LIST_TRANSFORM([1, 2], adder(3)) AS r;
 
 -- PROBE 8a Read a CSV with a column list kept in a table
 -- TRY native: a columns argument from a subquery
 -- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
-SELECT * FROM read_csv('people.csv', header = false, columns = (SELECT ARRAY_AGG(name ORDER BY pos) FROM lake.dev.layout));
+SELECT * FROM read_csv('people.csv', has_header => false, columns => (SELECT ARRAY_AGG(name ORDER BY pos) FROM lake.dev.layout));
 
--- TRY native: a names argument from a subquery
+-- TRY native: a new_columns argument from a subquery
 -- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
-SELECT * FROM read_csv('people.csv', header = false, names = (SELECT ARRAY_AGG(name ORDER BY pos) FROM lake.dev.layout));
+SELECT * FROM read_csv('people.csv', has_header => false, new_columns => (SELECT ARRAY_AGG(name ORDER BY pos) FROM lake.dev.layout));
+
+-- TRY native: a schema argument from a subquery
+-- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
+SELECT * FROM read_csv('people.csv', has_header => false, schema => (SELECT ARRAY_AGG(name || ' ' || typ ORDER BY pos) FROM lake.dev.layout));
 
 -- PROBE 8b Cast only the columns a list names
 -- TRY native: CAST over COLUMNS() with a pattern
 -- EXPECT [[1.5, 2.0, "x"]]
 SELECT CAST(COLUMNS($nums) AS DOUBLE), c FROM lake.dev.raw;
+
+-- TRY native: TRY_CAST over COLUMNS(), from a temp table
+-- EXPECT [[1.5, 2.0, "x"]]
+CREATE TEMP TABLE raw AS SELECT * FROM lake.dev.raw;
+
+SELECT TRY_CAST(COLUMNS($nums) AS DOUBLE), c FROM raw;
+
+-- TRY native: the :: cast on COLUMNS(), from a temp table
+-- EXPECT [[1.5, 2.0, "x"]]
+CREATE TEMP TABLE raw AS SELECT * FROM lake.dev.raw;
+
+SELECT COLUMNS($nums)::DOUBLE, c FROM raw;
 
 -- PROBE 9 MERGE without naming the columns
 -- TRY native: UPDATE SET * and INSERT *
@@ -244,13 +268,11 @@ MERGE INTO lake.dev.t AS t USING (SELECT * FROM (VALUES (2, 'new'), (3, 'p')) AS
 
 SELECT * FROM lake.dev.t;
 
--- TRY workaround: DELETE the keys, then INSERT with no column list (two commits, not one)
+-- TRY workaround: INSERT OVERWRITE the whole table with kept and new rows
 -- EXPECT [[1, "a"], [1, "b"], [2, "new"], [3, "p"]]
 CREATE TEMP TABLE batch AS SELECT * FROM (VALUES (2, 'new'), (3, 'p')) AS v(id, name);
 
-DELETE FROM lake.dev.t WHERE id IN (SELECT id FROM batch);
-
-INSERT INTO lake.dev.t SELECT * FROM batch;
+INSERT OVERWRITE lake.dev.t SELECT t.* FROM lake.dev.t AS t ANTI JOIN batch AS b ON t.id = b.id UNION ALL SELECT * FROM batch;
 
 SELECT * FROM lake.dev.t;
 
