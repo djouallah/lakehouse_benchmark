@@ -880,6 +880,12 @@ file naming the partition's files. The other answer is a table of paths, such as
   IMMEDIATE` it. Polars and LakeSail have neither, so Python or Jinja has to supply the list; Polars
   takes it as a bound parameter, `read_csv($files)`. Filed: [polars#31869](https://github.com/pola-rs/polars/issues/31869)
   and [iceblood#1700](https://github.com/nicosuave/iceblood/issues/1700), a list from a subquery.
+- **`CREATE EXTERNAL TABLE` over raw files is asked for** in
+  [polars#31870](https://github.com/pola-rs/polars/issues/31870) and
+  [iceblood#1701](https://github.com/nicosuave/iceblood/issues/1701), on the model of DuckDB's glue
+  extension (`WITH (format, location)`, and Hive's `ADD PARTITION` through its `glue_hive_ddl`
+  grammar). Iceblood 0.3.0 accepts `WITH (format = 'csv', location = ...)`, ignores both and returns
+  an empty table (run 52299407660).
 - **Databend stays on v1.2.968 here.** Later nightlies refuse an Azure location without an account
   key, which OneLake does not have. The opt-in is an open PR,
   [databend#21604](https://github.com/databendlabs/databend/pull/21604). The ETL reads its CSVs the
