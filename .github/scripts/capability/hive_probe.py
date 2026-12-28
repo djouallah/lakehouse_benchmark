@@ -1,0 +1,422 @@
+"""What every Hive support probe shares: the probes, their checks, and the run.
+
+Raw CSVs in OneLake, read from a list of files instead of a folder. Two ways, never mixed:
+
+* the SYMLINK MANIFEST, Hive's own (SymlinkTextInputFormat): each partition folder holds a text
+  file naming the partition's data files, and the engine follows it by itself;
+* a LOG TABLE of file paths, which the statement or the session turns into a list of files.
+
+A client says how it spells each read, as one or more `Plan`s; a probe is a yes when one of them
+returns the right rows. When none does, every refusal is quoted. The fixtures and what they can
+prove are bench/capability/hive.py's.
+
+    from hive_probe import run
+    run(DuckdbHive)
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from harness import (
+    BROKEN,
+    NOOP,
+    REFUSED,
+    SKIPPED,
+    SUPPORTED,
+    Broken,
+    NoOp,
+    Refused,
+    Report,
+    any_wanted,
+    asked,
+    read_without_files,
+    wanted,
+)
+
+from bench import scrub
+from bench.capability.delta import keep
+from bench.capability.hive import DAYS, FOLDER, Fixture, Lake
+from bench.config import Config
+
+DAY = DAYS[1]
+GONE = "the other files deleted"
+
+
+def one_line(text: object, limit: int = 500) -> str:
+    flat = " ".join(scrub.scrub(str(text)).split())
+    return flat if len(flat) <= limit else flat[: limit - 1] + "…"
+
+
+def quote(text: str) -> str:
+    """`text` as a SQL string literal."""
+    return "'" + text.replace("'", "''") + "'"
+
+
+@dataclass
+class Plan:
+    """One way to read a fixture. `names` maps id, v, dt and file to the client's expressions.
+    `setup` runs once, before any file is deleted. `query` turns a SELECT list and a WHERE into the
+    statements to run, the last of which returns the rows."""
+
+    how: str
+    query: Callable[[str, str], list[str]]
+    setup: list[str] = field(default_factory=list)
+    names: dict[str, str] = field(default_factory=dict)
+
+    def statements(self, cols: tuple[str, ...], where: tuple[str, str] | None) -> list[str]:
+        name = lambda c: self.names.get(c, c)  # noqa: E731
+        clause = f" WHERE {name(where[0])} = {quote(where[1])}" if where else ""
+        return self.query(", ".join(name(c) for c in cols), clause)
+
+
+def source(how: str, text: str, setup=(), names=None) -> Plan:
+    """The usual plan: SELECT ... FROM `text`."""
+    return Plan(
+        how,
+        lambda cols, where: [f"SELECT {cols} FROM {text}{where}"],
+        list(setup),
+        dict(names or {}),
+    )
+
+
+def typed(cols: tuple[str, ...], rows) -> list[tuple]:
+    """Rows as every client agrees on them: whole numbers, days as text, a file by its name."""
+    read = {
+        "id": int,
+        "v": int,
+        "dt": lambda x: str(x)[:10],
+        "file": lambda x: str(x).rsplit("/", 1)[-1],
+    }
+    try:
+        return sorted(tuple(read[c](x) for c, x in zip(cols, r, strict=True)) for r in rows)
+    except (TypeError, ValueError) as exc:
+        raise NoOp(f"unexpected values {one_line(rows, 200)}: {exc}") from None
+
+
+def first_that_works(plans: list[Plan], ask: Callable[[Plan], str]) -> str:
+    """The first plan `ask` accepts, or every plan's own reason."""
+    failed: list[tuple[str, Exception]] = []
+    for plan in plans:
+        try:
+            return f"{plan.how}: {ask(plan)}"
+        except (Refused, NoOp, Broken) as exc:
+            print(f"       {plan.how}: {type(exc).__name__}: {one_line(exc)}", flush=True)
+            failed.append((plan.how, exc))
+    kinds = {type(exc) for _, exc in failed}
+    kind = next(k for k in (Broken, NoOp, Refused) if k in kinds)
+    raise kind("; ".join(f"{how}: {one_line(exc, 300)}" for how, exc in failed))
+
+
+class HiveProbe:
+    CLIENT = TITLE = ""
+
+    def __init__(self, cfg: Config):
+        self.cfg = cfg
+        # The paths are in every error an engine raises, and the readings are published.
+        scrub.register(cfg.workspace_id)
+        scrub.register(cfg.lakehouse_id)
+        self.report = Report(reason=lambda exc: one_line(scrub.scrub_exc(exc, 2000)))
+        self.run = "{}_{}_{}".format(
+            self.CLIENT,
+            os.environ.get("GITHUB_RUN_ID", "local"),
+            os.environ.get("GITHUB_RUN_ATTEMPT", "1"),
+        )
+        self.lake = Lake(cfg, self.run)
+        self.version = "no session"
+        self._names = 0
+
+    # == what a client provides ================================================================
+
+    def start(self) -> str:
+        """Start the engine; its version."""
+        raise NotImplementedError
+
+    def execute(self, statement: str) -> list[tuple]:
+        raise NotImplementedError
+
+    def close(self) -> None:
+        pass
+
+    def list_plans(self, fx: Fixture, leaves: list[str]) -> list[Plan]:
+        """Read exactly these files of the raw folder, named in the statement."""
+        raise NotImplementedError
+
+    def statement_plans(self, fx: Fixture, day: str | None) -> list[Plan]:
+        """Read the files the log names (for `day`), the log read inside the same statement."""
+        raise NotImplementedError
+
+    def session_plans(self, fx: Fixture, day: str | None) -> list[Plan]:
+        """The same in several statements, SQL alone: nothing passes through the client."""
+        raise NotImplementedError
+
+    def manifest_plans(self, fx: Fixture) -> list[Plan]:
+        """Read table/ through its manifests: Hive's own DDL, whatever the engine."""
+        t = self.unique("symlink")
+        parts = " ".join(f"PARTITION (dt = '{d}') LOCATION '{fx.root}/dt={d}'" for d in DAYS)
+        return [
+            source(
+                "Hive DDL",
+                t,
+                setup=[
+                    f"CREATE EXTERNAL TABLE {t} (id BIGINT, v BIGINT) "
+                    "PARTITIONED BY (dt STRING) "
+                    "ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' "
+                    "STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.SymlinkTextInputFormat' "
+                    "OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat' "
+                    f"LOCATION '{fx.root}'",
+                    f"ALTER TABLE {t} ADD {parts}",
+                ],
+            )
+        ]
+
+    # == helpers ===============================================================================
+
+    def unique(self, what: str) -> str:
+        self._names += 1
+        return f"{what}_{self._names}"
+
+    def sql(self, statement: str) -> list[tuple]:
+        print(f"       > {one_line(statement, 400)}", flush=True)
+        try:
+            return [tuple(row) for row in self.execute(statement)]
+        except Exception as exc:  # noqa: BLE001 - every engine error is an answer
+            raise Refused(one_line(f"{type(exc).__name__}: {scrub.scrub_exc(exc, 2000)}")) from None
+
+    def prepare(self, plan: Plan) -> None:
+        for statement in plan.setup:
+            self.sql(statement)
+
+    def raw_rows(self, plan: Plan, cols, where=None) -> list[tuple]:
+        rows: list[tuple] = []
+        for statement in plan.statements(cols, where):
+            rows = self.sql(statement)
+        return rows
+
+    def rows(self, plan: Plan, cols=("id", "v"), where=None) -> list[tuple]:
+        return typed(cols, self.raw_rows(plan, cols, where))
+
+    def expect(self, plan: Plan, expected: list[tuple], cols=("id", "v"), where=None) -> str:
+        got = self.rows(plan, cols, where)
+        if got != expected:
+            raise NoOp(f"returns {one_line(got, 200)}, expected {one_line(expected, 200)}")
+        return f"{len(got)} rows, the right ones"
+
+    def leaves(self, fx: Fixture) -> list[str]:
+        return [f.leaf for f in fx.files]
+
+    def only_day_left(self, fx: Fixture) -> None:
+        self.lake.delete(fx, [f for f in fx.files if f.day != DAY])
+
+    # == the probes ============================================================================
+
+    def session(self) -> str:
+        """The engine starts and reads one CSV from OneLake. If it cannot, no probe below would be
+        about file lists, so the run stops here."""
+        self.version = self.start()
+        fx = self.lake.fixture("session")
+        one = fx.files[0]
+        try:
+            read = self._read(self.list_plans(fx, [one.leaf]), sorted(one.rows))
+        except (Refused, NoOp) as exc:
+            raise Broken(f"cannot read one CSV from OneLake: {exc}") from None
+        return f"{self.version}; one CSV read, {read}"
+
+    def _read(self, plans: list[Plan], expected, cols=("id", "v")) -> str:
+        def ask(plan: Plan) -> str:
+            self.prepare(plan)
+            return self.expect(plan, expected, cols)
+
+        return first_that_works(plans, ask)
+
+    def manifest_read(self) -> str:
+        fx = self.lake.fixture("manifest_read")
+        return self._read(self.manifest_plans(fx), fx.rows())
+
+    def manifest_partition(self) -> str:
+        fx = self.lake.fixture("manifest_partition")
+        expected = sorted((i, f.day) for f in fx.files for i, _ in f.rows)
+        return self._read(self.manifest_plans(fx), expected, ("id", "dt"))
+
+    def manifest_prune(self) -> str:
+        fx = self.lake.fixture("manifest_prune")
+        used: list[str] = []
+
+        def ask(plan: Plan) -> str:
+            # The files can be deleted once, so only the first plan to get this far is asked.
+            self.prepare(plan)
+            if used:
+                raise Refused(f"not asked, {used[0]} already used the fixture")
+            used.append(plan.how)
+            self.only_day_left(fx)
+            return read_without_files(
+                f"WHERE dt = '{DAY}'",
+                lambda: self.rows(plan, where=("dt", DAY)),
+                fx.rows(DAY),
+                lambda: self.rows(plan),
+                GONE,
+            )
+
+        return first_that_works(self.manifest_plans(fx), ask)
+
+    def manifest_update(self) -> str:
+        fx = self.lake.fixture("manifest_update")
+
+        def ask(plan: Plan) -> str:
+            self.prepare(plan)
+            self.expect(plan, fx.rows())
+            new = self.lake.add_file(fx, DAY)
+            got = self.rows(plan)
+            if got != fx.rows():
+                raise NoOp(f"{new.leaf} is in the manifest, and the next query returns {got}")
+            return f"{new.leaf} added to the manifest, read by the next query"
+
+        return first_that_works(self.manifest_plans(fx), ask)
+
+    def list_read(self) -> str:
+        fx = self.lake.fixture("list_read")
+        return self._read(self.list_plans(fx, self.leaves(fx)), fx.rows())
+
+    def list_statement(self) -> str:
+        fx = self.lake.fixture("list_statement")
+        return self._read(self.statement_plans(fx, None), fx.rows())
+
+    def list_session(self) -> str:
+        fx = self.lake.fixture("list_session")
+        return self._read(self.session_plans(fx, None), fx.rows())
+
+    def list_log_filter(self) -> str:
+        """A WHERE on the log picks the files. Each way gets its own fixture, because asking
+        deletes files. The unfiltered read is prepared before they go, and must fail after."""
+        errors = []
+        for what, make in (("statement", self.statement_plans), ("session", self.session_plans)):
+            for i in range(len(make(Fixture("", ""), DAY))):
+                fx = self.lake.fixture(f"list_log_filter_{what}_{i}")
+                some, every = make(fx, DAY)[i], make(fx, None)[i]
+                try:
+                    self.prepare(some)
+                    self.prepare(every)
+                    self.only_day_left(fx)
+                    return f"{some.how}: " + read_without_files(
+                        f"the log's files WHERE dt = '{DAY}'",
+                        lambda some=some: self.rows(some),
+                        fx.rows(DAY),
+                        lambda every=every: self.rows(every),
+                        GONE,
+                    )
+                except (Refused, NoOp, Broken) as exc:
+                    print(f"       {some.how}: {one_line(exc)}", flush=True)
+                    errors.append((some.how, exc))
+        kind = Broken if any(isinstance(e, Broken) for _, e in errors) else Refused
+        raise kind("; ".join(f"{how}: {one_line(e, 300)}" for how, e in errors))
+
+    def list_filename(self) -> str:
+        fx = self.lake.fixture("list_filename")
+        expected = sorted((i, f.leaf) for f in fx.files for i, _ in f.rows)
+        return self._read(self.list_plans(fx, self.leaves(fx)), expected, ("id", "file"))
+
+    def list_filename_filter(self) -> str:
+        """The files are listed, the filter names one. How the engine spells a file is learned on
+        a fixture of its own, so nothing of the one under test is read before files go."""
+        known = self.lake.fixture("list_filename_known")
+        errors = []
+        for i, sample in enumerate(self.list_plans(known, self.leaves(known))):
+            fx = self.lake.fixture(f"list_filename_filter_{i}")
+            plan = self.list_plans(fx, self.leaves(fx))[i]
+            keep_ = fx.files[0]
+            try:
+                self.prepare(sample)
+                spelled = next(
+                    str(name)
+                    for (name,) in self.raw_rows(sample, ("file",))
+                    if str(name).endswith(keep_.leaf)
+                )
+                name = spelled.replace("list_filename_known", f"list_filename_filter_{i}")
+                self.prepare(plan)
+                self.lake.delete(fx, fx.files[1:])
+                return f"{plan.how}: " + read_without_files(
+                    f"WHERE the file is {keep_.leaf}",
+                    lambda plan=plan, name=name: self.rows(plan, where=("file", name)),
+                    sorted(keep_.rows),
+                    lambda plan=plan: self.rows(plan),
+                    GONE,
+                )
+            except StopIteration:
+                errors.append((plan.how, NoOp("no row carries the file's name")))
+            except (Refused, NoOp, Broken) as exc:
+                print(f"       {plan.how}: {one_line(exc)}", flush=True)
+                errors.append((plan.how, exc))
+        kind = Broken if any(isinstance(e, Broken) for _, e in errors) else Refused
+        raise kind("; ".join(f"{how}: {one_line(e, 300)}" for how, e in errors))
+
+
+PROBES = [
+    ("setup", "the engine starts and reads one CSV from OneLake", "session"),
+    ("manifest", "read a table through its symlink manifests", "manifest_read"),
+    ("manifest", "the partition column, from the manifest's folder", "manifest_partition"),
+    ("manifest", "a partition filter opens only its files", "manifest_prune"),
+    ("manifest", "a file added to the manifest is read by the next query", "manifest_update"),
+    ("list", "read an explicit list of CSVs", "list_read"),
+    ("list", "the list read from the log in the same statement", "list_statement"),
+    ("list", "the list read from the log in SQL alone", "list_session"),
+    ("list", "a filter on the log opens only the matching files", "list_log_filter"),
+    ("list", "the source file name as a column", "list_filename"),
+    ("list", "a filter on the file name opens only that file", "list_filename_filter"),
+]
+
+
+def write_step_summary(probe: HiveProbe) -> None:
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not target:
+        return
+    lines = [
+        f"## Hive-style file lists on OneLake, asked by {probe.TITLE}",
+        "",
+        *probe.report.markdown(),
+        "",
+        f"{probe.TITLE} `{probe.version}` · Files/{FOLDER} · run `{probe.run}`",
+    ]
+    with open(target, "a", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
+def main(cls) -> int:
+    if not any_wanted(PROBES):
+        print(f"this run asks none of {', '.join(sorted(asked()))} of this client")
+        return 0
+    probe = cls(Config.from_env())
+    try:
+        for group, question, method in PROBES:
+            if not wanted(method):
+                continue
+            ok = probe.report.run(group, question, getattr(probe, method))
+            if not ok and method == "session":
+                print(f"\nstopped: {probe.TITLE} cannot be asked, so nothing is saved")
+                write_step_summary(probe)
+                return 1
+    finally:
+        for what, clean in (("purge", probe.lake.purge), ("close", probe.close)):
+            if what == "purge" and keep():
+                continue
+            try:
+                clean()
+            except Exception as exc:  # noqa: BLE001 - teardown must not mask the findings
+                print(f"  warning: {what} failed: {one_line(exc, 200)}")
+    counts = probe.report.tally()
+    print(
+        f"\n{counts[SUPPORTED]} supported, {counts[REFUSED]} refused, "
+        f"{counts[NOOP]} wrong answer, {counts[SKIPPED]} skipped, {counts[BROKEN]} broken"
+    )
+    write_step_summary(probe)
+    probe.report.save(probe.CLIENT, probe.version)
+    return 0
+
+
+def run(cls) -> None:
+    code = main(cls)
+    sys.stdout.flush()
+    # A JVM, gRPC or container thread left behind would hold a plain exit until the job timeout.
+    os._exit(code)

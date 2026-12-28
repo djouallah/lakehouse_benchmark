@@ -54,7 +54,8 @@ class PysparkDelta:
             except Exception as exc:  # noqa: BLE001 - a failed refresh must not kill the run
                 scrub.safe_print(f"  warning: assertion refresh failed: {exc}")
 
-    def setup(self) -> None:
+    def setup(self, extra: dict[str, str] | None = None) -> None:
+        """Start the session. extra is Spark configuration set last, over what is set here."""
         from pyspark.sql import SparkSession
 
         if os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"):
@@ -89,6 +90,8 @@ class PysparkDelta:
         for key, value in abfs.items():
             builder = builder.config(f"spark.hadoop.{key}.{ONELAKE_DFS}", value)
             builder = builder.config(f"spark.hadoop.{key}", value)
+        for key, value in (extra or {}).items():
+            builder = builder.config(key, value)
         self._spark = builder.getOrCreate()
         hadoop = self._spark.sparkContext._jvm.org.apache.hadoop.util.VersionInfo.getVersion()
         scrub.safe_print(f"  pyspark {self.version} on hadoop {hadoop}")

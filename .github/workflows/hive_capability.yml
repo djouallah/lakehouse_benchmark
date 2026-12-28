@@ -1,0 +1,207 @@
+name: hive support
+
+# READING RAW CSVs FROM A LIST OF FILES, not a folder: Hive's symlink manifest, and a log table of
+# paths. The site's Hive tab.
+#
+#   plan  ->  ask (one job per client, one at a time)  ->  publish (only when asked)
+#
+# Each client's script (hive_capability_<client>.py, all on hive_probe.py) reads small CSVs written
+# under Files/_bench_hive, then purges them. `publish` is the SINGLE WRITER of results/hive/ and
+# docs/data/hive.json, and runs only when ticked.
+on:
+  workflow_dispatch:
+    inputs:
+      clients:
+        description: Which clients to ask.
+        type: choice
+        options:
+          - spark,duckdb,polars,sail,chdb,databend,iceblood
+          - spark
+          - sail
+          - duckdb
+          - polars
+          - chdb
+          - databend
+          - iceblood
+        default: spark,duckdb,polars,sail,chdb,databend,iceblood
+      keep:
+        description: Leave the probe files behind, to inspect them in Fabric.
+        type: boolean
+        default: false
+      probes:
+        description: >-
+          Probe keys to ask, comma-separated (e.g. manifest_read,list_read). Empty asks them all. A
+          client's other readings stay as they are.
+        type: string
+        default: ""
+      publish:
+        description: Publish the readings to results/hive/ and the site.
+        type: boolean
+        default: false
+
+# The same group as capability.yml, tpcds.yml and etl.yml: one lakehouse, one OneLake pipe.
+concurrency:
+  group: onelake
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      clients: ${{ steps.plan.outputs.clients }}
+    steps:
+      - id: plan
+        run: |
+          CLIENTS=$(printf '%s' "${{ inputs.clients || 'spark,duckdb,polars,sail,chdb,databend,iceblood' }}" \
+            | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
+          echo "clients=$CLIENTS" >> "$GITHUB_OUTPUT"
+          echo "clients: $CLIENTS"
+
+  ask:
+    needs: plan
+    name: >-
+      ${{ matrix.client == 'spark' && 'Spark'
+      || matrix.client == 'sail' && 'LakeSail'
+      || matrix.client == 'duckdb' && 'DuckDB'
+      || matrix.client == 'polars' && 'Polars'
+      || matrix.client == 'chdb' && 'chDB'
+      || matrix.client == 'databend' && 'Databend'
+      || matrix.client == 'iceblood' && 'Iceblood'
+      || matrix.client }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      # One client's failure must not delete the others' answers.
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        client: ${{ fromJSON(needs.plan.outputs.clients) }}
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+      PYTHONUNBUFFERED: "1"
+      FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+      FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      SPARK_DRIVER_MEMORY: 11g
+      CAPABILITY_KEEP: ${{ inputs.keep && '1' || '0' }}
+      CAPABILITY_PROBES: ${{ inputs.probes }}
+      RESULTS_FILE: results/hive/${{ matrix.client }}.json
+      REQS: requirements/capability_${{ matrix.client == 'spark' && 'delta_spark' || matrix.client }}.txt
+      SCRIPT: .github/scripts/capability/hive_capability_${{ matrix.client }}.py
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install ${{ matrix.client }}
+        run: |
+          pip install -r "$REQS" -r requirements/capability_hive.txt
+          pip list --format=freeze | grep -Ei '^(polars|pyarrow|pysail|pyspark|chdb|iceblood|pymysql)=' || true
+
+      - uses: actions/setup-java@v5
+        if: matrix.client == 'spark'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # spark.jars.packages resolves delta-spark and hadoop-azure at every SparkSession start.
+      - uses: actions/cache@v4
+        if: matrix.client == 'spark'
+        with:
+          path: |
+            ~/.ivy2
+            ~/.ivy2.5.2
+            ~/.m2/repository
+          key: ivy-spark42-delta441-azure350-v1
+
+      # Databend is a container, the stock nightly image (bench/databend.py).
+      - name: Pull the Databend image
+        if: matrix.client == 'databend'
+        run: docker pull "$(python -c 'from bench.databend import IMAGE; print(IMAGE)')"
+
+      # The same CLI as the Iceberg grid (the duckdb-cli action).
+      - name: DuckDB CLI
+        if: matrix.client == 'duckdb'
+        uses: ./.github/actions/duckdb-cli
+
+      # OIDC only. No client secret exists on this app registration.
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Probe ${{ matrix.client }}
+        # `shell: bash` is pipefail. Without it `... | tee` exits 0 whatever the script did.
+        shell: bash
+        run: python "$SCRIPT" 2>&1 | tee "hive-${{ matrix.client }}.log"
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: hive-${{ matrix.client }}
+          path: |
+            hive-${{ matrix.client }}.log
+            results/hive/${{ matrix.client }}.json
+          if-no-files-found: warn
+
+  publish:
+    needs: ask
+    # !cancelled(), not always(): a cancelled run publishes nothing (see etl.yml's publish).
+    if: ${{ !cancelled() && inputs.publish && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+      # merge_readings.py folds in only the probes this run asked.
+      CAPABILITY_PROBES: ${{ inputs.probes }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: hive-*
+          merge-multiple: true
+          path: parts
+
+      - name: Write the site's grid
+        run: |
+          mkdir -p results/hive
+          python .github/scripts/capability/merge_readings.py parts/results/hive results/hive
+          python .github/scripts/capability/render_hive.py
+          python .github/scripts/capability_publish.py docs/data/hive.json
+
+      - name: Commit results and the grid
+        # ON A REJECTED PUSH, REGENERATE -- NEVER REBASE: the rule etl.yml's publish states.
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git add results/hive docs/data/hive.json
+            if git diff --cached --quiet; then
+              echo "nothing to commit"
+              exit 0
+            fi
+            git commit -m "hive support: readings from run ${{ github.run_id }}"
+            if git push; then exit 0; fi
+            echo "push rejected (attempt $attempt); regenerating on top of origin/main"
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+            mkdir -p results/hive
+            python .github/scripts/capability/merge_readings.py parts/results/hive results/hive
+            python .github/scripts/capability/render_hive.py
+            python .github/scripts/capability_publish.py docs/data/hive.json
+          done
+          echo "::error::could not push after 3 attempts"
+          exit 1
