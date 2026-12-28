@@ -160,11 +160,16 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
   transition: width .8s cubic-bezier(.2, .8, .2, 1);
 }
 .rank .stack i { flex: 0 1 0; min-width: 3px; }
-.rank .stack.aligned { display: grid; gap: 2px; width: 100%; transition: none; }
+.rank .stack.aligned { display: grid; gap: 2px; width: 100%; transition: none; background: var(--surface); }
 .rank .stack.aligned .group { display: block; min-width: 0; overflow: hidden; background: var(--track); }
 .rank .stack.aligned .group i { display: block; width: 0; min-width: 0; height: 100%; background: var(--fill); }
 .rank .stack.aligned .group:hover, .rank .stack.aligned .group:focus { filter: brightness(1.12); outline: none; }
 .rank .stack.aligned .group:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rank .heads { margin-bottom: 8px; }
+.rank .heads .lane { grid-column: 3; height: auto; align-items: end; }
+.rank .heads .legend { flex: 1; display: grid; gap: 2px; margin: 0; font-size: 13px; line-height: 1.2; }
+.rank .heads .legend span { min-width: 0; display: flex; flex-direction: column-reverse; align-items: stretch; justify-content: flex-start; gap: 5px; }
+.rank .heads .legend .sw { width: auto; height: 4px; border-radius: 2px; }
 .rank .val { flex: none; width: 84px; font-size: 15px; color: var(--ink-3); }
 .rank .val b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
 .rank .stack i:hover, .rank .stack i:focus { filter: brightness(1.12); outline: none; }
@@ -485,6 +490,12 @@ main .tiles > a { color: inherit; }
 @media (max-width: 520px) {
   main { padding-top: 16px; }
   .rank .row { grid-template-columns: 16px 76px 1fr; gap: 8px; }
+  /* Too narrow for a name over each column: the names in a line, in the columns' order. */
+  .rank .heads .lane { grid-column: 1 / -1; }
+  .rank .heads .legend { display: flex; gap: 6px 14px; }
+  .rank .heads .legend span { flex-direction: row; align-items: center; }
+  .rank .heads .legend .sw { width: 12px; height: 12px; }
+  .rank .heads .val { display: none; }
   .rank .pos { font-size: 14px; }
   .rank .name { font-size: 14px; }
   .rank .name small { display: none; }
@@ -933,17 +944,21 @@ const SHADE = [100, 90, 80, 70, 60, 50, 40];  // a group's share of the engine c
 function renderCapabilityRank(grid, sec) {
   const cap = data[grid.key];
   if (!cap) { sec.innerHTML = `<div class="empty">Could not load ${grid.json}.</div>`; return; }
-  const groups = cap.groups, total = cap.rows.length, aligned = grid.key === "capability", label = e => LABEL[e] ?? e;
+  const groups = cap.groups, total = cap.rows.length, aligned = grid === CAPABILITY || grid === SQL, label = e => LABEL[e] ?? e;
   const yes = (e, g) => cap.rows.filter(r => (!g || r.group === g) && r.cells[e].o === "supported").length;
   const size = g => cap.rows.filter(r => r.group === g).length;
   const sizes = groups.map(size);
   const shade = (c, i) => `color-mix(in srgb, ${c} ${SHADE[i] ?? SHADE.at(-1)}%, var(--surface))`;
   const engines = Object.keys(cap.engines).sort((a, b) =>
     yes(b) - yes(a) || yes(b, groups[0]) - yes(a, groups[0]) || label(a).localeCompare(label(b)));
+  const columns = `style="grid-template-columns: ${sizes.map(n => `${n}fr`).join(" ")}"`;
+  const names = groups.map((g, i) =>
+    `<span><i class="sw" style="background: ${shade("var(--ink)", i)}"></i>${esc(g)}</span>`).join("");
+  // Aligned: each group's name heads its column of the bars, in a row laid out as theirs.
   sec.innerHTML = `
     <p class="caption">${esc(grid.rank(total))}</p>
-    <div class="legend">${groups.map((g, i) =>
-      `<span><i class="sw" style="background: ${shade("var(--ink)", i)}"></i>${esc(g)}</span>`).join("")}</div>
+    ${aligned ? `<div class="row heads"><div class="lane"><div class="legend" ${columns}>${names}</div><div class="val"></div></div></div>`
+      : `<div class="legend">${names}</div>`}
     <div class="chart"></div>`;
   const chart = sec.querySelector(".chart");
   engines.forEach((e, idx) => {
@@ -954,7 +969,7 @@ function renderCapabilityRank(grid, sec) {
     row.style.setProperty("--c", `var(--${e}, var(--ink-3))`);
     row.innerHTML = `<div class="pos">${idx + 1}</div>
       <div class="name">${esc(label(e))}<small title="${esc(run.version)}">${esc(run.version)}</small></div>
-      <div class="lane"><div class="track"><div class="stack${aligned ? " aligned" : ""}"${aligned ? ` style="grid-template-columns: ${sizes.map(n => `${n}fr`).join(" ")}"` : ""}>${groups.map((g, i) => {
+      <div class="lane"><div class="track"><div class="stack${aligned ? " aligned" : ""}" ${aligned ? columns : ""}>${groups.map((g, i) => {
         const n = yes(e, g);
         if (aligned) return `<span class="group" tabindex="0" data-g="${i}" style="--fill: ${shade("var(--c)", i)}"
           aria-label="${esc(label(e))}, ${esc(g)}: ${n} of ${sizes[i]}">${n ? `<i style="width: ${100 * n / sizes[i]}%"></i>` : ""}</span>`;
