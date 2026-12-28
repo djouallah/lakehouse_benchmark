@@ -1,0 +1,54 @@
+name: sql probes
+
+# WHAT CAN EACH ENGINE'S SQL SAY: dynamic names, functions as values, control flow
+# (sql_probes/*.sql, .github/scripts/sql_probes.py). Local files only: no OneLake, no secret, and
+# nothing is committed. The grid is in the run's summary; the findings are in SQL_LEARNING.md.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "sql_probes/**"
+      - ".github/scripts/sql_probes.py"
+      - ".github/workflows/sql_probes.yml"
+      - "requirements/sql_probes_*.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [duckdb, spark, polars]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v5
+        if: matrix.engine == 'spark'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pip install -r requirements/sql_probes_${{ matrix.engine }}.txt
+      - run: python .github/scripts/sql_probes.py run ${{ matrix.engine }} parts
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sql-probes-${{ matrix.engine }}
+          path: parts/*.json
+
+  grid:
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          path: parts
+      - run: python3 .github/scripts/sql_probes.py grid parts | tee -a "$GITHUB_STEP_SUMMARY"

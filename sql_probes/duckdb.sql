@@ -1,0 +1,292 @@
+-- What can DuckDB's SQL say? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
+-- Statements are separated by blank lines. Every TRY starts from the SETUP below.
+
+-- SETUP
+create schema dev;
+
+create schema prod;
+
+create table dev.t as from (values (1, 'a'), (1, 'b'), (2, 'c')) v(id, name);
+
+create table prod.t as from (values (3, 'p')) v(id, name);
+
+create table dev.layout as from (values (1, 'id', 'INT'), (2, 'name', 'VARCHAR'), (3, 'score', 'DOUBLE')) v(pos, name, typ);
+
+create table dev.raw as select '1.5' as a, '2' as b, 'x' as c;
+
+create table dev.a (i int);
+
+create table dev.b (i int);
+
+create table dev.todo as from (values ('dev.a'), ('dev.b')) v(tbl);
+
+set variable env = 'dev';
+
+set variable tbl = 'dev.t';
+
+set variable col = 'id';
+
+-- PROBE 1a Read from a schema named by a variable
+-- TRY native: query_table() takes a computed name
+-- EXPECT [[3]]
+select count(*) from query_table(getvariable('env') || '.t');
+
+-- PROBE 1b Write to a schema named by a variable
+-- TRY native: query_table() as the target
+-- EXPECT [[1]]
+insert into query_table(getvariable('env') || '.a') values (1);
+
+select count(*) from dev.a;
+
+-- TRY workaround: SET schema takes a variable, then write unqualified
+-- EXPECT [[1]]
+set schema = getvariable('env');
+
+insert into a values (1);
+
+select count(*) from dev.a;
+
+-- PROBE 1c Create a schema named by a variable
+-- TRY native: an expression as the name
+-- EXPECT [[1]]
+create schema getvariable('env') || '_new';
+
+select count(*) from information_schema.schemata where schema_name = 'dev_new';
+
+-- TRY workaround: write the statement to a file, IMPORT DATABASE runs it
+-- EXPECT [[1]]
+copy (select 'create schema ' || getvariable('env') || '_new;') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select count(*) from information_schema.schemata where schema_name = 'dev_new';
+
+-- PROBE 2a SELECT from a table named by a variable
+-- TRY native: query_table()
+-- EXPECT [[3]]
+select count(*) from query_table(getvariable('tbl'));
+
+-- PROBE 2b INSERT into a table named by a variable
+-- TRY native: query_table() as the target
+-- EXPECT [[4]]
+insert into query_table(getvariable('tbl')) values (9, 'z');
+
+select count(*) from dev.t;
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [[4]]
+insert into identifier(getvariable('tbl')) values (9, 'z');
+
+select count(*) from dev.t;
+
+-- TRY workaround: write the statement to a file, IMPORT DATABASE runs it
+-- EXPECT [[4]]
+copy (select 'insert into ' || getvariable('tbl') || ' values (9, ''z'');') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select count(*) from dev.t;
+
+-- PROBE 2c MERGE into a table named by a variable
+-- TRY native: query_table() as the target
+-- EXPECT [["new"]]
+merge into query_table(getvariable('tbl')) t using (select 2 as id, 'new' as name) s on t.id = s.id when matched then update;
+
+select name from dev.t where id = 2;
+
+-- TRY workaround: write the statement to a file, IMPORT DATABASE runs it
+-- EXPECT [["new"]]
+copy (select 'merge into ' || getvariable('tbl') || ' t using (select 2 as id, ''new'' as name) s on t.id = s.id when matched then update;') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select name from dev.t where id = 2;
+
+-- PROBE 2d CREATE and DROP a table named by a variable
+-- TRY native: IDENTIFIER()
+-- EXPECT [["t2"]]
+create table identifier(getvariable('tbl') || '2') as select 1 as x;
+
+drop table identifier(getvariable('tbl'));
+
+select table_name from information_schema.tables where table_name in ('t', 't2') and table_schema = 'dev';
+
+-- TRY workaround: write the statements to a file, IMPORT DATABASE runs them
+-- EXPECT [["t2"]]
+copy (select 'create table ' || getvariable('tbl') || '2 as select 1 as x; drop table ' || getvariable('tbl') || ';') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select table_name from information_schema.tables where table_name in ('t', 't2') and table_schema = 'dev';
+
+-- PROBE 3 Select a column named by a variable
+-- TRY native: COLUMNS() with a lambda
+-- EXPECT [[1], [1], [2]]
+select columns(lambda c: c = getvariable('col')) from dev.t;
+
+-- PROBE 4 Run any statement built as text
+-- TRY native: EXECUTE IMMEDIATE
+-- EXPECT [[1]]
+execute immediate 'insert into dev.a values (1)';
+
+select count(*) from dev.a;
+
+-- TRY native: query() with a statement that writes
+-- EXPECT [[1]]
+from query('insert into dev.a values (1)');
+
+select count(*) from dev.a;
+
+-- TRY workaround: write the statement to a file, IMPORT DATABASE runs it
+-- EXPECT [[1]]
+copy (select 'insert into dev.a values (1);') to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select count(*) from dev.a;
+
+-- PROBE 5 Write a function that takes a table and returns a table
+-- TRY native: a table macro over query_table()
+-- EXPECT [[2]]
+create macro first_rows(tbl, n) as table from query_table(tbl) limit n;
+
+select count(*) from first_rows(getvariable('tbl'), 2);
+
+-- PROBE 6 Write a generic dedup(table, key)
+-- TRY native: a table macro, the key read from the row as a struct
+-- EXPECT [[1], [2]]
+create macro dedup(tbl, key) as table from query_table(tbl) r qualify row_number() over (partition by struct_extract(r, key)) = 1;
+
+select id from dedup(getvariable('tbl'), getvariable('col'));
+
+-- PROBE 7a Pass a lambda to your own function
+-- TRY native: a macro parameter used where a lambda goes
+-- EXPECT [[[2, 3]]]
+create macro apply_all(l, f) as list_transform(l, f);
+
+select apply_all([1, 2], lambda x: x + 1);
+
+-- PROBE 7b Pass a named function as a value
+-- TRY native: its name as the argument
+-- EXPECT [[[2, 3]]]
+create macro inc(x) as x + 1;
+
+select list_transform([1, 2], inc);
+
+-- TRY workaround: wrap it in a lambda
+-- EXPECT [[[2, 3]]]
+create macro inc(x) as x + 1;
+
+select list_transform([1, 2], lambda x: inc(x));
+
+-- PROBE 7c Write a function that returns a function
+-- TRY native: a macro whose body is a lambda
+-- EXPECT [[[4, 5]]]
+create macro adder(n) as (lambda x: x + n);
+
+select list_transform([1, 2], adder(3));
+
+-- TRY workaround: keep the lambda in a variable
+-- EXPECT [[[4, 5]]]
+set variable add3 = (lambda x: x + 3);
+
+select list_transform([1, 2], getvariable('add3'));
+
+-- TRY workaround: return the lambda as text, query() runs it
+-- EXPECT [[[4, 5]]]
+create macro adder(n) as 'lambda x: x + ' || n;
+
+from query('select list_transform([1, 2], ' || adder(3) || ')');
+
+-- PROBE 8a Read a CSV with a column list kept in a table
+-- TRY native: build the columns argument from the table
+-- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
+set variable cols = (select map_from_entries(list((name, typ) order by pos)) from dev.layout);
+
+from read_csv('people.csv', header = false, columns = getvariable('cols'));
+
+-- TRY workaround: build the struct as text, query() turns it into a value
+-- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
+set variable txt = (select 'select {' || string_agg('''' || name || ''': ''' || typ || '''', ', ' order by pos) || '}' from dev.layout);
+
+set variable cols = (from query(getvariable('txt')));
+
+from read_csv('people.csv', header = false, columns = getvariable('cols'));
+
+-- PROBE 8b Cast only the columns a list names
+-- TRY native: CAST over COLUMNS() with a lambda
+-- EXPECT [[1.5, 2.0, "x"]]
+set variable nums = ['a', 'b'];
+
+select cast(columns(lambda c: list_contains(getvariable('nums'), c)) as double), columns(lambda c: not list_contains(getvariable('nums'), c)) from dev.raw;
+
+-- PROBE 9 MERGE without naming the columns
+-- TRY native: UPDATE and INSERT with no column list
+-- EXPECT [[1, "a"], [1, "b"], [2, "new"], [3, "p"]]
+merge into dev.t t using (from (values (2, 'new'), (3, 'p')) v(id, name)) s on t.id = s.id when matched then update when not matched then insert;
+
+from dev.t;
+
+-- PROBE 10a Create a table only IF a check holds
+-- TRY native: IF
+-- EXPECT [[0]]
+if (select count(*) from dev.t) = 3 then create table dev.flag (i int); end if;
+
+select count(*) from dev.flag;
+
+-- TRY workaround: CASE picks the statement, written to a file for IMPORT DATABASE to run
+-- EXPECT [[0]]
+copy (select case when (select count(*) from dev.t) = 3 then 'create table dev.flag (i int);' else 'select 1;' end) to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select count(*) from dev.flag;
+
+-- PROBE 10b Loop over a list of tables and load each
+-- TRY native: FOR
+-- EXPECT [[1, 1]]
+for r in (from dev.todo) do insert into query_table(r.tbl) values (1); end for;
+
+select (select count(*) from dev.a), (select count(*) from dev.b);
+
+-- TRY workaround: one statement per row written to a file, IMPORT DATABASE runs them
+-- EXPECT [[1, 1]]
+copy (select 'insert into ' || tbl || ' values (1);' from dev.todo) to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
+
+copy (select '' where false) to 'load.sql' (format csv, header false);
+
+import database '.';
+
+select (select count(*) from dev.a), (select count(*) from dev.b);
+
+-- PROBE 11 Stop the script when a check fails
+-- TRY native: error()
+-- EXPECT ERROR bad rows
+select case when (select count(*) from dev.t) = 3 then 'ok' else error('wrong check') end;
+
+select case when (select count(*) from dev.t) = 0 then 'ok' else error('bad rows') end;
+
+-- PROBE 12 Write two tables in one transaction, roll back both
+-- TRY native: BEGIN and ROLLBACK
+-- EXPECT [[0, 0]]
+begin;
+
+insert into dev.a values (1);
+
+insert into dev.b values (1);
+
+rollback;
+
+select (select count(*) from dev.a), (select count(*) from dev.b);

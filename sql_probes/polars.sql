@@ -1,0 +1,295 @@
+-- What can Polars' SQL say? Format: .github/scripts/sql_probes.py. Findings: SQL_LEARNING.md.
+-- Statements are separated by blank lines. Every TRY starts from the SETUP below. `lake` is a local
+-- Iceberg catalog: Polars' schemas and MERGE need one. The $names are query parameters, passed from
+-- Python: the docs list no SQL variables.
+-- PARAMS {"schema_t": "lake.dev.t", "schema_a": "lake.dev.a", "new_schema": "lake.dev_new", "tbl": "lake.dev.t", "tbl2": "lake.dev.t2", "col": "^id$", "nums": "^(a|b)$", "txt": "INSERT INTO lake.dev.a VALUES (1)"}
+
+-- SETUP
+CREATE SCHEMA lake.dev;
+
+CREATE SCHEMA lake.prod;
+
+CREATE TABLE lake.dev.t AS SELECT * FROM (VALUES (1, 'a'), (1, 'b'), (2, 'c')) AS v(id, name);
+
+CREATE TABLE lake.prod.t AS SELECT * FROM (VALUES (3, 'p')) AS v(id, name);
+
+CREATE TABLE lake.dev.layout AS SELECT * FROM (VALUES (1, 'id', 'INT'), (2, 'name', 'VARCHAR'), (3, 'score', 'DOUBLE')) AS v(pos, name, typ);
+
+CREATE TABLE lake.dev.raw AS SELECT * FROM (VALUES ('1.5', '2', 'x')) AS v(a, b, c);
+
+CREATE TABLE lake.dev.a (i INT);
+
+CREATE TABLE lake.dev.b (i INT);
+
+CREATE TABLE lake.dev.todo AS SELECT * FROM (VALUES ('lake.dev.a'), ('lake.dev.b')) AS v(tbl);
+
+-- PROBE 1a Read from a schema named by a variable
+-- TRY native: a parameter as the table name
+-- EXPECT [[3]]
+SELECT COUNT(*) AS n FROM $schema_t;
+
+-- TRY native: query_table()
+-- EXPECT [[3]]
+SELECT COUNT(*) AS n FROM query_table($schema_t);
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [[3]]
+SELECT COUNT(*) AS n FROM IDENTIFIER($schema_t);
+
+-- PROBE 1b Write to a schema named by a variable
+-- TRY native: a parameter as the table name
+-- EXPECT [[1]]
+INSERT INTO $schema_a VALUES (1);
+
+SELECT COUNT(*) AS n FROM lake.dev.a;
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [[1]]
+INSERT INTO IDENTIFIER($schema_a) VALUES (1);
+
+SELECT COUNT(*) AS n FROM lake.dev.a;
+
+-- TRY workaround: USE the schema, then write unqualified
+-- EXPECT [[1]]
+USE lake.dev;
+
+INSERT INTO a VALUES (1);
+
+SELECT COUNT(*) AS n FROM lake.dev.a;
+
+-- PROBE 1c Create a schema named by a variable
+-- TRY native: a parameter as the name
+-- EXPECT [[1]]
+CREATE SCHEMA $new_schema;
+
+CREATE TABLE lake.dev_new.x AS SELECT * FROM (VALUES (1)) AS v(i);
+
+SELECT COUNT(*) AS n FROM lake.dev_new.x;
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [[1]]
+CREATE SCHEMA IDENTIFIER($new_schema);
+
+CREATE TABLE lake.dev_new.x AS SELECT * FROM (VALUES (1)) AS v(i);
+
+SELECT COUNT(*) AS n FROM lake.dev_new.x;
+
+-- PROBE 2a SELECT from a table named by a variable
+-- TRY native: a parameter as the table name
+-- EXPECT [[3]]
+SELECT COUNT(*) AS n FROM $tbl;
+
+-- TRY native: query_table()
+-- EXPECT [[3]]
+SELECT COUNT(*) AS n FROM query_table($tbl);
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [[3]]
+SELECT COUNT(*) AS n FROM IDENTIFIER($tbl);
+
+-- PROBE 2b INSERT into a table named by a variable
+-- TRY native: a parameter as the table name
+-- EXPECT [[4]]
+INSERT INTO $tbl VALUES (9, 'z');
+
+SELECT COUNT(*) AS n FROM lake.dev.t;
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [[4]]
+INSERT INTO IDENTIFIER($tbl) VALUES (9, 'z');
+
+SELECT COUNT(*) AS n FROM lake.dev.t;
+
+-- PROBE 2c MERGE into a table named by a variable
+-- TRY native: a parameter as the table name
+-- EXPECT [["new"]]
+MERGE INTO $tbl AS t USING (SELECT * FROM (VALUES (2, 'new')) AS v(id, name)) AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = s.name;
+
+SELECT name FROM lake.dev.t WHERE id = 2;
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [["new"]]
+MERGE INTO IDENTIFIER($tbl) AS t USING (SELECT * FROM (VALUES (2, 'new')) AS v(id, name)) AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = s.name;
+
+SELECT name FROM lake.dev.t WHERE id = 2;
+
+-- PROBE 2d CREATE and DROP a table named by a variable
+-- TRY native: a parameter as the table name
+-- EXPECT [[1]]
+CREATE TABLE $tbl2 AS SELECT * FROM (VALUES (1)) AS v(x);
+
+DROP TABLE $tbl;
+
+SELECT x FROM lake.dev.t2;
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [[1]]
+CREATE TABLE IDENTIFIER($tbl2) AS SELECT * FROM (VALUES (1)) AS v(x);
+
+DROP TABLE IDENTIFIER($tbl);
+
+SELECT x FROM lake.dev.t2;
+
+-- PROBE 3 Select a column named by a variable
+-- TRY native: COLUMNS() with the name as a pattern
+-- EXPECT [[1], [1], [2]]
+SELECT COLUMNS($col) FROM lake.dev.t;
+
+-- PROBE 4 Run any statement built as text
+-- TRY native: EXECUTE IMMEDIATE
+-- EXPECT [[1]]
+EXECUTE IMMEDIATE $txt;
+
+SELECT COUNT(*) AS n FROM lake.dev.a;
+
+-- TRY native: query()
+-- EXPECT [[1]]
+SELECT * FROM query($txt);
+
+SELECT COUNT(*) AS n FROM lake.dev.a;
+
+-- PROBE 5 Write a function that takes a table and returns a table
+-- TRY native: a table macro, the parameter in FROM
+-- EXPECT [[2]]
+CREATE MACRO first_rows(tbl) AS TABLE SELECT * FROM tbl LIMIT 2;
+
+SELECT COUNT(*) AS n FROM first_rows(lake.dev.t);
+
+-- TRY native: the same, the name passed as text
+-- EXPECT [[2]]
+CREATE MACRO first_rows(tbl) AS TABLE SELECT * FROM tbl LIMIT 2;
+
+SELECT COUNT(*) AS n FROM first_rows('lake.dev.t');
+
+-- TRY native: a table macro over query_table()
+-- EXPECT [[2]]
+CREATE MACRO first_rows(tbl) AS TABLE SELECT * FROM query_table(tbl) LIMIT 2;
+
+SELECT COUNT(*) AS n FROM first_rows('lake.dev.t');
+
+-- TRY workaround: the macro reads a fixed view, replaced before each call
+-- EXPECT [[2]]
+CREATE OR REPLACE VIEW input AS SELECT * FROM lake.dev.t;
+
+CREATE MACRO first_rows() AS TABLE SELECT * FROM input LIMIT 2;
+
+SELECT COUNT(*) AS n FROM first_rows();
+
+-- PROBE 6 Write a generic dedup(table, key)
+-- TRY native: a table macro with both as parameters
+-- EXPECT [[1], [2]]
+CREATE MACRO dedup(tbl, key) AS TABLE SELECT * FROM tbl QUALIFY ROW_NUMBER() OVER (PARTITION BY key ORDER BY key) = 1;
+
+SELECT id FROM dedup(lake.dev.t, id);
+
+-- TRY workaround: the table through a fixed view, the key as a parameter
+-- EXPECT [[1], [2]]
+CREATE OR REPLACE VIEW input AS SELECT * FROM lake.dev.t;
+
+CREATE MACRO dedup(key) AS TABLE SELECT * FROM input QUALIFY ROW_NUMBER() OVER (PARTITION BY key ORDER BY key) = 1;
+
+SELECT id FROM dedup(id);
+
+-- PROBE 7a Pass a lambda to your own function
+-- TRY native: a macro parameter used where a lambda goes
+-- EXPECT [[[2, 3]]]
+CREATE MACRO apply_all(l, f) AS LIST_TRANSFORM(l, f);
+
+SELECT apply_all([1, 2], x -> x + 1) AS r;
+
+-- PROBE 7b Pass a named function as a value
+-- TRY native: its name as the argument
+-- EXPECT [[[2, 3]]]
+CREATE MACRO inc(x) AS x + 1;
+
+SELECT LIST_TRANSFORM([1, 2], inc) AS r;
+
+-- TRY workaround: wrap it in a lambda
+-- EXPECT [[[2, 3]]]
+CREATE MACRO inc(x) AS x + 1;
+
+SELECT LIST_TRANSFORM([1, 2], x -> inc(x)) AS r;
+
+-- PROBE 7c Write a function that returns a function
+-- TRY native: a macro whose body is a lambda
+-- EXPECT [[[4, 5]]]
+CREATE MACRO adder(n) AS x -> x + n;
+
+SELECT LIST_TRANSFORM([1, 2], adder(3)) AS r;
+
+-- TRY native: the same in parentheses
+-- EXPECT [[[4, 5]]]
+CREATE MACRO adder(n) AS (x -> x + n);
+
+SELECT LIST_TRANSFORM([1, 2], adder(3)) AS r;
+
+-- PROBE 8a Read a CSV with a column list kept in a table
+-- TRY native: a columns argument from a subquery
+-- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
+SELECT * FROM read_csv('people.csv', header = false, columns = (SELECT ARRAY_AGG(name ORDER BY pos) FROM lake.dev.layout));
+
+-- TRY native: a names argument from a subquery
+-- EXPECT [[1, "ann", 1.5], [2, "bob", 2.5]]
+SELECT * FROM read_csv('people.csv', header = false, names = (SELECT ARRAY_AGG(name ORDER BY pos) FROM lake.dev.layout));
+
+-- PROBE 8b Cast only the columns a list names
+-- TRY native: CAST over COLUMNS() with a pattern
+-- EXPECT [[1.5, 2.0, "x"]]
+SELECT CAST(COLUMNS($nums) AS DOUBLE), c FROM lake.dev.raw;
+
+-- PROBE 9 MERGE without naming the columns
+-- TRY native: UPDATE SET * and INSERT *
+-- EXPECT [[1, "a"], [1, "b"], [2, "new"], [3, "p"]]
+MERGE INTO lake.dev.t AS t USING (SELECT * FROM (VALUES (2, 'new'), (3, 'p')) AS v(id, name)) AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *;
+
+SELECT * FROM lake.dev.t;
+
+-- TRY workaround: DELETE the keys, then INSERT with no column list (two commits, not one)
+-- EXPECT [[1, "a"], [1, "b"], [2, "new"], [3, "p"]]
+CREATE TEMP TABLE batch AS SELECT * FROM (VALUES (2, 'new'), (3, 'p')) AS v(id, name);
+
+DELETE FROM lake.dev.t WHERE id IN (SELECT id FROM batch);
+
+INSERT INTO lake.dev.t SELECT * FROM batch;
+
+SELECT * FROM lake.dev.t;
+
+-- PROBE 10a Create a table only IF a check holds
+-- TRY native: IF
+-- EXPECT [[0]]
+IF (SELECT COUNT(*) FROM lake.dev.t) = 3 THEN CREATE TABLE lake.dev.flag (i INT); END IF;
+
+SELECT COUNT(*) AS n FROM lake.dev.flag;
+
+-- PROBE 10b Loop over a list of tables and load each
+-- TRY native: FOR in a script
+-- EXPECT [[1, 1]]
+BEGIN FOR r AS SELECT tbl FROM lake.dev.todo DO INSERT INTO IDENTIFIER(r.tbl) VALUES (1); END FOR; END;
+
+SELECT (SELECT COUNT(*) FROM lake.dev.a) AS a, (SELECT COUNT(*) FROM lake.dev.b) AS b;
+
+-- PROBE 11 Stop the script when a check fails
+-- TRY native: error()
+-- EXPECT ERROR bad rows
+SELECT CASE WHEN COUNT(*) = 3 THEN 'ok' ELSE error('wrong check') END AS r FROM lake.dev.t;
+
+SELECT CASE WHEN COUNT(*) = 0 THEN 'ok' ELSE error('bad rows') END AS r FROM lake.dev.t;
+
+-- TRY workaround: a CAST that fails, with the message as its value
+-- EXPECT ERROR bad rows
+SELECT CAST(CASE WHEN COUNT(*) = 3 THEN '1' ELSE 'wrong check' END AS INT) AS r FROM lake.dev.t;
+
+SELECT CAST(CASE WHEN COUNT(*) = 0 THEN '1' ELSE 'bad rows' END AS INT) AS r FROM lake.dev.t;
+
+-- PROBE 12 Write two tables in one transaction, roll back both
+-- TRY native: BEGIN and ROLLBACK
+-- EXPECT [[0, 0]]
+BEGIN;
+
+INSERT INTO lake.dev.a VALUES (1);
+
+INSERT INTO lake.dev.b VALUES (1);
+
+ROLLBACK;
+
+SELECT (SELECT COUNT(*) FROM lake.dev.a) AS a, (SELECT COUNT(*) FROM lake.dev.b) AS b;
