@@ -883,8 +883,9 @@ file naming the partition's files. The other answer is a table of paths, such as
 - **Spark and LakeSail make a table of a folder of CSVs**, with `CREATE TABLE ... USING csv LOCATION`
   (run 52301182904). Both filter on a `dt=` folder without opening the others, and `DROP TABLE` leaves
   the files. LakeSail is the easier one: Spark returns no row of a partitioned folder until
-  `MSCK REPAIR TABLE`, and keeps the list of files it first read, so a new file needs `REFRESH TABLE`
-  or the Hive form (`CREATE EXTERNAL TABLE ... STORED AS TEXTFILE`). DuckDB has the syntax in its glue
+  `MSCK REPAIR TABLE`, and keeps the list of files it first read, so it misses a new file (run
+  52304771432). The Hive form, `CREATE EXTERNAL TABLE ... STORED AS TEXTFILE`, reads it; so should
+  `REFRESH TABLE`, by Spark's documentation, not run here. DuckDB has the syntax in its glue
   extension and refuses it outside a Glue catalog. chDB's `ENGINE = URL` takes files by name; with a
   `*` it returns no rows, because OneLake serves no index page to list from (run 52302856076).
 - **A named table over a folder of CSVs, with no catalog**, is asked for in
