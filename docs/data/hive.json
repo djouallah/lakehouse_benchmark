@@ -25,10 +25,10 @@
    "date": "2026-12-28"
   },
   "iceblood_iceberg": {
-   "version": "0.3.0",
-   "run": "52303171819",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
-   "date": "2026-12-28"
+   "version": "main 7902e12e9f",
+   "run": "52477685973",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477685973",
+   "date": "2026-12-29"
   },
   "databend_iceberg": {
    "version": "8.0.90-v1.2.968-17bcab8090(rust-1.101.0-nightly-2026-11-22T22:10:45.893685054Z) (datafuselabs/databend:v1.2.968-nightly)",
@@ -228,8 +228,7 @@
      "n": "read_csv over a subquery: RuntimeError: RuntimeError: Binder Error: Table function cannot contain subqueries; LATERAL read_csv: RuntimeError: RuntimeError: Binder Error: Table function \"read_csv\" does not support latera…"
     },
     "iceblood_iceberg": {
-     "o": "no",
-     "n": "read_csv over a subquery: ProgrammingError: ProgrammingError: 1:52: there is no table \u0000function.51; LATERAL read_csv: ProgrammingError: ProgrammingError: no files match l.path"
+     "o": "supported"
     },
     "databend_iceberg": {
      "o": "no",
@@ -344,7 +343,8 @@
      "o": "supported"
     },
     "iceblood_iceberg": {
-     "o": "supported"
+     "o": "no",
+     "n": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv fails with the other files corrupted, so it opens them: DataError: DataError: CSV in …/part-2026-01-01-2.csv in line 1: it has text that isn't UTF-8. encodin…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -374,8 +374,8 @@
      "n": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: WITH clause is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error…"
     },
     "iceblood_iceberg": {
-     "o": "no-op",
-     "n": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]…"
+     "o": "no",
+     "n": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in …/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -406,8 +406,8 @@
      "n": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: PARTITIONED BY is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Er…"
     },
     "iceblood_iceberg": {
-     "o": "no-op",
-     "n": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, '2026-01-01'), (112, '2026-01-01'), (121, '2026-01-01'), (122, '2026-01-01'), (211, '2026-01-02'), (212, '2026-01-02'), (221, '2026-01-02'), (222, '2…"
+     "o": "no",
+     "n": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in …/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -438,8 +438,8 @@
      "n": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: PARTITIONED BY is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Er…"
     },
     "iceblood_iceberg": {
-     "o": "no-op",
-     "n": "CREATE TABLE ... WITH (format, location): returns [], expected [(211, 2110), (212, 2120), (221, 2210), (222, 2220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE…"
+     "o": "no",
+     "n": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in …/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -470,8 +470,8 @@
      "n": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: WITH clause is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error…"
     },
     "iceblood_iceberg": {
-     "o": "no-op",
-     "n": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]…"
+     "o": "no",
+     "n": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in …/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names…"
     },
     "databend_iceberg": {
      "o": "no",
@@ -502,8 +502,8 @@
      "n": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: WITH clause is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error…"
     },
     "iceblood_iceberg": {
-     "o": "no-op",
-     "n": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]…"
+     "o": "no",
+     "n": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in …/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names…"
     },
     "databend_iceberg": {
      "o": "no",

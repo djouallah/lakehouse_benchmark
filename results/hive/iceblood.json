@@ -1,13 +1,13 @@
 {
  "engine": "iceblood",
- "version": "0.3.0",
+ "version": "main 7902e12e9f",
  "rows": [
   {
    "key": "session",
    "group": "setup",
    "question": "the engine starts and reads one CSV from OneLake",
    "outcome": "supported",
-   "detail": "0.3.0; one CSV read, read_csv over a list: 2 rows, the right ones"
+   "detail": "main 7902e12e9f; one CSV read, read_csv over a list: 2 rows, the right ones"
   },
   {
    "key": "manifest_read",
@@ -48,22 +48,22 @@
    "key": "list_statement",
    "group": "list",
    "question": "the list read from the log in the same statement",
-   "outcome": "no",
-   "detail": "read_csv over a subquery: ProgrammingError: ProgrammingError: 1:52: there is no table \u0000function.51; LATERAL read_csv: ProgrammingError: ProgrammingError: no files match l.path"
+   "outcome": "supported",
+   "detail": "read_csv over a subquery: 12 rows, the right ones"
   },
   {
    "key": "list_session",
    "group": "list",
    "question": "the list read from the log in SQL alone",
    "outcome": "supported",
-   "detail": "SET VARIABLE, then read_csv: 12 rows, the right ones"
+   "detail": "read_csv over a subquery: 12 rows, the right ones"
   },
   {
    "key": "list_log_filter",
    "group": "list",
    "question": "a filter on the log opens only the matching files",
    "outcome": "supported",
-   "detail": "SET VARIABLE, then read_csv: the log's files WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files corrupted; a full scan fails, as it should"
+   "detail": "read_csv over a subquery: the log's files WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files corrupted; a full scan fails, as it should"
   },
   {
    "key": "list_filename",
@@ -76,46 +76,46 @@
    "key": "list_filename_filter",
    "group": "list",
    "question": "a filter on the file name opens only that file",
-   "outcome": "supported",
-   "detail": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv returns [(111, 1110), (112, 1120)] with the other files corrupted; a full scan fails, as it should"
+   "outcome": "no",
+   "detail": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv fails with the other files corrupted, so it opens them: DataError: DataError: CSV in \u2026/part-2026-01-01-2.csv in line 1: it has text that isn't UTF-8. encoding = 'latin-1' or 'utf-16' may fit"
   },
   {
    "key": "table_folder",
    "group": "table",
    "question": "CREATE TABLE over a folder of CSVs",
-   "outcome": "no-op",
-   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
   },
   {
    "key": "table_partition",
    "group": "table",
    "question": "the partition column, from the dt= folders",
-   "outcome": "no-op",
-   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, '2026-01-01'), (112, '2026-01-01'), (121, '2026-01-01'), (122, '2026-01-01'), (211, '2026-01-02'), (212, '2026-01-02'), (221, '2026-01-02'), (222, '2026-01-02'), (311, '2026-01-03'), (312, '20\u2026; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
   },
   {
    "key": "table_prune",
    "group": "table",
    "question": "a partition filter opens only its files",
-   "outcome": "no-op",
-   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(211, 2110), (212, 2120), (221, 2210), (222, 2220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
   },
   {
    "key": "table_new_file",
    "group": "table",
    "question": "a file added to the folder is read by the next query",
-   "outcome": "no-op",
-   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
   },
   {
    "key": "table_drop",
    "group": "table",
    "question": "DROP TABLE leaves the files",
-   "outcome": "no-op",
-   "detail": "CREATE TABLE ... WITH (format, location): returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]; CREATE EXTERNAL TABLE, Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "no",
+   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
   }
  ],
- "run": "52303171819",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
- "date": "2026-12-28"
+ "run": "52477685973",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477685973",
+ "date": "2026-12-29"
 }
