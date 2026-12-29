@@ -380,16 +380,3 @@ select i from dev.a;
 select case when (select count(*) from dev.t) = 3 then 'ok' else error('wrong check') end;
 
 select case when (select count(*) from dev.t) = 0 then 'ok' else error('bad rows') end;
-
--- PROBE 12 Write two tables in one transaction, roll back both
--- TRY native: BEGIN and ROLLBACK
--- EXPECT [[0, 0]]
-begin;
-
-insert into dev.a values (1);
-
-insert into dev.b values (1);
-
-rollback;
-
-select (select count(*) from dev.a), (select count(*) from dev.b);

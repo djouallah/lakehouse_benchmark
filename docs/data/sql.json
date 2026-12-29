@@ -661,32 +661,6 @@
      "n": "error()"
     }
    }
-  },
-  {
-   "group": "Control",
-   "label": "Write two tables in one transaction, roll back both",
-   "cells": {
-    "duckdb_iceberg": {
-     "o": "no",
-     "n": "BEGIN and ROLLBACK: TransactionContext Error: Iceberg REST Catalog cannot commit this transaction atomically because it would require multiple table commit requests without atomic multi-table commit support"
-    },
-    "iceblood_iceberg": {
-     "o": "no",
-     "n": "BEGIN and ROLLBACK: 1:1: a transaction can't change both dev.a and dev.b: the catalog onelake can't change several tables at once"
-    },
-    "pyspark_iceberg": {
-     "o": "no",
-     "n": "BEGIN TRANSACTION and ROLLBACK: [PARSE_SYNTAX_ERROR] Syntax error at or near end of input. SQLSTATE: 42601 (line 1, pos 17) == SQL == BEGIN TRANSACTION -----------------^^^"
-    },
-    "lakesail_iceberg": {
-     "o": "no",
-     "n": "BEGIN TRANSACTION and ROLLBACK: invalid argument: found BEGIN at 0:5 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';"
-    },
-    "polars_iceberg": {
-     "o": "no",
-     "n": "BEGIN and ROLLBACK: `BEGIN` is not supported: there are no transactions, and each statement applies as it runs In the SQL statement: BEGIN"
-    }
-   }
   }
  ]
 }

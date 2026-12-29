@@ -98,6 +98,14 @@ class IcebloodCapability(DatabendCapability):
         except Refused as exc:
             return f"Iceblood could not read it back: {exc}"
 
+    def partition_overwrite(self) -> str:
+        # Static mode, the default, replaces the whole table; DuckDB's probe sets the same option.
+        self.sql("SET iceberg_partition_overwrite_mode = 'dynamic'")
+        try:
+            return super().partition_overwrite()
+        finally:
+            self.sql("SET iceberg_partition_overwrite_mode = 'static'")
+
     def time_travel(self) -> str:
         table = self._fresh("travel")
         snapshot = self._snapshots(table)[-1].snapshot_id

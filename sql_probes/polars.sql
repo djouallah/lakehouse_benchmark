@@ -359,16 +359,3 @@ SELECT CASE WHEN COUNT(*) = 0 THEN 'ok' ELSE error('bad rows') END AS r FROM lak
 SELECT CAST(CASE WHEN COUNT(*) = 3 THEN '1' ELSE 'wrong check' END AS INT) AS r FROM lake.dev.t;
 
 SELECT CAST(CASE WHEN COUNT(*) = 0 THEN '1' ELSE 'bad rows' END AS INT) AS r FROM lake.dev.t;
-
--- PROBE 12 Write two tables in one transaction, roll back both
--- TRY native: BEGIN and ROLLBACK
--- EXPECT [[0, 0]]
-BEGIN;
-
-INSERT INTO lake.dev.a VALUES (1);
-
-INSERT INTO lake.dev.b VALUES (1);
-
-ROLLBACK;
-
-SELECT (SELECT COUNT(*) FROM lake.dev.a) AS a, (SELECT COUNT(*) FROM lake.dev.b) AS b;

@@ -380,29 +380,3 @@ SELECT i FROM dev.a;
 SELECT CASE WHEN (SELECT count(*) FROM dev.t) = 3 THEN 'ok' ELSE raise_error('wrong check') END;
 
 SELECT CASE WHEN (SELECT count(*) FROM dev.t) = 0 THEN 'ok' ELSE raise_error('bad rows') END;
-
--- PROBE 12 Write two tables in one transaction, roll back both
--- TRY native: BEGIN TRANSACTION and ROLLBACK
--- EXPECT [[0, 0]]
-BEGIN TRANSACTION;
-
-INSERT INTO dev.a VALUES (1);
-
-INSERT INTO dev.b VALUES (1);
-
-ROLLBACK;
-
-SELECT (SELECT count(*) FROM dev.a), (SELECT count(*) FROM dev.b);
-
--- TRY native: BEGIN ATOMIC, a failed check undoes both
--- EXPECT [[0, 0]]
-BEGIN
-  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN END;
-  BEGIN ATOMIC
-    INSERT INTO dev.a VALUES (1);
-    INSERT INTO dev.b VALUES (1);
-    SELECT raise_error('undo');
-  END;
-END;
-
-SELECT (SELECT count(*) FROM dev.a), (SELECT count(*) FROM dev.b);

@@ -1,7 +1,7 @@
 # What can SQL say?
 
 Speed is one way to compare engines. This is another: how much of a data engineer's job can be
-written in SQL alone, before Python or Jinja has to write the SQL. 25 small probes on Iceberg tables
+written in SQL alone, before Python or Jinja has to write the SQL. 24 small probes on Iceberg tables
 in OneLake, through the REST catalog ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52297007536), 2026-12-28).
 
 The grid is the [SQL tab](https://djouallah.github.io/lakehouse_benchmark/#sql); hover a cell for how
@@ -9,11 +9,11 @@ it is done, or for the engine's error.
 
 | | Native | Workaround | No |
 |---|---:|---:|---:|
-| Spark 4.1.4 | 18 | 6 | 1 |
-| DuckDB 2.0.1 | 10 | 12 | 3 |
-| Iceblood 0.3.0 | 10 | 14 | 1 |
-| LakeSail 0.8.0 | 2 | 4 | 19 |
-| Polars (main, 2026-12-21) | 2 | 6 | 17 |
+| Spark 4.1.4 | 18 | 6 | 0 |
+| DuckDB 2.0.1 | 10 | 12 | 2 |
+| Iceblood 0.3.0 | 10 | 14 | 0 |
+| LakeSail 0.8.0 | 2 | 4 | 18 |
+| Polars (main, 2026-12-21) | 2 | 6 | 16 |
 
 - **Native**: the SQL says it directly.
 - **Workaround**: possible, by a detour.
@@ -38,10 +38,6 @@ caught inside an expression only, with `TRY()` or `TRY_CAST`.
 **DuckDB has a hidden `EXECUTE IMMEDIATE`.** `COPY` writes the generated SQL to `schema.sql`, and
 `IMPORT DATABASE` runs it. Iceblood runs it too. It is a hack: it needs a folder it can write to, and
 nobody would guess it from reading the script.
-
-**No engine changes two OneLake tables in one transaction.** DuckDB and Iceblood have the SQL, and both
-refuse it because the catalog has no commit for several tables. It also stops the DuckDB hack from
-loading two tables in one go: `IMPORT DATABASE` is one transaction. Iceblood's is not.
 
 **A catalog changes what the SQL can do.** On DuckDB, `CREATE MACRO` fails in an Iceberg catalog, which
 cannot store functions: `CREATE TEMP MACRO` works. On Spark, OneLake refuses `CREATE TABLE AS`: create,

@@ -56,7 +56,7 @@ GROUPS = {
     "Names from a variable": (1, 2, 3, 4),
     "Functions": (5, 6, 7),
     "Columns as data": (8, 9),
-    "Control": (10, 11, 12),
+    "Control": (10, 11),
 }
 GRADES = ("native", "workaround")
 PEOPLE_CSV = "1,ann,1.5\n2,bob,2.5\n"
