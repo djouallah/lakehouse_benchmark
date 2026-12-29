@@ -141,9 +141,7 @@ def test_file_pruning_and_query_plans_are_under_lakehouse():
 def test_complex_read_write_orchestration_then_in_production_are_the_last_top_tabs():
     """The simple write, then dbt (Orchestration), the way writes run in practice, then results."""
     bar = [line.strip() for line in rows("GROUPS").split("\n") if "bar: false" not in line]
-    assert bar[-4].startswith(
-        '{ id: "read", title: "Complex read", subs: [SUITES[1], SUITES[2]] },'
-    )
+    assert bar[-4].startswith('{ id: "read", title: "Complex read", subs: [READ] },')
     assert bar[-3].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
     orchestration = '{ id: "orchestration", title: "Orchestration", subs: [PROJECT, DBT] },'
     assert bar[-2].startswith(orchestration)
@@ -181,9 +179,9 @@ def test_every_api_column_has_its_colours_and_label():
         assert f'{key}: "{label}"' in PAGE, key
 
 
-def test_dashboard_drops_tpcds_300_and_delta_writes():
-    assert "sfs: [10, 30, 100]," in PAGE
-    assert "sfs: [10, 30, 100, 300]" not in PAGE
+def test_dashboard_shows_the_query_suites_at_sf100_only_and_drops_delta_writes():
+    assert PAGE.count("sfs: [100],") == 2 and PAGE.count("sfs: [") == 2
+    assert "columns: [SUITES[2], SUITES[1]]" in PAGE
     assert 'drop: new Set(["trino_iceberg", "starrocks_iceberg"])' in PAGE
     assert "if (suite.drop?.has(r.engine)) continue;" in PAGE
     assert "const DELTA_READ_ONLY = r =>" in PAGE

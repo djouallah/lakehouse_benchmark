@@ -4,7 +4,7 @@ name: tpcds bench
 # (BENCH_SUITE=tpcds picks the suite, bench/suite.py). TPC-H, at SF=100 only, is tpch.yml.
 # bench/tpcds/config.py's ENGINES says which engines run and on what evidence.
 #
-#   prepare  ->  bench (matrix, one engine at a time)  ->  publish
+#   prepare  ->  bench (one runner, one engine at a time)  ->  bench_spark  ->  publish
 #
 # `prepare` is the SINGLE WRITER of the TPC-DS Iceberg tables. Matrix jobs calling generate()
 # would race -- create_table_if_not_exists is check-then-act with a multi-minute window before the
@@ -120,69 +120,30 @@ jobs:
 
   bench:
     needs: prepare
-    # Display only -- the checks list reads "bench (duckdb_iceberg)" otherwise. Nothing depends on
-    # this string: `needs:` uses the job ID, artifacts and the results JSON use `matrix.engine`.
-    # Chained `&&`/`||` is GitHub's ternary; the final `|| matrix.engine` covers a new engine.
-    name: >-
-      ${{ matrix.engine == 'duckdb_iceberg' && '🦆 DuckDB'
-      || matrix.engine == 'chdb_iceberg' && '⚡ chDB'
-      || matrix.engine == 'polars_iceberg' && '🐻‍❄️ Polars'
-      || matrix.engine == 'lakesail_iceberg' && '⛵ LakeSail'
-      || matrix.engine == 'pyspark_iceberg' && '✨ Spark-OSS'
-      || matrix.engine == 'pyspark_gluten_iceberg' && '🚀 Gluten/Velox'
-      || matrix.engine == 'databend_iceberg' && '🦀 Databend'
-      || matrix.engine == 'iceblood_iceberg' && 'Iceblood'
-      || matrix.engine == 'daft_iceberg' && '🦥 Daft'
-      || matrix.engine }}
+    name: all engines but Spark, one runner
+    # ONE RUNNER FOR ALL OF THEM, one after another: hosted runners differ in region and CPU, which
+    # a runner per engine puts into every comparison (.github/actions/bench-engine). One at a time,
+    # because in parallel they would share one OneLake pipe.
     runs-on: ubuntu-latest
-    # 355, far above the 85 that cost run 35732997698 its Spark numbers:
-    # it was killed at Q97 of the then warm pass, 85 minutes in, with no part written, so the
-    # engine vanished from the results. The job cap must sit clear of the slowest engine; the
-    # runner's 15-minute query limit (bench/tpch/runner.py) now ends a stuck run long before it.
-    #
-    # Token lifetime is a separate clock. TPC-DS first touches some tables late (ship_mode at Q62,
-    # web_page at Q77), after the catalog bearer has expired, so the Spark engines restart their
-    # session on fresh credentials between statements when fewer than 15 minutes are left
-    # (bench/tpch/engines/pyspark_iceberg.py, refresh()).
-    #
-    # 355, JUST UNDER GITHUB'S 360 CEILING, raised from 150 for Spark-OSS at SF=30 and 60: 36
-    # minutes cold at SF=10 grows at least with the data, and a job killed at the cap writes no
-    # part at all. A hang still ends; it just ends later.
+    # Just under GitHub's 360 ceiling, the length of any one job. Each engine uploads its result as it
+    # finishes, so a job that reaches it loses only the engines after that.
     timeout-minutes: 355
     permissions:
       id-token: write
       contents: read
-    strategy:
-      # MANDATORY. A LakeSail OOM must not delete DuckDB's results.
-      fail-fast: false
-      # ONE ENGINE AT A TIME. The engines read the same lakehouse, and run in parallel they
-      # are N clients contending for the same OneLake throughput -- which is what the numbers
-      # measured: on unchanged code, full-matrix runs swung 20-50% between runs for every engine
-      # but DuckDB, while an engine run on its own came out a different number again. Serial jobs
-      # give each engine the lakehouse to itself, so a run is N measurements of one thing
-      # rather than one measurement of N things sharing a pipe. Costs wall clock, not money:
-      # the runner minutes are the same. Jobs start in the order the `engines` input lists them.
-      max-parallel: 1
-      matrix:
-        engine: ${{ fromJSON(needs.prepare.outputs.engines) }}
     env:
-      BENCH_ENGINE: ${{ matrix.engine }}
       # DuckDB's azure extension has its own HTTP stack, and its default transport fails the
-      # OneLake TLS handshake on Linux -- the Iceberg ATTACH succeeds (that is the iceberg
-      # extension making a plain HTTPS call) and then every data-file read dies with
-      # "AzureStorageFileSystem could not open file", which looks exactly like a credential
-      # problem and is not one. curl respects the system CA bundle, which is what the second
-      # variable points at. Same pair djouallah/dbt-fabric sets on its runner jobs.
+      # OneLake TLS handshake on Linux: the Iceberg ATTACH succeeds and then every data-file read
+      # dies with "AzureStorageFileSystem could not open file". curl respects the system CA bundle.
       AZURE_TRANSPORT_OPTION_TYPE: curl
       CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
       # Local-mode Spark: the driver JVM IS the executor and its heap is fixed before Python
       # starts it, so .config("spark.driver.memory") is silently ignored and this must be env.
       SPARK_DRIVER_MEMORY: 11g
     steps:
-      # SAME CLEANUP FOR THE ENGINE JOB, `/` only: DuckDB spills beside the workspace and the
-      # engines' local caches live under $RUNNER_TEMP, both on `/`.
-      - name: Free runner disk (SF >= 30)
-        if: contains(fromJSON('["30","60","100","300"]'), inputs.sf || '60')
+      # DuckDB spills beside the workspace and the engines' caches live under $RUNNER_TEMP, both on
+      # `/`; the preinstalled toolchains nobody here uses take ~30 GB of it.
+      - name: Free runner disk
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           df -h /
@@ -190,74 +151,127 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-
-      # One self-contained file per engine. Which line it tracks -- a release or a main build --
-      # is a property of that file, not a workflow input.
-      - name: Install ${{ matrix.engine }}
-        run: |
-          pip install -r "requirements/${BENCH_ENGINE}.txt"
-          pip list --format=freeze | grep -Ei '^(duckdb|chdb|polars|pysail|daft|pyiceberg|pyarrow)=' || true
-
-      # DuckDB is the release CLI with the core_nightly iceberg extension, not a wheel:
-      # bench/duckdb_cli.py and the duckdb-cli action say why.
-      - name: Install the DuckDB CLI
-        if: matrix.engine == 'duckdb_iceberg'
-        uses: ./.github/actions/duckdb-cli
-
       - uses: actions/setup-java@v5
-        if: startsWith(matrix.engine, 'pyspark')
         with:
           distribution: temurin
           java-version: "17"
-
       # spark.jars.packages resolves iceberg-spark-runtime + hadoop-azure from Maven at every
       # SparkSession start; without this it is a fresh download per job.
       - uses: actions/cache@v4
-        if: startsWith(matrix.engine, 'pyspark')
         with:
           path: |
             ~/.ivy2
             ~/.ivy2.5.2
             ~/.m2/repository
-          key: ivy-${{ matrix.engine }}-iceberg112-v1
-
+          key: ivy-bench-${{ env.BENCH_SUITE }}-iceberg112-v1
       - uses: azure/login@v3
+        id: ready
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
 
-      # Databend is a container, the stock nightly image (bench/databend.py). Pulled outside the timer.
-      - name: Pull the Databend image
-        if: matrix.engine == 'databend_iceberg'
-        run: docker pull "$(python -c 'from bench.databend import IMAGE; print(IMAGE)')"
-
-      - name: Run 99 queries, one cold pass
-        # `shell: bash` is pipefail. Without it `... | tee` exits 0 whatever the script did, and
-        # run_engine.py's "attached but completed 0 statements" guard is silently defeated.
-        shell: bash
-        run: python .github/scripts/run_engine.py parts 2>&1 | tee "${{ matrix.engine }}.log"
-
-      # Databend's catalog DDL carries the bearer and the SAS.
-      - name: Databend server log
-        if: always() && matrix.engine == 'databend_iceberg'
-        run: |
-          { docker logs databend 2>&1 | tail -n 300
-            # stderr is off in Databend's image; its own logs say why a query or the server died.
-            docker exec databend sh -c 'tail -n 100 $(ls -t /var/log/databend/databend-query* 2>/dev/null | head -2)' 2>&1; } \
-            | sed -E 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g; s/sig=[A-Za-z0-9%+\/=]+/sig=***REDACTED***/g'
-
-      - uses: actions/upload-artifact@v6
-        if: always()
+      # Fastest first: what stops the job late costs the fewest results. An engine that fails does
+      # not stop the next one.
+      - name: Iceblood
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'iceblood_iceberg') }}
+        uses: ./.github/actions/bench-engine
         with:
-          name: tpcds-${{ matrix.engine }}
+          engine: iceblood_iceberg
+      - name: Polars
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'polars_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: polars_iceberg
+      - name: DuckDB
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'duckdb_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: duckdb_iceberg
+      - name: Daft
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'daft_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: daft_iceberg
+      - name: Databend
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'databend_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: databend_iceberg
+      - name: Gluten/Velox
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'pyspark_gluten_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: pyspark_gluten_iceberg
+      - name: LakeSail
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'lakesail_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: lakesail_iceberg
+
+  bench_spark:
+    needs: [prepare, bench]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'pyspark_iceberg') }}
+    name: Spark-OSS
+    # A runner of its own: at SF=100 it takes 3.8 hours, and with the others' 5 that is past the 6
+    # hours a job may last. Its result says which machine it had (region, cpu_model, machine).
+    runs-on: ubuntu-latest
+    # Just under GitHub's 360 ceiling, the length of any one job. Each engine uploads its result as it
+    # finishes, so a job that reaches it loses only the engines after that.
+    timeout-minutes: 355
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      # DuckDB's azure extension has its own HTTP stack, and its default transport fails the
+      # OneLake TLS handshake on Linux: the Iceberg ATTACH succeeds and then every data-file read
+      # dies with "AzureStorageFileSystem could not open file". curl respects the system CA bundle.
+      AZURE_TRANSPORT_OPTION_TYPE: curl
+      CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
+      # Local-mode Spark: the driver JVM IS the executor and its heap is fixed before Python
+      # starts it, so .config("spark.driver.memory") is silently ignored and this must be env.
+      SPARK_DRIVER_MEMORY: 11g
+    steps:
+      # DuckDB spills beside the workspace and the engines' caches live under $RUNNER_TEMP, both on
+      # `/`; the preinstalled toolchains nobody here uses take ~30 GB of it.
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      # spark.jars.packages resolves iceberg-spark-runtime + hadoop-azure from Maven at every
+      # SparkSession start; without this it is a fresh download per job.
+      - uses: actions/cache@v4
+        with:
           path: |
-            parts/*.json
-            ${{ matrix.engine }}.log
-          if-no-files-found: warn
+            ~/.ivy2
+            ~/.ivy2.5.2
+            ~/.m2/repository
+          key: ivy-bench_spark-${{ env.BENCH_SUITE }}-iceberg112-v1
+      - uses: azure/login@v3
+        id: ready
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # Fastest first: what stops the job late costs the fewest results. An engine that fails does
+      # not stop the next one.
+      - name: Spark-OSS
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'pyspark_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: pyspark_iceberg
 
   publish:
-    needs: [prepare, bench]
+    needs: [prepare, bench, bench_spark]
     # !cancelled(): an engine that failed to attach should not stop the others being published,
     # but a CANCELLED run must publish nothing -- `always()` also runs on cancellation, and a
     # half-finished matrix is not a measurement of anything.

@@ -1,0 +1,94 @@
+name: Bench one engine
+description: >-
+  Run one engine's cold pass on this runner and leave the runner as it was found, so the next engine
+  can run on the same machine.
+
+# WHY ONE MACHINE. Hosted runners differ in region and CPU: the same Iceblood build took 106 s, 152 s
+# and 153 s for TPC-H SF=100 in three regions (2026-12-29). With a runner per engine that difference
+# is in every comparison.
+#
+# What an engine could leave to the next one, and what removes it:
+#   packages            a virtual environment of its own
+#   spill, local cache  RUNNER_TEMP and TMPDIR point into the engine's own folder, deleted after it
+#   the page cache      dropped before the run, so every pass is cold
+#   a dead runner       the engine runs in a scope with a memory limit below the machine's, so the
+#                       kernel ends the engine and not the runner with every engine still to come.
+#                       Databend's container has its own limit (bench/databend.py).
+
+inputs:
+  engine:
+    description: The engine, e.g. duckdb_iceberg. Its packages are requirements/<engine>.txt.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install
+      shell: bash
+      env:
+        BENCH_ENGINE: ${{ inputs.engine }}
+      run: |
+        home="$RUNNER_TEMP/bench/$BENCH_ENGINE"
+        mkdir -p "$home/tmp"
+        python -m venv "$home/venv"
+        "$home/venv/bin/pip" install -r "requirements/${BENCH_ENGINE}.txt"
+        "$home/venv/bin/pip" list --format=freeze | grep -Ei '^(duckdb|chdb|polars|pysail|daft|pyiceberg|pyarrow|iceblood|pyspark)=' || true
+
+    # DuckDB is the release CLI with the core_nightly iceberg extension, not a wheel:
+    # bench/duckdb_cli.py and the duckdb-cli action say why.
+    - if: inputs.engine == 'duckdb_iceberg'
+      uses: ./.github/actions/duckdb-cli
+
+    # Databend is a container, the stock nightly image (bench/databend.py). Pulled outside the timer.
+    - if: inputs.engine == 'databend_iceberg'
+      shell: bash
+      run: docker pull "$DATABEND_IMAGE"
+
+    - name: Run
+      # `shell: bash` is pipefail. Without it `... | tee` exits 0 whatever the script did, and
+      # run_engine.py's "attached but completed 0 statements" guard is silently defeated.
+      shell: bash
+      env:
+        BENCH_ENGINE: ${{ inputs.engine }}
+      run: |
+        home="$RUNNER_TEMP/bench/$BENCH_ENGINE"
+        sync && echo 3 | sudo tee /proc/sys/vm/drop_caches > /dev/null
+        run=(env "RUNNER_TEMP=$home" "TMPDIR=$home/tmp" "VIRTUAL_ENV=$home/venv"
+          "PATH=$home/venv/bin:$PATH" "HOME=$HOME" "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}"
+          python .github/scripts/run_engine.py parts)
+        if [ "$BENCH_ENGINE" != databend_iceberg ]; then
+          limit=$(awk '/^MemTotal/ { print int($2 / 1024) - 768 }' /proc/meminfo)
+          run=(sudo -E systemd-run --scope --quiet --uid "$(id -u)" --gid "$(id -g)"
+            -p "MemoryMax=${limit}M" "${run[@]}")
+        fi
+        "${run[@]}" 2>&1 | tee "$BENCH_ENGINE.log"
+
+    # Databend's catalog DDL carries the bearer and the SAS.
+    - name: Databend server log
+      if: always() && inputs.engine == 'databend_iceberg'
+      shell: bash
+      run: |
+        { docker logs databend 2>&1 | tail -n 300
+          # stderr is off in Databend's image; its own logs say why a query or the server died.
+          docker exec databend sh -c 'tail -n 100 $(ls -t /var/log/databend/databend-query* 2>/dev/null | head -2)' 2>&1; } \
+          | sed -E 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g; s/sig=[A-Za-z0-9%+\/=]+/sig=***REDACTED***/g'
+
+    # Now, not at the end of the job: a later engine cannot take this result with it.
+    - uses: actions/upload-artifact@v6
+      if: always()
+      with:
+        name: ${{ env.BENCH_SUITE }}-${{ inputs.engine }}
+        path: |
+          parts/${{ inputs.engine }}.json
+          ${{ inputs.engine }}.log
+        if-no-files-found: warn
+
+    - name: Clean up
+      if: always()
+      shell: bash
+      env:
+        BENCH_ENGINE: ${{ inputs.engine }}
+      run: |
+        docker rm -f databend > /dev/null 2>&1 || true
+        sudo rm -rf "$RUNNER_TEMP/bench/$BENCH_ENGINE" .tmp spark-warehouse metastore_db
+        df -h / | tail -1; free -m | head -2

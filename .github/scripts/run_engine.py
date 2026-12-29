@@ -49,7 +49,8 @@ if __name__ == "__main__":
     # Captured HERE, on the runner that did the work -- not in publish, which is a different
     # machine and would stamp the results with its own hardware.
     result.host = host_facts()
-    print(f"  runner: {result.host['region'] or 'region unknown'}, {result.host['cpu_model']}")
+    where = [result.host[k] or f"{k} unknown" for k in ("region", "cpu_model", "machine")]
+    print("  runner: " + ", ".join(where))
     path = write_engine_part(out_dir, cfg.engine, result)
     if failed:
         scrub.safe_print(

@@ -4,7 +4,7 @@ name: tpch bench
 # tpcds.yml, which says why the graph has this shape (BENCH_SUITE=tpch picks the suite,
 # bench/suite.py). The engines are bench/tpch/config.py's ENGINES.
 #
-#   prepare  ->  bench (matrix, one engine at a time)  ->  publish
+#   prepare  ->  bench (one runner, one engine at a time)  ->  publish
 #
 # `prepare` is the SINGLE WRITER of the TPC-H Iceberg tables (CH0100) and skips them once they are
 # there. `publish` is the SINGLE WRITER of results, under results/tpch/ and docs/data/.
@@ -88,36 +88,21 @@ jobs:
 
   bench:
     needs: prepare
-    # Display only -- the checks list reads "bench (duckdb_iceberg)" otherwise. Nothing depends on
-    # this string: `needs:` uses the job ID, artifacts and the results JSON use `matrix.engine`.
-    # Chained `&&`/`||` is GitHub's ternary; the final `|| matrix.engine` covers a new engine.
-    name: >-
-      ${{ matrix.engine == 'duckdb_iceberg' && '🦆 DuckDB'
-      || matrix.engine == 'chdb_iceberg' && '⚡ chDB'
-      || matrix.engine == 'polars_iceberg' && '🐻‍❄️ Polars'
-      || matrix.engine == 'lakesail_iceberg' && '⛵ LakeSail'
-      || matrix.engine == 'pyspark_iceberg' && '✨ Spark-OSS'
-      || matrix.engine == 'pyspark_gluten_iceberg' && '🚀 Gluten/Velox'
-      || matrix.engine == 'databend_iceberg' && '🦀 Databend'
-      || matrix.engine == 'iceblood_iceberg' && 'Iceblood'
-      || matrix.engine == 'daft_iceberg' && '🦥 Daft'
-      || matrix.engine }}
+    name: all engines, one runner
+    # ONE RUNNER FOR ALL OF THEM, one after another: hosted runners differ in region and CPU, which
+    # a runner per engine puts into every comparison (.github/actions/bench-engine). One at a time,
+    # because in parallel they would share one OneLake pipe.
     runs-on: ubuntu-latest
-    # Just under GitHub's 360 ceiling: a job killed at the cap writes no part at all.
+    # Just under GitHub's 360 ceiling, the length of any one job. Each engine uploads its result as it
+    # finishes, so a job that reaches it loses only the engines after that.
     timeout-minutes: 355
     permissions:
       id-token: write
       contents: read
-    strategy:
-      # MANDATORY. A LakeSail OOM must not delete DuckDB's results.
-      fail-fast: false
-      # ONE ENGINE AT A TIME: in parallel they would share one OneLake pipe. See tpcds.yml.
-      max-parallel: 1
-      matrix:
-        engine: ${{ fromJSON(needs.prepare.outputs.engines) }}
     env:
-      BENCH_ENGINE: ${{ matrix.engine }}
-      # Without curl every DuckDB read of OneLake fails on Linux. See tpcds.yml.
+      # DuckDB's azure extension has its own HTTP stack, and its default transport fails the
+      # OneLake TLS handshake on Linux: the Iceberg ATTACH succeeds and then every data-file read
+      # dies with "AzureStorageFileSystem could not open file". curl respects the system CA bundle.
       AZURE_TRANSPORT_OPTION_TYPE: curl
       CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
       # Local-mode Spark: the driver JVM IS the executor and its heap is fixed before Python
@@ -134,71 +119,73 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-
-      # One self-contained file per engine. Which line it tracks -- a release or a main build --
-      # is a property of that file, not a workflow input.
-      - name: Install ${{ matrix.engine }}
-        run: |
-          pip install -r "requirements/${BENCH_ENGINE}.txt"
-          pip list --format=freeze | grep -Ei '^(duckdb|chdb|polars|pysail|daft|pyiceberg|pyarrow)=' || true
-
-      # DuckDB is the release CLI with the core_nightly iceberg extension, not a wheel:
-      # bench/duckdb_cli.py and the duckdb-cli action say why.
-      - name: Install the DuckDB CLI
-        if: matrix.engine == 'duckdb_iceberg'
-        uses: ./.github/actions/duckdb-cli
-
       - uses: actions/setup-java@v5
-        if: startsWith(matrix.engine, 'pyspark')
         with:
           distribution: temurin
           java-version: "17"
-
       # spark.jars.packages resolves iceberg-spark-runtime + hadoop-azure from Maven at every
       # SparkSession start; without this it is a fresh download per job.
       - uses: actions/cache@v4
-        if: startsWith(matrix.engine, 'pyspark')
         with:
           path: |
             ~/.ivy2
             ~/.ivy2.5.2
             ~/.m2/repository
-          key: ivy-${{ matrix.engine }}-iceberg112-v1
-
+          key: ivy-bench-${{ env.BENCH_SUITE }}-iceberg112-v1
       - uses: azure/login@v3
+        id: ready
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
 
-      # Databend is a container, the stock nightly image (bench/databend.py). Pulled outside the timer.
-      - name: Pull the Databend image
-        if: matrix.engine == 'databend_iceberg'
-        run: docker pull "$(python -c 'from bench.databend import IMAGE; print(IMAGE)')"
-
-      - name: Run 22 queries, one cold pass
-        # `shell: bash` is pipefail. Without it `... | tee` exits 0 whatever the script did, and
-        # run_engine.py's "attached but completed 0 statements" guard is silently defeated.
-        shell: bash
-        run: python .github/scripts/run_engine.py parts 2>&1 | tee "${{ matrix.engine }}.log"
-
-      # Databend's catalog DDL carries the bearer and the SAS.
-      - name: Databend server log
-        if: always() && matrix.engine == 'databend_iceberg'
-        run: |
-          { docker logs databend 2>&1 | tail -n 300
-            # stderr is off in Databend's image; its own logs say why a query or the server died.
-            docker exec databend sh -c 'tail -n 100 $(ls -t /var/log/databend/databend-query* 2>/dev/null | head -2)' 2>&1; } \
-            | sed -E 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***REDACTED***/g; s/sig=[A-Za-z0-9%+\/=]+/sig=***REDACTED***/g'
-
-      - uses: actions/upload-artifact@v6
-        if: always()
+      # Fastest first: what stops the job late costs the fewest results. An engine that fails does
+      # not stop the next one.
+      - name: Iceblood
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'iceblood_iceberg') }}
+        uses: ./.github/actions/bench-engine
         with:
-          name: tpch-${{ matrix.engine }}
-          path: |
-            parts/*.json
-            ${{ matrix.engine }}.log
-          if-no-files-found: warn
+          engine: iceblood_iceberg
+      - name: DuckDB
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'duckdb_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: duckdb_iceberg
+      - name: Polars
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'polars_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: polars_iceberg
+      - name: Databend
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'databend_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: databend_iceberg
+      - name: Daft
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'daft_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: daft_iceberg
+      - name: chDB
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'chdb_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: chdb_iceberg
+      - name: Gluten/Velox
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'pyspark_gluten_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: pyspark_gluten_iceberg
+      - name: Spark-OSS
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'pyspark_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: pyspark_iceberg
+      - name: LakeSail
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'lakesail_iceberg') }}
+        uses: ./.github/actions/bench-engine
+        with:
+          engine: lakesail_iceberg
 
   publish:
     needs: [prepare, bench]

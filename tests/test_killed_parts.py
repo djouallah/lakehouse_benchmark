@@ -20,10 +20,22 @@ MAIN = f"{T}Collecting polars @ https://x/download/polars-main-c8c0e7a2c4/polars
 
 
 def test_a_polars_main_wheel_is_named_main():
-    _, result = killed_parts.part_from_log(MAIN + LOG, TpchConfig)
+    [(_, result)] = killed_parts.parts_from_log(MAIN + LOG, TpchConfig)
     assert result.version == "main c8c0e7a2c4"
 
 
 def test_a_polars_release_keeps_its_version():
-    _, result = killed_parts.part_from_log(LOG, TpchConfig)
+    [(_, result)] = killed_parts.parts_from_log(LOG, TpchConfig)
     assert result.version == "2.1.0"
+
+
+def test_engines_that_shared_a_runner_are_read_apart():
+    """tpch.yml runs them all in one job: each keeps its own queries and version."""
+    first = f"{T}chdb==4.6.0\n{T}chdb_iceberg | chDB SF=100 | namespace CH0100\n{T}  setup 1.0s\n"
+    first += f"{T}  Q1  cold    3.000s  4 rows\n"
+    parts = dict(killed_parts.parts_from_log(first + LOG, TpchConfig))
+    assert list(parts) == ["chdb_iceberg", "polars_iceberg"]
+    chdb, polars = parts["chdb_iceberg"], parts["polars_iceberg"]
+    assert (chdb.version, polars.version) == ("4.6.0", "2.1.0")
+    assert [r.query for r in chdb.rows if r.status == "ok"] == [0, 1]
+    assert [r.query for r in polars.rows if r.status == "ok"] == [0]

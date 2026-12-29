@@ -326,7 +326,7 @@ main .tiles > a { color: inherit; }
 .chart .sf .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 8px; }
 .chart .sf td.v { cursor: pointer; }
 .chart .sf td.v:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.chart .sf .track { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 8px; }
+.chart .sf .track { display: inline-block; width: 220px; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 8px; }
 .chart .sf .track i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
 .chart .sf .fail { color: var(--ink-3); }
 .rw table.stack { width: 100%; border-collapse: collapse; margin: 14px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -554,7 +554,7 @@ main .tiles > a { color: inherit; }
   <section class="details" id="about" hidden>
     <p>This is not a benchmark. It is a way to find bugs in open-source engines and get them fixed.</p>
     <p>Every engine runs the same jobs on the same GitHub runner (16 GB RAM), against the same Iceberg tables in one
-      OneLake REST catalog: load raw CSV files (<a href="#etl">Simple write</a>), <a href="#tpcds">TPC-DS-like</a> and <a href="#tpch">TPC-H-like</a> (Complex read), Iceberg
+      OneLake REST catalog: load raw CSV files (<a href="#etl">Simple write</a>), TPC-H-like and TPC-DS-like queries (<a href="#read">Complex read</a>), Iceberg
       writes and table maintenance (<a href="#iceberg">Table format support</a>), and one dbt project every day on
       Spark, DuckDB and Polars (<a href="#workload">In production</a>).</p>
     <p>When a job fails, runs out of memory or returns a wrong answer, the bug is filed upstream: one issue per bug,
@@ -588,20 +588,13 @@ const SUITES = [
   { id: "etl", title: "Simple write", csv: "data/etl_results.csv", headline: 1000,
     scale: n => `${n.toLocaleString()} files`,
     caption: n => `Read ${n.toLocaleString()} CSVs and write one Iceberg table.` },
-  { id: "tpcds", title: "TPC-DS-like", csv: "data/tpcds_results.csv", headline: 100, queries: 99, sfs: [10, 30, 100],
-    drop: new Set(["trino_iceberg", "starrocks_iceberg"]),
-    scale: n => `SF ${n}`, caption: () => "TPC-DS-like: cold seconds for 99 queries. Ranked by SF100, then SF30, then SF10. Bars are relative to the slowest engine in each column." },
-  { id: "tpch", title: "TPC-H-like", csv: "data/tpch_results.csv", headline: 100, queries: 22, sfs: [100],
-    drop: new Set(["trino_iceberg", "starrocks_iceberg"]),
-    scale: n => `SF ${n}`, caption: runs => `TPC-H-like: cold seconds for 22 queries at SF100. Bars are relative to the slowest engine.${ranBetween(runs[100])}` },
+  { id: "tpcds", title: "TPC-DS-like", csv: "data/tpcds_results.csv", queries: 99, sfs: [100],
+    drop: new Set(["trino_iceberg", "starrocks_iceberg"]) },
+  { id: "tpch", title: "TPC-H-like", csv: "data/tpch_results.csv", queries: 22, sfs: [100],
+    drop: new Set(["trino_iceberg", "starrocks_iceberg"]) },
 ];
-// " Runs from 2026-09-24 to 2026-10-26.": the runs behind a table, which can be older than the other tabs' engines.
-function ranBetween(items = []) {
-  const days = items.map(i => i.started.slice(0, 10)).sort();
-  if (!days.length) return "";
-  return days[0] === days.at(-1) ? ` Runs from ${days[0]}.` : ` Runs from ${days[0]} to ${days.at(-1)}.`;
-}
-
+// The Complex read tab: both query suites at SF100, one table, a column each.
+const READ = { id: "read", title: "Complex read", sf: 100, columns: [SUITES[2], SUITES[1]] };
 function parseCSV(text) {
   const rows = []; let row = [], field = "", quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -633,7 +626,7 @@ function groupRuns(rows, suite) {
     const key = `${r.engine}|${sf}|${r.run_id}`;
     let run = runs.get(key);
     if (!run) runs.set(key, run = { engine: r.engine, sf, started: "", dur: 0, ok: 0, load: null, error: false });
-    if (r.run_started_at > run.started) { run.started = r.run_started_at; run.version = r.engine_version; run.url = r.run_url; run.where = [r.region, r.cpu_model].filter(Boolean).join(" ? "); }
+    if (r.run_started_at > run.started) { run.started = r.run_started_at; run.version = r.engine_version; run.url = r.run_url; run.where = [r.region, r.cpu_model].filter(Boolean).join(" ? "); run.machine = r.machine; }
     if (suite.queries) {
       if (r.run_type === "cold" && r.phase === "query") { run.dur += +r.dur || 0; run.ok += r.status === "ok"; }
     } else if (r.phase === "load") {
@@ -712,7 +705,7 @@ const GROUPS = [
   { id: "lakehouse", title: "Lakehouse", subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },  // the state is in the catalog; skip files, then a good join order
   { id: "features", title: "Table format support", subs: [CAPABILITY, INTEROP, DELTA, HIVE] },  // one grid per format, same groups
   { id: "language", title: "SQL", subs: [SQL] },  // what the SQL itself can express
-  { id: "read", title: "Complex read", subs: [SUITES[1], SUITES[2]] },  // TPC-DS-like, TPC-H-like
+  { id: "read", title: "Complex read", subs: [READ] },  // TPC-H-like and TPC-DS-like at SF100
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
   { id: "orchestration", title: "Orchestration", subs: [PROJECT, DBT] },  // the dbt project behind In production, then its adapters
   { id: "summary", title: "In production", subs: [REAL_WORKLOAD] },  // last
@@ -778,6 +771,7 @@ function render() {
   if (page === PLANS) { renderPlans(); return; }
   if (page === CAPABILITY || page === INTEROP || page === DELTA || page === HIVE || page === SQL) { renderCapability(page); return; }
   if (page) { $(page.id).querySelector("li:target")?.scrollIntoView({ block: "center" }); return; }
+  if (state.suite === READ.id) { $("chips").innerHTML = ""; renderRead(); return; }
   const suite = SUITES.find(s => s.id === state.suite);
   const results = data[suite.id];
   const scales = Object.keys(results || {}).map(Number).sort((a, b) => a - b);
@@ -785,7 +779,6 @@ function render() {
   state.sf[suite.id] = sf;
 
   $("chips").innerHTML = "";
-  if (suite.sfs) { renderScaleTable(suite, results, scales); return; }
   for (const n of scales) {
     const b = document.createElement("button");
     b.textContent = suite.scale(n); b.setAttribute("aria-pressed", n === sf);
@@ -825,33 +818,39 @@ function render() {
   if (!items.length) chart.innerHTML = `<div class="empty">No runs at this scale yet.</div>`;
 }
 
-function renderScaleTable(suite, results, availableScales) {
-  $("caption").textContent = results ? suite.caption(results) : "";
-  const chart = $("chart");
-  if (!results) { chart.innerHTML = `<div class="empty">Could not load ${suite.csv}.</div>`; return; }
-  const scales = [...availableScales].sort((a, b) => b - a);
-  const cell = {}, top = {};
-  for (const sf of scales) {
-    for (const item of results[sf]) (cell[item.engine] ??= {})[sf] = item;
-    top[sf] = Math.max(1, ...results[sf].filter(i => !i.failed).map(i => i.seconds));
-  }
+// "one runner (azure eastus, <cpu>)" when every engine of the column ran on the same machine, else their dates.
+function ranOn(items) {
+  const machines = new Set(items.map(i => i.machine || "")), days = items.map(i => i.started.slice(0, 10)).sort();
+  if (machines.size === 1 && items[0].machine) return `all on one runner (${items[0].where}), ${days[0]}`;
+  return `${days[0] === days.at(-1) ? `run on ${days[0]}` : `runs from ${days[0]} to ${days.at(-1)}`}, on different runners`;
+}
+
+// Ranked by the first column, then the next. A failed run ranks after every time.
+function renderRead() {
+  const { columns, sf } = READ, chart = $("chart");
+  const runs = columns.map(s => data[s.id]?.[sf] ?? []);
+  $("caption").textContent = `Cold seconds at SF${sf}, ranked by TPC-H-like, then TPC-DS-like. Bars are relative to the slowest engine in each column. ` +
+    columns.map((s, i) => runs[i].length ? `${s.title}: ${ranOn(runs[i])}.` : "").filter(Boolean).join(" ");
+  if (!runs.some(r => r.length)) { chart.innerHTML = `<div class="empty">Could not load the results.</div>`; return; }
+  const cell = {};
+  runs.forEach((items, i) => { for (const item of items) (cell[item.engine] ??= [])[i] = item; });
+  const top = runs.map(items => Math.max(1, ...items.filter(i => !i.failed).map(i => i.seconds)));
   const engines = Object.keys(cell).sort((a, b) => {
-    for (const sf of scales) {
-      const left = cell[a][sf]?.seconds ?? Infinity;
-      const right = cell[b][sf]?.seconds ?? Infinity;
+    for (const i of columns.keys()) {
+      const left = cell[a][i]?.seconds ?? Infinity, right = cell[b][i]?.seconds ?? Infinity;
       if (left !== right) return left - right;
     }
     return 0;
   });
-  chart.innerHTML = `<table class="sf"><thead><tr><th>Engine</th>${scales.map(n => `<th>${suite.scale(n)}</th>`).join("")}</tr></thead>
-    <tbody>${engines.map(e => `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</td>${scales.map(sf => {
-      const it = cell[e][sf];
+  chart.innerHTML = `<table class="sf"><thead><tr><th>Engine</th>${columns.map(s => `<th>${s.title} SF${sf}, ${s.queries} queries</th>`).join("")}</tr></thead>
+    <tbody>${engines.map(e => `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</td>${columns.map((s, i) => {
+      const it = cell[e][i];
       if (!it) return `<td class="fail">–</td>`;
-      if (it.failed) return `<td class="v fail" tabindex="0" data-e="${e}" data-sf="${sf}">failed</td>`;
-      return `<td class="v" tabindex="0" data-e="${e}" data-sf="${sf}"><span class="track"><i style="width: ${(100 * it.seconds / top[sf]).toFixed(1)}%"></i></span>${fmt(it.seconds)}</td>`;
+      if (it.failed) return `<td class="v fail" tabindex="0" data-e="${e}" data-i="${i}">failed</td>`;
+      return `<td class="v" tabindex="0" data-e="${e}" data-i="${i}"><span class="track"><i style="width: ${(100 * it.seconds / top[i]).toFixed(1)}%"></i></span>${fmt(it.seconds)}</td>`;
     }).join("")}</tr>`).join("")}</tbody></table>`;
   for (const td of chart.querySelectorAll("td.v")) {
-    const it = cell[td.dataset.e][td.dataset.sf];
+    const it = cell[td.dataset.e][td.dataset.i];
     td.onmouseenter = td.onfocus = () => showTip(it, td);
     td.onmousemove = ev => moveTip(ev.clientX, ev.clientY);
     td.onmouseleave = td.onblur = hideTip;
@@ -2507,7 +2506,7 @@ for (const li of $("issues").querySelectorAll("li")) {
   });
 }
 // Deep links: #lakehouse, #timeline, #overview, #concurrency, #anatomy, #pruning, #plans (#plans-q72 for one story), #features,
-// #write, #etl, #read, #tpcds, #tpch, #iceberg, #delta, #hive, #sql, #workload, #reports, #issues (the list under Bug reports), #about, #engines,
+// #write, #etl, #read, #iceberg, #delta, #hive, #sql, #workload, #reports, #issues (the list under Bug reports), #about, #engines,
 // or one engine in that list (#datafusion).
 function fromHash() {
   let h = decodeURIComponent(location.hash.slice(1));
@@ -2520,10 +2519,11 @@ function fromHash() {
   if (h === "scorecard") h = REAL_WORKLOAD.id;  // the Scorecard became the In production tab
   if (h === "catalogs") h = OVERVIEW.id;  // the Lakehouse tab's old name
   if (h === "work") h = PRUNING.id;  // the Less work tab, now under Lakehouse
+  if (h === "tpcds" || h === "tpch") h = READ.id;  // the two Complex read tabs, now one
   if (h === "performance") h = "etl";  // the Benchmarks tab, split into Simple write and Complex read
   const story = h.match(/^plans-(\w+)$/);  // one Query plans story: #plans-q64
   if (story && STORIES.some(s => s.id === story[1])) { pl.story = story[1]; h = PLANS.id; }
-  if ([...SUITES, ...PAGES].some(s => s.id === h)) state.suite = h;
+  if ([SUITES[0], READ, ...PAGES].some(s => s.id === h)) state.suite = h;
   else if (GROUPS.some(g => g.id === h)) state.suite = GROUPS.find(g => g.id === h).subs[0].id;
   else if (h && document.getElementById(h)?.closest("#issues")) state.suite = REPORTS.id;  // the list, or one engine in it
 }

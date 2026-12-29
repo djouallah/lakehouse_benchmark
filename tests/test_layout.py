@@ -83,31 +83,31 @@ def test_latest_run_replaces_older_time_even_on_failure(page, base, suite, phase
     assert failed["failed"] and failed["seconds"] is None and failed["url"] == "2026-12-03"
 
 
-def test_read_ranking_prefers_largest_completed_scale(page, base):
-    page.goto(base)
-    order = page.evaluate("""() => {
-        const suite = SUITES.find(s => s.id === 'tpcds');
-        const entry = (engine, seconds) => ({engine, seconds, failed: seconds == null});
-        renderScaleTable(suite, {
-            10: [entry('a', 1), entry('b', 2), entry('c', 3), entry('d', 4)],
-            30: [entry('c', 5), entry('d', 8), entry('a', null)],
-            100: [entry('f', 20), entry('e', 40), entry('c', null)]
-        }, suite.sfs);
-        return [...document.querySelectorAll('#chart .sf .nm')].map(td => td.textContent);
+def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
+    page.goto(f"{base}#tpcds")
+    page.wait_for_function(LOADED)
+    assert page.evaluate("state.suite") == "read"
+    caption = page.evaluate("""() => {
+        const entry = (engine, seconds, machine) => ({
+            engine, seconds, machine, failed: seconds == null,
+            started: '2026-12-29', where: 'azure eastus'});
+        data.tpch = {100: [entry('a', 9, 'm'), entry('b', 5, 'm'), entry('c', null, 'm')]};
+        data.tpcds = {100: [entry('c', 7, 'm'), entry('d', 3, 'n'), entry('a', 8, 'm')]};
+        renderRead();
+        return document.getElementById('caption').textContent;
     }""")
-    assert order == ["f", "e", "c", "d", "a", "b"]
+    names = page.locator("#chart .sf .nm").all_text_contents()
+    assert names == ["b", "a", "d", "c"]
     assert page.locator("#chart .sf th").all_text_contents() == [
         "Engine",
-        "SF 100",
-        "SF 30",
-        "SF 10",
+        "TPC-H-like SF100, 22 queries",
+        "TPC-DS-like SF100, 99 queries",
     ]
-    assert page.locator("#chart .sf tbody tr").nth(2).locator("td").all_text_contents() == [
-        "c",
-        "failed",
-        "5.0s",
-        "3.0s",
-    ]
+    last = page.locator("#chart .sf tbody tr").nth(3).locator("td").all_text_contents()
+    assert last == ["c", "failed", "7.0s"]
+    # Only a column whose engines share one machine says so.
+    assert "TPC-H-like: all on one runner (azure eastus)" in caption
+    assert "TPC-DS-like: run on 2026-12-29, on different runners" in caption
 
 
 def settle(page):

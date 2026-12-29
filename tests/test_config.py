@@ -136,6 +136,9 @@ def test_workflow_defaults_dispatch_only_engines_their_suite_lists():
             assert set(value.split(",")) <= set(suite.ENGINES), (workflow, value)
         if workflow != "smoke.yml":
             assert sorted(listed[0].split(",")) == sorted(suite.ENGINES), workflow
+            # Every engine has its step; one without would be asked for and silently not run.
+            steps = re.findall(r"bench-engine\n        with:\n          engine: (\w+)", text)
+            assert sorted(steps) == sorted(suite.ENGINES), workflow
 
 
 def test_tpch_runs_and_shows_sf100_only():

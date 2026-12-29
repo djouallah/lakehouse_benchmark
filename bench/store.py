@@ -43,6 +43,7 @@ ROW_FIELDS = (
     "python",
     "region",
     "cpu_model",
+    "machine",
     "engine",
     "engine_version",
     "engine_status",
@@ -164,6 +165,14 @@ def cpu_model(cpuinfo: str = "/proc/cpuinfo") -> str:
     return " ".join(found.group(1).split()) if found else ""
 
 
+def machine_id(boot_id: str = "/proc/sys/kernel/random/boot_id") -> str:
+    """The same for two engines only if they ran on the same machine, without a restart between."""
+    try:
+        return Path(boot_id).read_text(encoding="utf-8").strip()[:8]
+    except OSError:
+        return ""
+
+
 def host_facts() -> dict[str, Any]:
     """Everything about the machine a reader needs in order to interpret the numbers."""
     import psutil
@@ -175,6 +184,7 @@ def host_facts() -> dict[str, Any]:
         "python": platform.python_version(),
         "region": cloud_region(),
         "cpu_model": cpu_model(),
+        "machine": machine_id(),
     }
 
 
@@ -262,7 +272,7 @@ def load_all(directory: str | Path) -> Any:
     for path in sorted(Path(directory).glob("*.json")):
         run = json.loads(path.read_text(encoding="utf-8"))
         for engine_name, engine in run.get("engines", {}).items():
-            # Each engine has a runner of its own, so these two are the engine's, not the run's.
+            # The engines of a run can be on different runners: these are the engine's own.
             host = engine.get("host") or {}
             for row in engine.get("rows", []):
                 values = {
@@ -278,6 +288,7 @@ def load_all(directory: str | Path) -> Any:
                     "python": run.get("python", ""),
                     "region": host.get("region", ""),
                     "cpu_model": host.get("cpu_model", ""),
+                    "machine": host.get("machine", ""),
                     "engine": engine_name,
                     "engine_version": engine.get("version", ""),
                     "engine_status": engine.get("status", "ok"),
@@ -306,6 +317,7 @@ def load_all(directory: str | Path) -> Any:
             pa.field("python", pa.string()),
             pa.field("region", pa.string()),
             pa.field("cpu_model", pa.string()),
+            pa.field("machine", pa.string()),
             pa.field("engine", pa.string()),
             pa.field("engine_version", pa.string()),
             pa.field("engine_status", pa.string()),

@@ -48,16 +48,23 @@ def gh(*args: str) -> str:
     ).stdout
 
 
-def part_from_log(log: str, suite) -> tuple[str, EngineResult] | None:
-    found = ENGINE_LINE.search(log)
-    if not found:
-        return None
-    engine = found.group(1)
+def parts_from_log(log: str, suite) -> list[tuple[str, EngineResult]]:
+    """One part per engine the job started. What stands before an engine's first line is its
+    install; what follows, up to the next engine's, is its run."""
+    starts = [m.start() for m in ENGINE_LINE.finditer(log)]
+    return [
+        part_from_log(log[before:start], log[start:end], suite)
+        for before, start, end in zip([0, *starts], starts, [*starts[1:], len(log)], strict=False)
+    ]
+
+
+def part_from_log(install: str, log: str, suite) -> tuple[str, EngineResult]:
+    engine = ENGINE_LINE.search(log).group(1)
     version = "unknown"
     if engine in PACKAGE:
-        pinned = re.search(STAMP + re.escape(PACKAGE[engine]) + r"==(\S+)$", log, re.M)
+        pinned = re.search(STAMP + re.escape(PACKAGE[engine]) + r"==(\S+)$", install, re.M)
         version = pinned.group(1) if pinned else version
-    main = POLARS_MAIN.search(log) if engine == "polars_iceberg" else None
+    main = POLARS_MAIN.search(install) if engine == "polars_iceberg" else None
     if main:
         version = f"main {main.group(1)}"
     setup = SETUP_LINE.search(log)
@@ -91,15 +98,14 @@ def main() -> int:
         except subprocess.CalledProcessError:
             print(f"::warning::{job['name']}: the runner died and left no log; nothing recorded")
             continue
-        found = part_from_log(log, suite)
-        if found is None:
-            continue
-        engine, result = found
-        if (parts / f"{engine}.json").exists():
-            continue
-        path = write_engine_part(parts, engine, result)
-        last = result.rows[-1]
-        print(f"{engine}: the runner died at Q{last.query}; recorded from the job log -> {path}")
+        for engine, result in parts_from_log(log, suite):
+            if (parts / f"{engine}.json").exists():
+                continue
+            path = write_engine_part(parts, engine, result)
+            last = result.rows[-1]
+            print(
+                f"{engine}: the runner died at Q{last.query}; recorded from the job log -> {path}"
+            )
     return 0
 
 
