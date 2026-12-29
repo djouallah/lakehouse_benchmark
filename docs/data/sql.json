@@ -2,32 +2,32 @@
  "engines": {
   "duckdb_iceberg": {
    "version": "2.0.1",
-   "run": "52479354556",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52479354556",
+   "run": "52615843359",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52615843359",
    "date": "2026-12-29"
   },
   "iceblood_iceberg": {
-   "version": "main 7902e12e9f",
-   "run": "52479354556",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52479354556",
+   "version": "main f667643a6c",
+   "run": "52615843359",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52615843359",
    "date": "2026-12-29"
   },
   "pyspark_iceberg": {
    "version": "4.1.4",
-   "run": "52479354556",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52479354556",
+   "run": "52615843359",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52615843359",
    "date": "2026-12-29"
   },
   "lakesail_iceberg": {
    "version": "0.8.0",
-   "run": "52479354556",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52479354556",
+   "run": "52615843359",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52615843359",
    "date": "2026-12-29"
   },
   "polars_iceberg": {
-   "version": "main fb0949a5fa",
-   "run": "52479354556",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52479354556",
+   "version": "main 157999dfbc",
+   "run": "52615843359",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52615843359",
    "date": "2026-12-29"
   }
  },
@@ -73,8 +73,8 @@
      "n": "SET schema takes a variable, then write unqualified. Not directly: query_table() as the target: Parser Error: syntax error at or near \"(\" LINE 1: insert into query_table(getvariable('env') || '.a') values (1) ^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "SET schema takes a variable, then write unqualified. Not directly: query_table() as the target: 1:36: found `(` where `)` should be"
+     "o": "supported",
+     "n": "IDENTIFIER()"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -85,8 +85,8 @@
      "n": "IDENTIFIER(): invalid argument: found | at 27:28 expected ',', or ')' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input | setup "
     },
     "polars_iceberg": {
-     "o": "no",
-     "n": "a parameter as the table name: sql parser error: Expected: identifier, found: $schema_a at Line: 1, Column: 13"
+     "o": "workaround",
+     "n": "USE the schema, then write unqualified. Not directly: a parameter as the table name: sql parser error: Expected: identifier, found: $schema_a at Line: 1, Column: 13"
     }
    }
   },
@@ -99,8 +99,8 @@
      "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: an expression as the name: Parser Error: syntax error at or near \"(\" LINE 1: create schema getvariable('env') || '_new' ^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: an expression as the name: 1:26: found `(` where the end of the statement should be"
+     "o": "supported",
+     "n": "IDENTIFIER()"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -151,8 +151,8 @@
      "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: query_table() as the target: Parser Error: syntax error at or near \"(\" LINE 1: insert into query_table(getvariable('tbl')) values (9, 'z') ^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: query_table() as the target: 1:36: found `(` where `)` should be"
+     "o": "supported",
+     "n": "IDENTIFIER()"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -177,8 +177,8 @@
      "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: query_table() as the target: Parser Error: syntax error at or near \"(\" LINE 1: merge into query_table(getvariable('tbl')) t using (select 2 as id, 'new' as name... ^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: query_table() as the target: 1:23: found `(` where USING should be"
+     "o": "supported",
+     "n": "IDENTIFIER()"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -203,8 +203,8 @@
      "n": "write the statements to a file, IMPORT DATABASE runs them. Not directly: IDENTIFIER(): Parser Error: syntax error at or near \"(\" LINE 1: create table identifier(getvariable('tbl') || '2') as select 1 as x ^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "write the statements to a file, IMPORT DATABASE runs them. Not directly: IDENTIFIER(): 1:36: found `(` where a type should be"
+     "o": "supported",
+     "n": "IDENTIFIER()"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -255,8 +255,8 @@
      "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: EXECUTE IMMEDIATE: Parser Error: syntax error at or near \"'insert into dev.a values (1)'\" LINE 1: execute immediate 'insert into dev.a values (1)' ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "write the statement to a file, IMPORT DATABASE runs it. Not directly: EXECUTE IMMEDIATE: 1:19: found 'insert into dev.a values (1)' where the end of the statement should be"
+     "o": "supported",
+     "n": "EXECUTE IMMEDIATE"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -489,8 +489,8 @@
      "n": "CASE picks the statement, written to a file for IMPORT DATABASE to run. Not directly: IF: Parser Error: syntax error at or near \"if\" LINE 1: if (select count(*) from dev.t) = 3 then... ^^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "CASE picks the statement, written to a file for IMPORT DATABASE to run. Not directly: IF: 1:1: found `if` where a statement should be"
+     "o": "supported",
+     "n": "IF in a DO block"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -515,8 +515,8 @@
      "n": "FOR: Parser Error: syntax error at or near \"for\" LINE 1: for r in (from dev.todo) do insert into... ^^^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "one statement per row written to a file, IMPORT DATABASE runs them. Not directly: FOR: 1:1: found `for` where a statement should be"
+     "o": "supported",
+     "n": "FOR in a DO block"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -567,8 +567,8 @@
      "n": "a capped number of guarded statements written to a file, IMPORT DATABASE runs them. Not directly: WHILE: Parser Error: syntax error at or near \"while\" LINE 1: while (select count(*) from dev.a) < 3 do... ^^^^^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "a capped number of guarded statements written to a file, IMPORT DATABASE runs them. Not directly: WHILE: 1:1: found `while` where a statement should be"
+     "o": "supported",
+     "n": "WHILE in a DO block"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -593,8 +593,8 @@
      "n": "LEAVE in a FOR loop: Parser Error: syntax error at or near \"each\" LINE 2: each: for r as select tbl from dev.todo... ^^^^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "guarded statements written to a file, IMPORT DATABASE runs them. Not directly: LEAVE in a FOR loop: 2:3: found `each` where the end of the statement should be"
+     "o": "supported",
+     "n": "EXIT in a DO block"
     },
     "pyspark_iceberg": {
      "o": "supported",
@@ -619,8 +619,8 @@
      "n": "TRY(), for an expression only. Not directly: an EXCEPTION block: Parser Error: syntax error at or near \"do\" LINE 1: do $$ begin insert into dev.a values ('x... ^^"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "TRY(), for an expression only. Not directly: an EXCEPTION block: 1:1: found `do` where a statement should be"
+     "o": "supported",
+     "n": "an EXCEPTION block"
     },
     "pyspark_iceberg": {
      "o": "supported",
