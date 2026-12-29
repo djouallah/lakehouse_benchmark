@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import platform
+import re
 from dataclasses import asdict, dataclass, field, fields
 from datetime import UTC, datetime
 from pathlib import Path
@@ -40,6 +41,8 @@ ROW_FIELDS = (
     "cpu",
     "mem_gb",
     "python",
+    "region",
+    "cpu_model",
     "engine",
     "engine_version",
     "engine_status",
@@ -115,6 +118,52 @@ def now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def cloud_region(timeout: float = 2.0) -> str:
+    """e.g. `azure eastus2` or `aws us-west-2`, from the cloud's metadata service; else empty.
+
+    GitHub's hosted runners are the same size everywhere, but not in the same place, and every query
+    reads OneLake over the network from there.
+    """
+    from urllib.request import ProxyHandler, Request, build_opener
+
+    # Link-local, so never through a proxy.
+    opener = build_opener(ProxyHandler({}))
+    base = "http://169.254.169.254"
+
+    def ask(path: str, headers: dict[str, str], method: str = "GET") -> str:
+        request = Request(base + path, headers=headers, method=method)
+        with opener.open(request, timeout=timeout) as reply:
+            return reply.read(4096).decode().strip()
+
+    def azure() -> str:
+        path = "/metadata/instance/compute/location?api-version=2021-02-01&format=text"
+        return ask(path, {"Metadata": "true"})
+
+    def aws() -> str:
+        ttl = {"X-aws-ec2-metadata-token-ttl-seconds": "60"}
+        token = ask("/latest/api/token", ttl, "PUT")
+        return ask("/latest/meta-data/placement/region", {"X-aws-ec2-metadata-token": token})
+
+    for cloud, where in (("azure", azure), ("aws", aws)):
+        try:
+            region = where()
+        except (OSError, ValueError):  # not that cloud, or none
+            continue
+        if re.fullmatch(r"[a-z0-9-]{2,40}", region):
+            return f"{cloud} {region}"
+    return ""
+
+
+def cpu_model(cpuinfo: str = "/proc/cpuinfo") -> str:
+    """e.g. `AMD EPYC 7763 64-Core Processor`; empty where Linux does not say."""
+    try:
+        text = Path(cpuinfo).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    found = re.search(r"^model name\s*:\s*(.+)$", text, re.M)
+    return " ".join(found.group(1).split()) if found else ""
+
+
 def host_facts() -> dict[str, Any]:
     """Everything about the machine a reader needs in order to interpret the numbers."""
     import psutil
@@ -124,6 +173,8 @@ def host_facts() -> dict[str, Any]:
         "cpu": psutil.cpu_count(logical=True),
         "mem_gb": round(psutil.virtual_memory().total / 2**30, 1),
         "python": platform.python_version(),
+        "region": cloud_region(),
+        "cpu_model": cpu_model(),
     }
 
 
@@ -211,6 +262,8 @@ def load_all(directory: str | Path) -> Any:
     for path in sorted(Path(directory).glob("*.json")):
         run = json.loads(path.read_text(encoding="utf-8"))
         for engine_name, engine in run.get("engines", {}).items():
+            # Each engine has a runner of its own, so these two are the engine's, not the run's.
+            host = engine.get("host") or {}
             for row in engine.get("rows", []):
                 values = {
                     "run_id": run.get("run_id"),
@@ -223,6 +276,8 @@ def load_all(directory: str | Path) -> Any:
                     "cpu": run.get("cpu"),
                     "mem_gb": run.get("mem_gb"),
                     "python": run.get("python", ""),
+                    "region": host.get("region", ""),
+                    "cpu_model": host.get("cpu_model", ""),
                     "engine": engine_name,
                     "engine_version": engine.get("version", ""),
                     "engine_status": engine.get("status", "ok"),
@@ -249,6 +304,8 @@ def load_all(directory: str | Path) -> Any:
             pa.field("cpu", pa.int32()),
             pa.field("mem_gb", pa.float64()),
             pa.field("python", pa.string()),
+            pa.field("region", pa.string()),
+            pa.field("cpu_model", pa.string()),
             pa.field("engine", pa.string()),
             pa.field("engine_version", pa.string()),
             pa.field("engine_status", pa.string()),

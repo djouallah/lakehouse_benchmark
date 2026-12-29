@@ -72,6 +72,24 @@ def test_round_trip_through_load_all(tmp_path):
     assert len(errored) == 1 and errored[0]["dur"] is None
 
 
+def test_region_and_cpu_model_are_each_engines_own(tmp_path):
+    """One runner per engine: two engines of a run can sit in different regions, and runs from
+    before these were recorded still load."""
+    run = _run()
+    run.engines["duckdb_iceberg"].host = {"region": "azure eastus2", "cpu_model": "AMD EPYC 7763"}
+    run.engines["chdb_iceberg"] = EngineResult(
+        "4.6.0", rows=[Row("cold", "query", 1, 1.0)], host={"region": "aws us-west-2"}
+    )
+    run.engines["polars_iceberg"] = EngineResult("2.2.0", rows=[Row("cold", "query", 1, 1.0)])
+    write_run(tmp_path, run)
+    seen = {r["engine"]: (r["region"], r["cpu_model"]) for r in load_all(tmp_path).to_pylist()}
+    assert seen == {
+        "duckdb_iceberg": ("azure eastus2", "AMD EPYC 7763"),
+        "chdb_iceberg": ("aws us-west-2", ""),
+        "polars_iceberg": ("", ""),
+    }
+
+
 def test_load_all_spans_multiple_runs(tmp_path):
     write_run(tmp_path, _run(run_id="1"))
     write_run(tmp_path, _run(run_id="2", stamp="2026-09-21T03:17:44Z"))

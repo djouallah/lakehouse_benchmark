@@ -633,7 +633,7 @@ function groupRuns(rows, suite) {
     const key = `${r.engine}|${sf}|${r.run_id}`;
     let run = runs.get(key);
     if (!run) runs.set(key, run = { engine: r.engine, sf, started: "", dur: 0, ok: 0, load: null, error: false });
-    if (r.run_started_at > run.started) { run.started = r.run_started_at; run.version = r.engine_version; run.url = r.run_url; }
+    if (r.run_started_at > run.started) { run.started = r.run_started_at; run.version = r.engine_version; run.url = r.run_url; run.where = [r.region, r.cpu_model].filter(Boolean).join(" ? "); }
     if (suite.queries) {
       if (r.run_type === "cold" && r.phase === "query") { run.dur += +r.dur || 0; run.ok += r.status === "ok"; }
     } else if (r.phase === "load") {
@@ -2042,7 +2042,9 @@ function showTip(item, lane) {
   tip.innerHTML = `<div class="t"><span class="sw"></span>${LABEL[item.engine] ?? item.engine}</div>` +
     (item.failed ? `<div>Latest run failed or incomplete.</div>` : `<div><b>${fmt(item.seconds)}</b></div>`) +
     `<div class="k">latest ${when}</div>` +
-    `<div class="k">version ${item.version || "?"}</div><div class="k">click to open the run</div>`;
+    `<div class="k">version ${item.version || "?"}</div>` +
+    (item.where ? `<div class="k">${esc(item.where)}</div>` : "") +  // the runner: runs before 2026-12-30 did not record it
+    `<div class="k">click to open the run</div>`;
   const r = lane.getBoundingClientRect();
   moveTip(r.left + 140, r.top);
   tip.classList.add("on");
