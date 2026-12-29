@@ -56,7 +56,7 @@ covers the first three. Reusable functions are the gap that is left.
 
 ## Filed
 
-- Iceblood: [#1698](https://github.com/nicosuave/iceblood/issues/1698), [#1699](https://github.com/nicosuave/iceblood/issues/1699)
+- Iceblood: [#1698](https://github.com/nicosuave/iceblood/issues/1698), [#1699](https://github.com/nicosuave/iceblood/issues/1699) (both fixed on main); [#1743](https://github.com/nicosuave/iceblood/issues/1743) `EXECUTE IMMEDIATE`, [#1744](https://github.com/nicosuave/iceblood/issues/1744) `IDENTIFIER()` in writes, [#1745](https://github.com/nicosuave/iceblood/issues/1745) PostgreSQL's `DO` blocks for `IF`, loops and errors
 - Polars: [#31866](https://github.com/pola-rs/polars/issues/31866), [#31867](https://github.com/pola-rs/polars/issues/31867), [#31868](https://github.com/pola-rs/polars/issues/31868)
 - LakeSail: [#3464](https://github.com/lakehq/sail/issues/3464), [#3465](https://github.com/lakehq/sail/issues/3465), [#3466](https://github.com/lakehq/sail/issues/3466), [#3467](https://github.com/lakehq/sail/issues/3467), [#3469](https://github.com/lakehq/sail/issues/3469); `IDENTIFIER()` in writes was already [#1444](https://github.com/lakehq/sail/issues/1444)
 
