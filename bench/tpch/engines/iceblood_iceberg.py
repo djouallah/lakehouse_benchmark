@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+import re
 import tempfile
 import time
-from importlib.metadata import version
+from importlib import metadata
 
 from bench import auth
 from bench.config import ICEBERG_ENDPOINT, ONELAKE_BLOB, TOKEN_MIN_LIFETIME_SECONDS, Config
+
+# The prerelease tag in the wheel URL that requirements/iceblood_main.txt pins.
+_MAIN_WHEEL = re.compile(r"/iceblood-main-([0-9a-f]+)/")
+
+
+def iceblood_version() -> str:
+    """`main <sha>` for a main wheel, otherwise the release's version."""
+    dist = metadata.distribution("iceblood")
+    found = _MAIN_WHEEL.search(dist.read_text("direct_url.json") or "")
+    return f"main {found.group(1)}" if found else dist.version
 
 
 def connect(token: str, cache: str | None = None):
@@ -42,7 +53,7 @@ class IcebloodIceberg:
 
     @property
     def version(self) -> str:
-        return version("iceblood")
+        return iceblood_version()
 
     def _attach(self, fresh: bool) -> None:
         token = auth.onelake_token(fresh=fresh)
