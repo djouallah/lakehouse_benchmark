@@ -124,7 +124,11 @@ def onelake_filter():
     root = f"abfss://{cfg.workspace_id}@{ONELAKE_DFS}/{base}"
     cols = "header = false, columns = {'id': 'BIGINT', 'v': 'BIGINT'}, filename = true"
     try:
-        for kind, bad in (("quote", b'not,numbers\n"\xff,'), ("text", b"not,numbers\n"), ("empty", b"")):
+        for kind, bad in (
+            ("quote", b'not,numbers\n"\xff,'),
+            ("text", b"not,numbers\n"),
+            ("empty", b""),
+        ):
             for i in range(6):
                 body = f"{i},{i * 10}\n".encode() if i == 0 else bad
                 fs.get_file_client(f"{base}/{kind}/{i}.csv").upload_data(body, overwrite=True)
@@ -132,7 +136,11 @@ def onelake_filter():
             print("\n#", kind)
             for _ in range(3):
                 con = connect(auth.onelake_token())
-                ask(con, f"SELECT id, v FROM read_csv([{files}], {cols}) WHERE filename = '{root}/{kind}/0.csv'", root)
+                ask(
+                    con,
+                    f"SELECT id, v FROM read_csv([{files}], {cols}) WHERE filename = '{root}/{kind}/0.csv'",
+                    root,
+                )
             ask(con, f"SELECT id, v FROM read_csv([{files}], {cols})", root)
     finally:
         fs.get_directory_client(base).delete_directory()
@@ -144,12 +152,19 @@ def local_kinds():
 
     cols = "header = false, columns = {'id': 'BIGINT', 'v': 'BIGINT'}, filename = true"
     Path("good.csv").write_text("1,10\n")
-    for kind, bad in (("quote", b'not,numbers\n"\xff,'), ("text", b"not,numbers\n"), ("three", b"1,2,3\n")):
+    for kind, bad in (
+        ("quote", b'not,numbers\n"\xff,'),
+        ("text", b"not,numbers\n"),
+        ("three", b"1,2,3\n"),
+    ):
         Path("bad.csv").write_bytes(bad)
         print("\n# local", kind)
         for name, con in (("iceblood", iceblood.connect(init=False)), ("duckdb", duckdb.connect())):
             print(name)
-            ask(con, f"SELECT id, v FROM read_csv(['good.csv', 'bad.csv'], {cols}) WHERE filename = 'good.csv'")
+            ask(
+                con,
+                f"SELECT id, v FROM read_csv(['good.csv', 'bad.csv'], {cols}) WHERE filename = 'good.csv'",
+            )
             ask(con, f"SELECT id, v FROM read_csv(['good.csv', 'bad.csv'], {cols})")
 
 
@@ -159,6 +174,7 @@ if sys.argv[1] == "filter":
     onelake_filter()
     sys.exit()
 
-filename_filter()local_folder()
+filename_filter()
+local_folder()
 if sys.argv[1] == "onelake":
     folder()
