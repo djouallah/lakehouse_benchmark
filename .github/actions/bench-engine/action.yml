@@ -60,7 +60,8 @@ runs:
         (
           # The subshell joins the group, and the engine it becomes stays in it. Not `sudo
           # systemd-run`: the runners' sudo does not pass the environment on.
-          echo "$BASHPID" | sudo tee "$group/cgroup.procs" > /dev/null
+          me=$BASHPID  # read here: in the pipe below it is the echo's own
+          echo "$me" | sudo tee "$group/cgroup.procs" > /dev/null
           export RUNNER_TEMP="$home" TMPDIR="$home/tmp" VIRTUAL_ENV="$home/venv" PATH="$home/venv/bin:$PATH"
           exec python .github/scripts/run_engine.py parts
         ) 2>&1 | tee "$BENCH_ENGINE.log"
