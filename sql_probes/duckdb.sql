@@ -34,6 +34,12 @@ insert into query_table(getvariable('env') || '.a') values (1);
 
 select count(*) from dev.a;
 
+-- TRY native: IDENTIFIER()
+-- EXPECT [[1]]
+insert into identifier(getvariable('env') || '.a') values (1);
+
+select count(*) from dev.a;
+
 -- TRY workaround: SET schema takes a variable, then write unqualified
 -- EXPECT [[1]]
 set schema = getvariable('env');
@@ -46,6 +52,14 @@ select count(*) from dev.a;
 -- TRY native: an expression as the name
 -- EXPECT [[1]]
 create schema getvariable('env') || '_new';
+
+create table dev_new.x as select 1 as i;
+
+select i from dev_new.x;
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [[1]]
+create schema identifier(getvariable('env') || '_new');
 
 create table dev_new.x as select 1 as i;
 
@@ -95,6 +109,12 @@ select count(*) from dev.t;
 -- TRY native: query_table() as the target
 -- EXPECT [["new"]]
 merge into query_table(getvariable('tbl')) t using (select 2 as id, 'new' as name) s on t.id = s.id when matched then update;
+
+select name from dev.t where id = 2;
+
+-- TRY native: IDENTIFIER()
+-- EXPECT [["new"]]
+merge into identifier(getvariable('tbl')) t using (select 2 as id, 'new' as name) s on t.id = s.id when matched then update;
 
 select name from dev.t where id = 2;
 
@@ -278,6 +298,12 @@ if (select count(*) from dev.t) = 3 then create table dev.flag (i int); end if;
 
 select count(*) from dev.flag;
 
+-- TRY native: IF in a DO block
+-- EXPECT [[0]]
+do $$ begin if (select count(*) from dev.t) = 3 then create table dev.flag (i int); end if; end $$;
+
+select count(*) from dev.flag;
+
 -- TRY workaround: CASE picks the statement, written to a file for IMPORT DATABASE to run
 -- EXPECT [[0]]
 copy (select case when (select count(*) from dev.t) = 3 then 'create table dev.flag (i int);' else 'select 1;' end) to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
@@ -292,6 +318,12 @@ select count(*) from dev.flag;
 -- TRY native: FOR
 -- EXPECT [[1, 1]]
 for r in (from dev.todo) do insert into query_table(r.tbl) values (1); end for;
+
+select (select count(*) from dev.a), (select count(*) from dev.b);
+
+-- TRY native: FOR in a DO block
+-- EXPECT [[1, 1]]
+do $$ declare name text; begin for name in select tbl from dev.todo loop insert into identifier(name) values (1); end loop; end $$;
 
 select (select count(*) from dev.a), (select count(*) from dev.b);
 
@@ -329,6 +361,12 @@ while (select count(*) from dev.a) < 3 do insert into dev.a values (1); end whil
 
 select count(*) from dev.a;
 
+-- TRY native: WHILE in a DO block
+-- EXPECT [[3]]
+do $$ begin while (select count(*) from dev.a) < 3 loop insert into dev.a values (1); end loop; end $$;
+
+select count(*) from dev.a;
+
 -- TRY workaround: a capped number of guarded statements written to a file, IMPORT DATABASE runs them
 -- EXPECT [[3]]
 copy (select 'insert into dev.a select 1 where (select count(*) from dev.a) < 3;' from range(5)) to 'schema.sql' (format csv, header false, quote '', escape '', delimiter '|');
@@ -348,6 +386,12 @@ begin
     insert into identifier(r.tbl) values (1);
   end for each;
 end;
+
+select (select count(*) from dev.a) as a, (select count(*) from dev.b) as b;
+
+-- TRY native: EXIT in a DO block
+-- EXPECT [[1, 0]]
+do $$ declare name text; begin for name in select tbl from dev.todo order by tbl loop exit when (select count(*) from dev.a) > 0; insert into identifier(name) values (1); end loop; end $$;
 
 select (select count(*) from dev.a) as a, (select count(*) from dev.b) as b;
 
