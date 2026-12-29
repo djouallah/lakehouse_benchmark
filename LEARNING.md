@@ -875,6 +875,8 @@ file naming the partition's files. The other answer is a table of paths, such as
   `spark.hadoopRDD.ignoreEmptySplits=false` brings the rows back (run 52286557780).
 - **DuckDB's `hive_scan` (glue extension) has no manifest option.** Asked for in
   [duckdb-aws-glue#37](https://github.com/duckdb/duckdb-aws-glue/issues/37).
+  Iceblood's `CREATE TABLE` has none either, [iceblood#1809](https://github.com/nicosuave/iceblood/issues/1809); it reads the
+  same files with the manifests in a `read_csv` subquery, without `dt` as a column.
 - **chDB takes the file list from a subquery in the same statement**, inside `url()`, and so does
   Iceblood main 7902e12e9f in `read_csv` (run 52472482671). DuckDB and Iceblood 0.3.0 need a
   `SET VARIABLE` first; Spark and Databend build the statement and `EXECUTE

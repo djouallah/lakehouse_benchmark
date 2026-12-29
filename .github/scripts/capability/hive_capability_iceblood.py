@@ -1,13 +1,13 @@
 """Iceblood reading raw CSVs in OneLake from a list of files, in SQL.
 
 Its `read_csv` takes DuckDB's arguments (bench/etl/engines/iceblood_iceberg.py), so it is sent
-DuckDB's statements. It has no glue extension: the manifest is asked as Hive DDL.
+DuckDB's statements. It has no glue extension: tables are asked with its own CREATE TABLE.
 """
 
 from __future__ import annotations
 
 from hive_capability_duckdb import DuckdbHive
-from hive_probe import HiveProbe, run
+from hive_probe import HiveProbe, run, source
 
 from bench import auth
 from bench.tpch.engines.iceblood_iceberg import connect, iceblood_version
@@ -24,7 +24,18 @@ class IcebloodHive(DuckdbHive):
         return iceblood_version()
 
     def manifest_plans(self, fx):
-        return HiveProbe.manifest_plans(self, fx)
+        # CREATE TABLE, its way to name files, with the option asked for in iceblood#1809.
+        t = self.unique("symlink")
+        return [
+            source(
+                "CREATE TABLE ... WITH (input_format = 'symlink')",
+                t,
+                [
+                    f"CREATE TABLE {t} (id BIGINT, v BIGINT, dt VARCHAR) PARTITIONED BY (dt) "
+                    f"WITH (format = 'csv', location = '{fx.root}', input_format = 'symlink')"
+                ],
+            )
+        ]
 
     def table_plans(self, fx, partitioned):
         # Its documented spelling only: it has no CREATE EXTERNAL TABLE.
