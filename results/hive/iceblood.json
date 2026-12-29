@@ -1,13 +1,13 @@
 {
  "engine": "iceblood",
- "version": "main 7902e12e9f",
+ "version": "main f667643a6c",
  "rows": [
   {
    "key": "session",
    "group": "setup",
    "question": "the engine starts and reads one CSV from OneLake",
    "outcome": "supported",
-   "detail": "main 7902e12e9f; one CSV read, read_csv over a list: 2 rows, the right ones"
+   "detail": "main f667643a6c; one CSV read, read_csv over a list: 2 rows, the right ones"
   },
   {
    "key": "manifest_read",
@@ -83,39 +83,39 @@
    "key": "table_folder",
    "group": "table",
    "question": "CREATE TABLE over a folder of CSVs",
-   "outcome": "no",
-   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... WITH (format, location): 12 rows, the right ones"
   },
   {
    "key": "table_partition",
    "group": "table",
    "question": "the partition column, from the dt= folders",
-   "outcome": "no",
-   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... WITH (format, location): 12 rows, the right ones"
   },
   {
    "key": "table_prune",
    "group": "table",
    "question": "a partition filter opens only its files",
    "outcome": "no",
-   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
+   "detail": "CREATE TABLE ... WITH (format, location): WHERE dt = '2026-01-02' fails with the other files corrupted, so it opens them: DataError: DataError: CSV in \u2026/part-2026-01-01-1.csv in line 1: it has text that isn't UTF-8. encoding = 'latin-1' or 'utf-16' may fit"
   },
   {
    "key": "table_new_file",
    "group": "table",
    "question": "a file added to the folder is read by the next query",
-   "outcome": "no",
-   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... WITH (format, location): part-2026-01-02-3.csv added to the folder, read by the next query"
   },
   {
    "key": "table_drop",
    "group": "table",
    "question": "DROP TABLE leaves the files",
-   "outcome": "no",
-   "detail": "CREATE TABLE ... WITH (format, location): DataError: DataError: CSV in \u2026/folder in line 1: no delimiter, quote and escape fit its first rows, each of which should have the same number of values. The option columns names 2, and at most 0 were found. ignore_errors = true leaves out rows that differ, null_padding = true takes short ones, and \u2026"
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... WITH (format, location): dropped, the folder's 6 files still there"
   }
  ],
- "run": "52477940638",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477940638",
+ "run": "52607357136",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52607357136",
  "date": "2026-12-29"
 }
