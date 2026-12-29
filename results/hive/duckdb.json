@@ -76,8 +76,8 @@
    "key": "list_filename_filter",
    "group": "list",
    "question": "a filter on the file name opens only that file",
-   "outcome": "supported",
-   "detail": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv returns [(111, 1110), (112, 1120)] with the other files corrupted; a full scan fails, as it should"
+   "outcome": "no",
+   "detail": "read_csv over a list: WHERE the file is part-2026-01-01-1.csv fails with the other files corrupted, so it opens them: RuntimeError: RuntimeError: Invalid Input Error: CSV Error on Line: 2 Original Line: not,numbers Invalid unicode (byte sequence mismatch) detected. This file is not utf-8 encoded. Possible Solution: Set \u2026"
   },
   {
    "key": "table_folder",
@@ -115,7 +115,7 @@
    "detail": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: WITH clause is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error: syntax error at or near \"TABLE\" LINE 1: CREATE EXTERNAL TABLE folder_22 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED... ^^^^^"
   }
  ],
- "run": "52303171819",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52303171819",
- "date": "2026-12-28"
+ "run": "52477940638",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477940638",
+ "date": "2026-12-29"
 }
