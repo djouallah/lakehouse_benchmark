@@ -27,7 +27,8 @@ class IcebloodHive(DuckdbHive):
         return HiveProbe.manifest_plans(self, fx)
 
     def table_plans(self, fx, partitioned):
-        return HiveProbe.table_plans(self, fx, partitioned)
+        # Its documented spelling only: it has no CREATE EXTERNAL TABLE.
+        return HiveProbe.table_plans(self, fx, partitioned)[:1]
 
 
 if __name__ == "__main__":
