@@ -11,7 +11,7 @@ description: >-
 #   packages            a virtual environment of its own
 #   spill, local cache  RUNNER_TEMP and TMPDIR point into the engine's own folder, deleted after it
 #   the page cache      dropped before the run, so every pass is cold
-#   a dead runner       the engine runs in a scope with a memory limit below the machine's, so the
+#   a dead runner       the engine runs in a cgroup with a memory limit below the machine's, so the
 #                       kernel ends the engine and not the runner with every engine still to come.
 #                       Databend's container has its own limit (bench/databend.py).
 
@@ -53,15 +53,17 @@ runs:
       run: |
         home="$RUNNER_TEMP/bench/$BENCH_ENGINE"
         sync && echo 3 | sudo tee /proc/sys/vm/drop_caches > /dev/null
-        run=(env "RUNNER_TEMP=$home" "TMPDIR=$home/tmp" "VIRTUAL_ENV=$home/venv"
-          "PATH=$home/venv/bin:$PATH" "HOME=$HOME" "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}"
-          python .github/scripts/run_engine.py parts)
-        if [ "$BENCH_ENGINE" != databend_iceberg ]; then
-          limit=$(awk '/^MemTotal/ { print int($2 / 1024) - 768 }' /proc/meminfo)
-          run=(sudo -E systemd-run --scope --quiet --uid "$(id -u)" --gid "$(id -g)"
-            -p "MemoryMax=${limit}M" "${run[@]}")
-        fi
-        "${run[@]}" 2>&1 | tee "$BENCH_ENGINE.log"
+        group="/sys/fs/cgroup/bench-$BENCH_ENGINE"
+        sudo mkdir -p "$group"
+        awk '/^MemTotal/ { printf "%d", ($2 - 768 * 1024) * 1024 }' /proc/meminfo | sudo tee "$group/memory.max" > /dev/null
+        echo "memory limit $(($(cat "$group/memory.max") / 1024 / 1024)) MiB"
+        (
+          # The subshell joins the group, and the engine it becomes stays in it. Not `sudo
+          # systemd-run`: the runners' sudo does not pass the environment on.
+          echo "$BASHPID" | sudo tee "$group/cgroup.procs" > /dev/null
+          export RUNNER_TEMP="$home" TMPDIR="$home/tmp" VIRTUAL_ENV="$home/venv" PATH="$home/venv/bin:$PATH"
+          exec python .github/scripts/run_engine.py parts
+        ) 2>&1 | tee "$BENCH_ENGINE.log"
 
     # Databend's catalog DDL carries the bearer and the SAS.
     - name: Databend server log
@@ -90,5 +92,12 @@ runs:
         BENCH_ENGINE: ${{ inputs.engine }}
       run: |
         docker rm -f databend > /dev/null 2>&1 || true
+        # Whatever the engine left running, a JVM say.
+        group="/sys/fs/cgroup/bench-$BENCH_ENGINE"
+        if [ -d "$group" ]; then
+          echo 1 | sudo tee "$group/cgroup.kill" > /dev/null
+          sleep 2
+          sudo rmdir "$group" || true
+        fi
         sudo rm -rf "$RUNNER_TEMP/bench/$BENCH_ENGINE" .tmp spark-warehouse metastore_db
         df -h / | tail -1; free -m | head -2
