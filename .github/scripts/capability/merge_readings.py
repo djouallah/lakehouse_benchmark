@@ -19,7 +19,8 @@ import sys
 
 def _prefer_prior_over_skip(fresh_rows: list[dict], prior_rows: list[dict]) -> list[dict]:
     """A skipped probe never asked the engine (e.g. an aged fixture <24h old), so keep any
-    previous real reading instead of wiping it back to skipped."""
+    previous real reading instead of wiping it back to skipped. The caller passes no prior rows
+    of another version: its answer would be published under this version's name."""
     prior = {row["key"]: row for row in prior_rows if row.get("outcome") != "skipped"}
     return [
         prior[row["key"]] if row.get("outcome") == "skipped" and row.get("key") in prior else row
@@ -41,7 +42,9 @@ def main(parts: str, results: str) -> None:
                 current = json.load(handle)
             prior_rows = current.get("rows", [])
             if not asked:
-                merged = {**fresh, "rows": _prefer_prior_over_skip(fresh["rows"], prior_rows)}
+                same = current.get("version") == fresh.get("version")
+                rows = _prefer_prior_over_skip(fresh["rows"], prior_rows if same else [])
+                merged = {**fresh, "rows": rows}
             else:
                 keep = asked | {"session"}
                 new = {row["key"]: row for row in fresh["rows"] if row.get("key") in keep}

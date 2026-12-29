@@ -88,3 +88,10 @@ def test_merge_readings_never_overwrites_a_real_reading_with_skipped(tmp_path, m
     by_key = {r["key"]: r for r in merged["rows"]}
     assert by_key["remove_orphan_files"]["outcome"] == "supported"
     assert by_key["ctas"]["outcome"] == "no"
+
+    # Another version's answer is not this one's.
+    (results / "sail.json").write_text(json.dumps({**prior, "version": "0.7.3"}), encoding="utf-8")
+    merge_readings.main(str(parts), str(results))
+    merged = json.loads((results / "sail.json").read_text(encoding="utf-8"))
+    by_key = {r["key"]: r for r in merged["rows"]}
+    assert by_key["remove_orphan_files"]["outcome"] == "skipped"
