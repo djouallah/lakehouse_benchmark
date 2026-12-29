@@ -103,6 +103,12 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | `sql_probes.yml` | `engines` (all 5), `publish` (false; needs all 5). What each engine's SQL can express on OneLake ([`SQL_LEARNING.md`](SQL_LEARNING.md)), in its own `sqlprobe_<engine>_*` namespaces |
 | `tmp_polars_main.yml` | `ref` (main). Builds the Polars main wheels the `requirements/*polars*.txt` files pin, until a release has that Iceberg work; also for repros and upstream issues |
 
+`tpch.yml` and `tpcds.yml` run every engine on ONE runner, one after another
+([`bench-engine`](.github/actions/bench-engine/action.yml)), because hosted runners differ in region and CPU.
+The exception is Spark in TPC-DS: at SF=100 it takes 3.8 hours, and with the others' 5 that is past the 6 hours
+a job may last. A comparison holds only between engines of the same run: `machine` in the CSV is the same for
+two engines that shared one. A run of one engine lands on another machine.
+
 `prepare` generates a namespace once and later runs reuse it. `ci.yml` (ruff check, ruff format
 and pytest) runs on every push; the smoke test's `sql` phase runs on a push that touches `bench/`,
 `sql/`, `requirements/` or the smoke scripts. TPC-H runs at SF=100 only
@@ -204,7 +210,7 @@ wire it in. Engine lists are cross-checked by `tests/test_config.py`, `tests/tes
 - `IDENT_STYLE` in `bench/tpch/queries.py`.
 - `LIGHT`/`DARK`/`LABEL` in `bench/charts.py`.
 - `ADAPTERS` in `.github/scripts/smoke_sql.py`.
-- The engine lists and display names in the workflows.
+- The engine lists and display names in the workflows, and its `bench-engine` step in `tpch.yml` and `tpcds.yml`, fastest first.
 - In [`docs/index.html`](docs/index.html): the `--<engine>` colours (light and dark), `LABEL`, and
   a row in `ENGINE_ROWS` (Engines, with Install, Runs as, Scheduling and Execution), `DBT_ROWS` (the Real workload dbt 1 column) and `WORKLOAD_ROWS` (Real workload).
 - Its local file cache, enabled before the first published run.
