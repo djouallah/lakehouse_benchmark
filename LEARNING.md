@@ -898,9 +898,9 @@ file naming the partition's files. The other answer is a table of paths, such as
   extension has for Glue catalogs only. Iceblood 0.3.0 accepts it, ignores both options and returns
   an empty table (run 52299407660). A view over `read_csv` cannot be queried there either,
   [iceblood#1702](https://github.com/nicosuave/iceblood/issues/1702).
-  Iceblood main 7902e12e9f reads it. On OneLake the location must be a glob, `.../folder/*.csv`: a
-  bare folder is read as one empty file (run 52474610986,
-  [iceblood#1742](https://github.com/nicosuave/iceblood/issues/1742)).
+  Iceblood main reads it, on OneLake since f667643a6c (run 52607357136): before, a bare folder was
+  read as one empty file ([iceblood#1742](https://github.com/nicosuave/iceblood/issues/1742)). A filter
+  on `dt` still fails when a CSV of another day is corrupt, so it opens files of other days.
 - **Iceblood main 7902e12e9f takes OneLake's folders for orphan files**, the same confusion.
   `remove_orphan_files` lists the table's `/data` and `/metadata` folders once they are three days
   old, and fails with a 409 because OneLake does not delete a folder that is not empty (run
