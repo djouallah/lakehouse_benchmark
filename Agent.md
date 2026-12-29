@@ -111,10 +111,10 @@ and pytest) runs on every push; the smoke test's `sql` phase runs on a push that
 
 ## What to run after a version bump
 
-The Iceblood benchmarks (TPC-H, TPC-DS, ETL) run the main wheel pinned in
+The Iceblood benchmarks (TPC-H, TPC-DS, ETL) and its Iceberg, Hive and SQL grids run the main wheel pinned in
 [`requirements/iceblood_main.txt`](requirements/iceblood_main.txt). Iceblood's CI builds it on every
 push to main (the `iceblood-linux-x86_64` artifact), so to bump it, copy the wheel to an `iceblood-main-<sha>`
-prerelease here and pin that URL. The capability grids and the dbt workload use the latest compatible
+prerelease here and pin that URL. The dbt workload and the Delta read probe use the latest compatible
 stable release via [`requirements/iceblood.txt`](requirements/iceblood.txt). Keep the dbt adapter version separate.
 
 By default, run only what can move the needle: a new Iceberg or Delta feature, or a scale the engine

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import sys
-from importlib.metadata import version
 
 from catalog_capability_databend import PROBES as SQL_PROBES
 from catalog_capability_databend import SEED, DatabendCapability, _one_line, _say, main
@@ -26,7 +25,7 @@ from harness import (
 from bench import auth
 from bench.capability.race import RaceProxy
 from bench.config import ICEBERG_ENDPOINT
-from bench.tpch.engines.iceblood_iceberg import connect
+from bench.tpch.engines.iceblood_iceberg import connect, iceblood_version
 
 QUESTIONS = {
     "session": "Iceblood starts and attaches the REST catalog",
@@ -81,7 +80,7 @@ class IcebloodCapability(DatabendCapability):
             raise Refused(_one_line(f"{type(exc).__name__}: {exc}")) from None
 
     def session(self) -> str:
-        self.version = version("iceblood")
+        self.version = iceblood_version()
         self.proxy = RaceProxy().start()
         self.conn = connect(auth.onelake_token())
         for name, uri in (("onelake", ICEBERG_ENDPOINT), ("race", self.proxy.endpoint)):

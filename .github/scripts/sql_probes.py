@@ -378,6 +378,10 @@ def run(engine: str, parts: Path) -> int:
         from bench.polars_build import polars_version
 
         versions["polars"] = polars_version()
+    if engine == "iceblood":
+        from bench.tpch.engines.iceblood_iceberg import iceblood_version
+
+        versions["iceblood"] = iceblood_version()
     print(engine, versions)
     for probe in spec["probes"]:
         for trial in probe["tries"]:

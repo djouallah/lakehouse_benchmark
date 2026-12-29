@@ -6,13 +6,11 @@ DuckDB's statements. It has no glue extension: the manifest is asked as Hive DDL
 
 from __future__ import annotations
 
-from importlib.metadata import version
-
 from hive_capability_duckdb import DuckdbHive
 from hive_probe import HiveProbe, run
 
 from bench import auth
-from bench.tpch.engines.iceblood_iceberg import connect
+from bench.tpch.engines.iceblood_iceberg import connect, iceblood_version
 
 
 class IcebloodHive(DuckdbHive):
@@ -23,7 +21,7 @@ class IcebloodHive(DuckdbHive):
         # DuckDB's default session: without a database, CREATE TABLE has nowhere to go.
         self.conn.execute("ATTACH ':memory:' AS lab")
         self.conn.execute("USE lab")
-        return version("iceblood")
+        return iceblood_version()
 
     def manifest_plans(self, fx):
         return HiveProbe.manifest_plans(self, fx)
