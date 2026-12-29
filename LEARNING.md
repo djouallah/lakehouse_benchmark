@@ -875,8 +875,9 @@ file naming the partition's files. The other answer is a table of paths, such as
   `spark.hadoopRDD.ignoreEmptySplits=false` brings the rows back (run 52286557780).
 - **DuckDB's `hive_scan` (glue extension) has no manifest option.** Asked for in
   [duckdb-aws-glue#37](https://github.com/duckdb/duckdb-aws-glue/issues/37).
-- **Only chDB takes the file list from a subquery in the same statement**, inside `url()`. DuckDB and
-  Iceblood need a `SET VARIABLE` first; Spark and Databend build the statement and `EXECUTE
+- **chDB takes the file list from a subquery in the same statement**, inside `url()`, and so does
+  Iceblood main 7902e12e9f in `read_csv` (run 52472482671). DuckDB and Iceblood 0.3.0 need a
+  `SET VARIABLE` first; Spark and Databend build the statement and `EXECUTE
   IMMEDIATE` it. Polars and LakeSail have neither, so Python or Jinja has to supply the list; Polars
   takes it as a bound parameter, `read_csv($files)`. Filed: [polars#31869](https://github.com/pola-rs/polars/issues/31869)
   and [iceblood#1700](https://github.com/nicosuave/iceblood/issues/1700), a list from a subquery.
@@ -895,6 +896,13 @@ file naming the partition's files. The other answer is a table of paths, such as
   extension has for Glue catalogs only. Iceblood 0.3.0 accepts it, ignores both options and returns
   an empty table (run 52299407660). A view over `read_csv` cannot be queried there either,
   [iceblood#1702](https://github.com/nicosuave/iceblood/issues/1702).
+  Iceblood main 7902e12e9f reads it. On OneLake the location must be a glob, `.../folder/*.csv`: a
+  bare folder is read as one empty file (run 52474610986,
+  [iceblood#1742](https://github.com/nicosuave/iceblood/issues/1742)).
+- **A filter on the file name skips the other files' rows, not the files.** Iceblood (0.3.0 and main)
+  and DuckDB 2.0.1 open every listed file to detect its CSV format first, so one that is not valid CSV
+  fails the query even when the filter leaves it out (run 52475000193). Their yes in the Hive grid was
+  read before the probe spoiled files that way.
 - **Databend stays on v1.2.968 here.** Later nightlies refuse an Azure location without an account
   key, which OneLake does not have. The opt-in is an open PR,
   [databend#21604](https://github.com/databendlabs/databend/pull/21604). The ETL reads its CSVs the
