@@ -1,20 +1,20 @@
 {
  "engine": "iceblood",
- "version": "0.3.0",
+ "version": "main 7902e12e9f",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "Iceblood starts and attaches the REST catalog",
    "outcome": "supported",
-   "detail": "SHOW SCHEMAS: `_bench_capability` among 48 namespace(s)"
+   "detail": "SHOW SCHEMAS: `_bench_capability` among 60 namespace(s)"
   },
   {
    "key": "create_table",
    "group": "create",
    "question": "CREATE TABLE (unstaged)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/ib_52066529984_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/ib_52475141666_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -125,8 +125,8 @@
    "key": "insert_overwrite",
    "group": "write",
    "question": "INSERT OVERWRITE (whole-table overwrite)",
-   "outcome": "no",
-   "detail": "ProgrammingError: 1:8: found `overwrite` where INTO should be"
+   "outcome": "supported",
+   "detail": "INSERT OVERWRITE: pyiceberg reads [(7, 70), (8, 80)]; Iceblood agrees; same table, 1 snapshot(s) added, operation overwrite"
   },
   {
    "key": "create_or_replace",
@@ -216,8 +216,8 @@
    "key": "max_from_metadata",
    "group": "read",
    "question": "max(id) with every data file deleted (min/max from metadata)",
-   "outcome": "no",
-   "detail": "SELECT max(id) fails with 4 of 4 data files deleted, so it opens them: OperationalError: : status 404"
+   "outcome": "supported",
+   "detail": "SELECT max(id) returns [(33,)] with 4 of 4 data files deleted; a full scan fails, as it should"
   },
   {
    "key": "count_from_metadata",
@@ -244,29 +244,29 @@
    "key": "merge_pruning",
    "group": "read",
    "question": "MERGE, keys in one data file, others deleted",
-   "outcome": "no",
-   "detail": "MERGE of ids [22, 24] works with every data file present and fails with 3 of 4 data files deleted, so it opens them: OperationalError: : status 404"
+   "outcome": "supported",
+   "detail": "MERGE of ids [22, 24] works with 3 of 4 data files deleted; a full scan fails, as it should"
   },
   {
    "key": "merge_pruning_gap",
    "group": "read",
    "question": "MERGE, keys in the first and last files",
-   "outcome": "no",
-   "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: OperationalError: : status 404"
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
   },
   {
    "key": "merge_partition",
    "group": "read",
    "question": "MERGE into a date-partitioned table, one day",
-   "outcome": "no",
-   "detail": "MERGE of ids [22, 24] works with every data file present and fails with 3 of 4 data files deleted, so it opens them: OperationalError: : status 404"
+   "outcome": "supported",
+   "detail": "MERGE of ids [22, 24] works with 3 of 4 data files deleted; a full scan fails, as it should"
   },
   {
    "key": "merge_partition_late",
    "group": "read",
    "question": "MERGE into a date-partitioned table, today and an old day",
-   "outcome": "no",
-   "detail": "MERGE of ids [2, 32] works with every data file present and fails with 2 of 4 data files deleted, so it opens them: OperationalError: : status 404"
+   "outcome": "supported",
+   "detail": "MERGE of ids [2, 32] works with 2 of 4 data files deleted; a full scan fails, as it should"
   },
   {
    "key": "merge_partition_scoped",
@@ -286,8 +286,8 @@
    "key": "partition_overwrite",
    "group": "write",
    "question": "INSERT OVERWRITE of one day, partitioned table",
-   "outcome": "no",
-   "detail": "ProgrammingError: 1:8: found `overwrite` where INTO should be"
+   "outcome": "supported",
+   "detail": "INSERT OVERWRITE: day 2026-01-03 replaced, the other 3 days untouched"
   },
   {
    "key": "create_branch",
@@ -371,7 +371,7 @@
    "group": "catalog",
    "question": "CREATE SCHEMA (namespace)",
    "outcome": "supported",
-   "detail": "`ib_52066529984_1_ns` created; pyiceberg lists it"
+   "detail": "`ib_52475141666_1_ns` created; pyiceberg lists it"
   },
   {
    "key": "namespace_drop",
@@ -392,14 +392,14 @@
    "group": "catalog",
    "question": "list tables of a namespace in SQL",
    "outcome": "supported",
-   "detail": "SHOW TABLES FROM onelake.\"_bench_capability\": `listed_by_every_engine` among 428 table(s)"
+   "detail": "SHOW TABLES FROM onelake.\"_bench_capability\": `listed_by_every_engine` among 424 table(s)"
   },
   {
    "key": "list_namespaces",
    "group": "catalog",
    "question": "list the catalog's namespaces in SQL",
    "outcome": "supported",
-   "detail": "SHOW SCHEMAS FROM onelake: `_bench_capability` among 48 namespace(s)"
+   "detail": "SHOW SCHEMAS FROM onelake: `_bench_capability` among 60 namespace(s)"
   },
   {
    "key": "drop_purge",
@@ -437,7 +437,7 @@
    "detail": "retried: final [(1, 10), (2, 20), (3, 30), (4, 41), (5, 50)]; commits [409, 200]"
   }
  ],
- "run": "52123695667",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52123695667",
- "date": "2026-12-27"
+ "run": "52475141666",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52475141666",
+ "date": "2026-12-29"
 }
