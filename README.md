@@ -5,6 +5,8 @@ Most benchmarks are big data using big compute. Here we are testing small to med
 
 **[Interactive results →](https://djouallah.github.io/lakehouse_benchmark/)**
 
+[Local Delta Lake SF1 on AWS Graviton](docs/benchmarks/local-delta-sf1-graviton/README.md) covers a separate historical run on local snapshots.
+
 ## In production
 
 The In production tab is not a benchmark. It simulates a data engineer's job: once a day new AEMO files land, and each engine's dbt project folds them into its own Iceberg tables, which only grow. As in real life, each engine's SQL is tuned for that engine. The one fixed rule is that every engine writes with the same `merge` on the same key, so two runs that overlap cannot write a key twice: the one that loses the race is refused or merges again ([tested](LEARNING.md#two-writers-one-new-key)). Files processed is the indicator.
