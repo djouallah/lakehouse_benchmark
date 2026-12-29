@@ -626,7 +626,7 @@ function groupRuns(rows, suite) {
     const key = `${r.engine}|${sf}|${r.run_id}`;
     let run = runs.get(key);
     if (!run) runs.set(key, run = { engine: r.engine, sf, started: "", dur: 0, ok: 0, load: null, error: false });
-    if (r.run_started_at > run.started) { run.started = r.run_started_at; run.version = r.engine_version; run.url = r.run_url; run.where = [r.region, r.cpu_model].filter(Boolean).join(" ? "); run.machine = r.machine; }
+    if (r.run_started_at > run.started) { run.started = r.run_started_at; run.version = r.engine_version; run.url = r.run_url; run.where = [r.region, r.cpu_model].filter(Boolean).join(" · "); run.machine = r.machine; }
     if (suite.queries) {
       if (r.run_type === "cold" && r.phase === "query") { run.dur += +r.dur || 0; run.ok += r.status === "ok"; }
     } else if (r.phase === "load") {
