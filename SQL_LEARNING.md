@@ -2,7 +2,7 @@
 
 Speed is one way to compare engines. This is another: how much of a data engineer's job can be
 written in SQL alone, before Python or Jinja has to write the SQL. 24 small probes on Iceberg tables
-in OneLake, through the REST catalog ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52297007536), 2026-12-28).
+in OneLake, through the REST catalog ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52479354556), 2026-12-29).
 
 The grid is the [SQL tab](https://djouallah.github.io/lakehouse_benchmark/#sql); hover a cell for how
 it is done, or for the engine's error.
@@ -11,7 +11,7 @@ it is done, or for the engine's error.
 |---|---:|---:|---:|
 | Spark 4.1.4 | 18 | 6 | 0 |
 | DuckDB 2.0.1 | 10 | 12 | 2 |
-| Iceblood 0.3.0 | 10 | 14 | 0 |
+| Iceblood (main, 2026-12-29) | 10 | 14 | 0 |
 | LakeSail 0.8.0 | 2 | 4 | 18 |
 | Polars (main, 2026-12-21) | 2 | 6 | 16 |
 
