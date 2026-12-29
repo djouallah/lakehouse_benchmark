@@ -1,13 +1,13 @@
 {
  "engine": "polars",
- "version": "main fb0949a5fa",
+ "version": "main 157999dfbc",
  "rows": [
   {
    "key": "session",
    "group": "session",
    "question": "Polars attaches the REST catalog with register_catalog",
    "outcome": "supported",
-   "detail": "polars main fb0949a5fa; the REST catalog attached as `lake`"
+   "detail": "polars main 157999dfbc; the REST catalog attached as `lake`"
   },
   {
    "key": "create_table",
@@ -231,7 +231,7 @@
    "group": "read",
    "question": "WHERE on ts of a day(ts) table, no column statistics",
    "outcome": "no",
-   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 fails with 3 of 4 data files deleted, column statistics off, so it opens them: FileNotFoundError: FileNotFoundError: object-store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/pl_50934199855_1_tsprune/data/ts_day=2026-01-04/00000-0-e462328b-f605-426b-9314-2c0f5d46459a.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/pl_50934199855_1_tsprune/data/ts_day=2026-01-04/00000-0-e462328b-f605-426b-9314-2c0f5d46459a.parquet in 563.768646ms - Server returned non-2xx status code: 404 Not Found: <?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist. R\u2026"
+   "detail": "SELECT sum(v) WHERE ts in day 2026-01-03 fails with 3 of 4 data files deleted, column statistics off, so it opens them: FileNotFoundError: FileNotFoundError: object-store error: Object at location ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/pl_52611656907_1_tsprune/data/ts_day=2026-01-04/00000-0-98d256c9-c38d-4b2f-8a98-f1dc3c9103cf.parquet not found: Error performing GET https://onelake.blob.fabric.microsoft.com/1c52481c-0523-4a5a-bbde-fdc932bd77c2/ac303243-4441-4885-9e7d-f4f5e7af194c/Tables/_bench_capability/pl_52611656907_1_tsprune/data/ts_day=2026-01-04/00000-0-98d256c9-c38d-4b2f-8a98-f1dc3c9103cf.parquet in 2.117830414s, after 1 retries, max_retries: 8, retry_timeout: 30s - Server returned non-2xx status code: 404 Not Found: <?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFoun\u2026"
   },
   {
    "key": "read_mor_deletes",
@@ -280,7 +280,7 @@
    "group": "write",
    "question": "MERGE with two batch rows for one key",
    "outcome": "supported",
-   "detail": "refused, table unchanged: SQLInterfaceError: SQLInterfaceError: MERGE into table 'lake._bench_capability.pl_50934199855_1_mdup': more than one source row would update or delete the same target row; make ON and the WHEN conditions select at most one changing source row per target row"
+   "detail": "refused, table unchanged: SQLInterfaceError: SQLInterfaceError: MERGE into table 'lake._bench_capability.pl_52611656907_1_mdup': more than one source row would update or delete the same target row; make ON and the WHEN conditions select at most one changing source row per target row"
   },
   {
    "key": "partition_overwrite",
@@ -364,14 +364,14 @@
    "group": "maintenance",
    "question": "CALL system.remove_orphan_files",
    "outcome": "supported",
-   "detail": "the unreferenced file is gone from storage (193 h old): pyiceberg reads [(1, 10), (2, 20), (3, 30)]; Polars agrees"
+   "detail": "the unreferenced file is gone from storage (189 h old): pyiceberg reads [(1, 10), (2, 20), (3, 30)]; Polars agrees"
   },
   {
    "key": "namespace_create",
    "group": "catalog",
    "question": "CREATE SCHEMA (namespace)",
    "outcome": "supported",
-   "detail": "`pl_50934199855_1_ns` created; pyiceberg lists it"
+   "detail": "`pl_52611656907_1_ns` created; pyiceberg lists it"
   },
   {
    "key": "namespace_drop",
@@ -392,14 +392,14 @@
    "group": "catalog",
    "question": "list tables of a namespace in SQL",
    "outcome": "supported",
-   "detail": "SHOW TABLES IN lake._bench_capability: `listed_by_every_engine` among 423 table(s)"
+   "detail": "SHOW TABLES IN lake._bench_capability: `listed_by_every_engine` among 424 table(s)"
   },
   {
    "key": "list_namespaces",
    "group": "catalog",
    "question": "list the catalog's namespaces in SQL",
    "outcome": "supported",
-   "detail": "SHOW SCHEMAS: `_bench_capability` among 47 namespace(s)"
+   "detail": "SHOW SCHEMAS: `_bench_capability` among 61 namespace(s)"
   },
   {
    "key": "drop_purge",
@@ -437,7 +437,7 @@
    "detail": "refused: final [(1, 10), (2, 20), (3, 30), (4, 40), (5, 50)]; commits [409]; raised Refused: Refused: ValidationException: ValidationException: Added data files were found matching the filter for snapshots set()!"
   }
  ],
- "run": "52123695667",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52123695667",
- "date": "2026-12-27"
+ "run": "52611656907",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52611656907",
+ "date": "2026-12-29"
 }
