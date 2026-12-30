@@ -124,7 +124,7 @@ def test_engines_and_issues_are_not_header_links_and_issues_is_under_bug_reports
 
 
 def test_file_pruning_and_query_plans_are_under_lakehouse():
-    assert "subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] }" in PAGE
+    assert "subs: [OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] }" in PAGE
     assert 'id: "work"' not in rows("GROUPS")
 
 
@@ -151,12 +151,14 @@ def test_every_dbt_adapter_a_workload_leg_runs_has_a_link_and_its_strategies():
         assert used and used <= listed, (name, used - listed)
 
 
-def test_bug_reports_is_a_header_link_next_to_about():
-    assert '{ id: "bugs", title: "Bug reports", subs: [REPORTS], bar: false },' in PAGE
-    assert (
-        '<a class="top-link" id="reports-link" href="#reports">Bug reports</a>'
-        '<a class="top-link" id="about-link" href="#about">About</a>'
-    ) in PAGE
+def test_header_links():
+    import re
+
+    assert re.findall(r'class="top-link" id="[^"]+" href="#([^"]+)"', PAGE) == [
+        "reports",
+        "timeline",
+        "about",
+    ]
 
 
 def test_every_api_column_has_its_colours_and_label():
