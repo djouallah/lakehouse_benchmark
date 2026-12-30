@@ -123,8 +123,7 @@ def test_engines_and_issues_are_not_header_links_and_issues_is_under_bug_reports
     assert PAGE.index('id="reports"') < PAGE.index('<section class="details" id="issues"')
 
 
-def test_file_pruning_and_query_plans_are_under_lakehouse():
-    assert "subs: [ARCH, ANATOMY, PRUNING, PLANS, ENGINES] }" in PAGE
+def test_work_is_not_a_separate_group():
     assert 'id: "work"' not in rows("GROUPS")
 
 
@@ -156,8 +155,7 @@ def test_header_links():
 
     assert re.findall(r'class="top-link" id="[^"]+" href="#([^"]+)"', PAGE) == [
         "reports",
-        "timeline",
-        "overview",
+        "lakehouse",
         "about",
     ]
 

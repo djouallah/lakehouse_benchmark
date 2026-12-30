@@ -526,8 +526,7 @@ main .tiles > a { color: inherit; }
   <header><h1>Small data, small compute <span class="sub">16 GB RAM · OneLake catalog</span></h1>
     <nav class="top">
       <a class="top-link" id="reports-link" href="#reports">Bug reports</a>
-      <a class="top-link" id="timeline-link" href="#timeline">Timeline</a>
-      <a class="top-link" id="overview-link" href="#overview">Overview</a>
+      <a class="top-link" id="lakehouse-link" href="#lakehouse">Lakehouse</a>
       <a class="top-link" id="about-link" href="#about">About</a>
       <a class="gh" href="https://github.com/djouallah/lakehouse_benchmark" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     </nav>
@@ -738,14 +737,12 @@ const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNIN
 // state.suite is always a sub (a suite or a page); a group with one sub has no pills.
 const GROUPS = [
   { id: "read", title: "Complex read", subs: [READ, SQLBI] },
-  { id: "lakehouse", title: "Lakehouse", subs: [ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },
   { id: "features", title: "Table format support", subs: [CAPABILITY, DELTA, HIVE] },  // one grid per format, same groups
   { id: "language", title: "SQL", subs: [SQL] },
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
   { id: "summary", title: "In production", subs: [PROJECT, REAL_WORKLOAD] },  // the dbt project, then each engine's adapter and run
   { id: "about", title: "About", subs: [ABOUT], bar: false },  // a header link, not a tab
-  { id: "timeline", title: "Timeline", subs: [TIMELINE], bar: false },
-  { id: "overview", title: "Overview", subs: [OVERVIEW], bar: false },
+  { id: "lakehouse", title: "Lakehouse", subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES], bar: false },
   { id: "bugs", title: "Bug reports", subs: [REPORTS], bar: false },
 ];
 const groupOf = id => GROUPS.find(g => g.subs.some(s => s.id === id));
@@ -759,8 +756,7 @@ function renderTabs() {
   state.last[current.id] = state.suite;  // a top tab reopens the sub last used in it
   $("tabs").innerHTML = ""; $("subtabs").innerHTML = "";
   $("about-link").toggleAttribute("aria-current", current.id === "about");
-  $("timeline-link").toggleAttribute("aria-current", current.id === "timeline");
-  $("overview-link").toggleAttribute("aria-current", current.id === "overview");
+  $("lakehouse-link").toggleAttribute("aria-current", current.id === "lakehouse");
   $("reports-link").toggleAttribute("aria-current", current.id === "bugs");
   for (const g of GROUPS.filter(g => g.bar !== false)) {
     const b = document.createElement("button");
