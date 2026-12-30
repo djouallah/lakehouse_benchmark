@@ -118,9 +118,11 @@ and pytest) runs on every push; the smoke test's `sql` phase runs on a push that
 ## What to run after a version bump
 
 The Iceblood benchmarks (TPC-H, TPC-DS, ETL) and its Iceberg, Hive and SQL grids run the main wheel pinned in
-[`requirements/iceblood_main.txt`](requirements/iceblood_main.txt). Iceblood's CI builds it on every
-push to main (the `iceblood-linux-x86_64` artifact), so to bump it, copy the wheel to an `iceblood-main-<sha>`
-prerelease here and pin that URL. The dbt workload and the Delta read probe use the latest compatible
+[`requirements/iceblood_main.txt`](requirements/iceblood_main.txt). Use the Linux x86_64 wheel from
+Iceblood's CI if it built the exact commit. If Linux was skipped, dispatch
+[`iceblood_main_wheel.yml`](.github/workflows/iceblood_main_wheel.yml) with the full upstream SHA.
+Copy the verified wheel to an `iceblood-main-<shortsha>` prerelease here and pin that URL.
+The dbt workload and the Delta read probe use the latest compatible
 stable release via [`requirements/iceblood.txt`](requirements/iceblood.txt). Keep the dbt adapter version separate.
 
 By default, run only what can move the needle: a new Iceberg or Delta feature, or a scale the engine
@@ -129,6 +131,8 @@ could not finish. Do not rerun a benchmark for speed unless performance is expli
 - **Iceberg or Delta support** (`capability.yml`, `delta_capability.yml`): run the bumped engine's
   grid and publish it. If the release adds a feature behind a new setting or syntax, update the
   probe first, or the grid keeps saying no.
+- **Hive support** (`hive_capability.yml`): run only the bumped client and check the relevant probe
+  outcomes in the artifact before publishing.
 - **TPC-DS** (`tpcds.yml`): run only a scale the engine currently fails, and only when something in
   the new version or the bench's settings could fix that failure. The last error is in
   `docs/data/tpcds_results.csv`. Use `publish=false` until it passes 99/99.
