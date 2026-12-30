@@ -78,6 +78,8 @@ jobs:
             py="$RUNNER_TEMP/$engine/bin/python"
             if [[ $engine == gluten ]]; then
               "$py" -m pip install -q -r requirements/capability_catalog.txt -r requirements/pyspark_gluten_iceberg.txt
+            elif [[ $engine == iceblood ]]; then
+              "$py" -m pip install -q -r requirements/capability_catalog.txt -r requirements/iceblood_iceberg.txt
             else
               "$py" -m pip install -q -r "requirements/capability_${engine/lakesail/sail}.txt"
             fi
