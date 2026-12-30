@@ -616,14 +616,16 @@ const LABEL = {         // bench/charts.py LABEL
   polars_delta: "Polars (API)",
 };
 const GLUTEN = "pyspark_gluten_iceberg";
+const BENCHMARK_EXCLUSIONS = new Set(["trino_iceberg", "starrocks_iceberg", "pyspark_iceberg"]);
 const SUITES = [
   { id: "etl", title: "Simple write", csv: "data/etl_results.csv", headline: 1000,
+    drop: BENCHMARK_EXCLUSIONS,
     scale: n => `${n.toLocaleString()} files`,
     caption: n => `Read ${n.toLocaleString()} CSVs and write one Iceberg table.` },
   { id: "tpcds", title: "TPC-DS-like", csv: "data/tpcds_results.csv", queries: 99, sfs: [100],
-    drop: new Set(["trino_iceberg", "starrocks_iceberg", "pyspark_iceberg"]) },
+    drop: BENCHMARK_EXCLUSIONS },
   { id: "tpch", title: "TPC-H-like", csv: "data/tpch_results.csv", queries: 22, sfs: [100],
-    drop: new Set(["trino_iceberg", "starrocks_iceberg", "pyspark_iceberg"]) },
+    drop: BENCHMARK_EXCLUSIONS },
 ];
 const READ = { id: "read", title: "Overview", sf: 100, columns: [SUITES[2], SUITES[1]] };
 function parseCSV(text) {
