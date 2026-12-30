@@ -61,6 +61,18 @@ def page(base):
         browser.close()
 
 
+def test_read_and_write_exclude_retired_engines_but_keep_gluten(page, base):
+    page.goto(base)
+    engines = page.evaluate(
+        """() => SUITES.map(suite => {
+            const rows = ['trino_iceberg', 'starrocks_iceberg', 'pyspark_iceberg', GLUTEN]
+                .map(engine => ({test: suite.id, engine, sf: '100', run_type: 'cold'}));
+            return groupRuns(rows, suite).map(run => run.engine);
+        })"""
+    )
+    assert engines == [["pyspark_gluten_iceberg"]] * 3
+
+
 @pytest.mark.parametrize("suite, phase", [("tpcds", "query"), ("etl", "load")])
 def test_latest_run_replaces_older_time_even_on_failure(page, base, suite, phase):
     page.goto(base)
