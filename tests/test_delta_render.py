@@ -55,7 +55,7 @@ def test_the_grid_is_the_engines_that_write_delta_in_sql_and_the_api_columns():
         "polars",
         "iceblood",
     )
-    for engine in render_delta.ENGINES[:-1]:
+    for engine in render_delta.ENGINES:
         assert (_SCRIPTS / f"delta_capability_{engine}.py").exists()
         assert (_ROOT / "requirements" / f"capability_delta_{engine}.txt").exists()
 
@@ -195,11 +195,3 @@ def test_delta_rs_has_a_call_for_every_statement_the_probes_send():
 def test_delta_rs_commits_are_told_from_the_second_writer():
     rs = importlib.import_module("delta_capability_delta_rs")
     assert rs.ENGINE_TAG == {"bench.writer": "engine"}
-
-
-def test_iceblood_has_a_column_and_every_cell_is_a_no():
-    import json
-
-    data = json.loads((_ROOT / "results" / "delta" / "iceblood.json").read_text(encoding="utf-8"))
-    assert {r["key"] for r in data["rows"]} == {key for _, key in render_delta.ROWS}
-    assert {r["outcome"] for r in data["rows"]} == {"no"}
