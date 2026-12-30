@@ -614,14 +614,14 @@
       }
     },
     "pyspark_iceberg": {
-      "version": "unknown",
+      "version": "4.1.4 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)",
       "status": "ok",
       "rows": [
         {
           "run_type": "cold",
           "phase": "setup",
           "query": 0,
-          "dur": 18.55,
+          "dur": 18.5503,
           "rows": null,
           "status": "ok"
         },
@@ -629,7 +629,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 1,
-          "dur": 263.99,
+          "dur": 263.9898,
           "rows": 4,
           "status": "ok"
         },
@@ -645,7 +645,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 3,
-          "dur": 112.964,
+          "dur": 112.9637,
           "rows": 10,
           "status": "ok"
         },
@@ -653,7 +653,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 4,
-          "dur": 107.286,
+          "dur": 107.2862,
           "rows": 5,
           "status": "ok"
         },
@@ -669,7 +669,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 6,
-          "dur": 45.803,
+          "dur": 45.8028,
           "rows": 1,
           "status": "ok"
         },
@@ -677,7 +677,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 7,
-          "dur": 203.061,
+          "dur": 203.0612,
           "rows": 9,
           "status": "ok"
         },
@@ -685,7 +685,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 8,
-          "dur": 229.163,
+          "dur": 229.1631,
           "rows": 2,
           "status": "ok"
         },
@@ -701,7 +701,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 10,
-          "dur": 98.875,
+          "dur": 98.8748,
           "rows": 20,
           "status": "ok"
         },
@@ -709,7 +709,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 11,
-          "dur": 40.999,
+          "dur": 40.9991,
           "rows": 92698,
           "status": "ok"
         },
@@ -717,7 +717,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 12,
-          "dur": 103.145,
+          "dur": 103.1453,
           "rows": 2,
           "status": "ok"
         },
@@ -725,7 +725,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 13,
-          "dur": 89.364,
+          "dur": 89.3643,
           "rows": 45,
           "status": "ok"
         },
@@ -733,7 +733,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 14,
-          "dur": 60.25,
+          "dur": 60.2503,
           "rows": 1,
           "status": "ok"
         },
@@ -741,7 +741,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 15,
-          "dur": 117.051,
+          "dur": 117.0512,
           "rows": 1,
           "status": "ok"
         },
@@ -749,7 +749,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 16,
-          "dur": 28.477,
+          "dur": 28.4774,
           "rows": 27840,
           "status": "ok"
         },
@@ -757,7 +757,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 17,
-          "dur": 371.066,
+          "dur": 371.0662,
           "rows": 1,
           "status": "ok"
         },
@@ -765,7 +765,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 18,
-          "dur": 333.417,
+          "dur": 333.4168,
           "rows": 100,
           "status": "ok"
         },
@@ -773,7 +773,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 19,
-          "dur": 98.6,
+          "dur": 98.6001,
           "rows": 1,
           "status": "ok"
         },
@@ -781,7 +781,7 @@
           "run_type": "cold",
           "phase": "query",
           "query": 20,
-          "dur": 89.545,
+          "dur": 89.5454,
           "rows": 17971,
           "status": "ok"
         },
@@ -792,10 +792,15 @@
           "dur": null,
           "rows": null,
           "status": "error",
-          "error": "Killed: the runner died during this query with no error of its own (on these runners, out of memory)"
+          "error": "Py4JJavaError: An error occurred while calling o111.collectToPython.\n: org.apache.spark.SparkException: [STAGE_MATERIALIZATION_MULTIPLE_FAILURES] Multiple failures (2) in stage materialization: \n  1. SparkException: Not enough memory to build and broadcast the table to all worker nodes. As a workaround, you can either disable broadcast by setting spark.sql.autoBroadcastJoinThreshold to -1 or increase the spark driver memory by setting spark.driver.memory to a higher value or apply the shuffle sort merge join hint as described in the Spark documentation: https://spark.apache.org/docs/latest/sql-ref-syntax-qry-select-hints.html#join-hints.\n  2. SparkException: Not enough memory to build and broadcast the table to all worker nodes. As a workaround, you can either disable broadcast by setting spark.sql.autoBroadcastJoinThreshold to -1 or increase the spark driver memory by setting spark.driver.memory to a higher value or apply the shuffle sort merge join hint as described in the Spark documentation: https://spark.apache.org/docs/latest/sql-ref-syntax-qry-select-hints.html#join-hints. SQLSTATE: XX000\n\tat org.apache.spark.sql.errors.QueryExecutionErrors$.multiFailuresInStageMaterializationError(QueryExecutionErrors.scala:2006)\n\tat org.apache.spark.sql.execution.adaptive.AdaptiveSparkPlanExec.cleanUpAndThrowException(AdaptiveSparkPlanExec.scala:900)\n\tat org.apache.spark.sql.execution.adaptive.AdaptiveSparkPlanExec.$anonfun$withFinalPlanUpdate$1(AdaptiveSparkPlanExec.scala:341)\n\tat scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.scala:18)\n\tat org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:804)\n\tat org.apache.spark.sql.execution.adaptive.AdaptiveSparkPlanExec.withFinalPlanUpdate(AdaptiveSparkPlanExec.scala:273)\n\tat org.apache.spark.sql.execution.adaptive.AdaptiveSparkPlanExec.executeCollect(AdaptiveSparkPlanExec.scala:396)\n\tat org.apache.spark.sql.classic.Dataset.$anonfun$collectToPython$1(Dataset.scala:2085)\n\tat org.apache.spark.sql.classic.D\u2026"
         }
       ],
-      "host": {}
+      "host": {
+        "runner": "linux-7.0.0-1024-azure",
+        "cpu": 4,
+        "mem_gb": 15.6,
+        "python": "3.12.16"
+      }
     }
   }
 }

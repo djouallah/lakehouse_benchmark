@@ -82,6 +82,11 @@ def part_from_log(install: str, log: str, suite) -> tuple[str, EngineResult]:
     return engine, EngineResult(version=version, rows=rows)
 
 
+def has_part(parts: Path, engine: str) -> bool:
+    """Wherever the artifact put it: one that also holds the log unpacks to parts/parts/."""
+    return any(parts.rglob(f"{engine}.json"))
+
+
 def main() -> int:
     parts = Path(sys.argv[1] if len(sys.argv) > 1 else "parts")
     repo, run_id = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
@@ -99,7 +104,7 @@ def main() -> int:
             print(f"::warning::{job['name']}: the runner died and left no log; nothing recorded")
             continue
         for engine, result in parts_from_log(log, suite):
-            if (parts / f"{engine}.json").exists():
+            if has_part(parts, engine):
                 continue
             path = write_engine_part(parts, engine, result)
             last = result.rows[-1]

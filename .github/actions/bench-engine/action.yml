@@ -92,7 +92,9 @@ runs:
       env:
         BENCH_ENGINE: ${{ inputs.engine }}
       run: |
-        docker rm -f databend > /dev/null 2>&1 || true
+        # -v and the image: Databend left 18 GB behind, on a disk that Spark later filled.
+        docker rm -f -v databend > /dev/null 2>&1 || true
+        docker system prune -af --volumes > /dev/null 2>&1 || true
         # Whatever the engine left running, a JVM say.
         group="/sys/fs/cgroup/bench-$BENCH_ENGINE"
         if [ -d "$group" ]; then

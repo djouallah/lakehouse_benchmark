@@ -39,3 +39,12 @@ def test_engines_that_shared_a_runner_are_read_apart():
     assert (chdb.version, polars.version) == ("4.6.0", "2.1.0")
     assert [r.query for r in chdb.rows if r.status == "ok"] == [0, 1]
     assert [r.query for r in polars.rows if r.status == "ok"] == [0]
+
+
+def test_an_engine_that_reported_its_own_error_is_not_called_killed(tmp_path):
+    """The artifact unpacks to parts/parts/: missed there, Polars' OneLake timeout was published as
+    out of memory (run 52636379268)."""
+    (tmp_path / "parts").mkdir()
+    (tmp_path / "parts" / "polars_iceberg.json").write_text("{}", encoding="utf-8")
+    assert killed_parts.has_part(tmp_path, "polars_iceberg")
+    assert not killed_parts.has_part(tmp_path, "pyspark_iceberg")
