@@ -547,7 +547,6 @@ main .tiles > a { color: inherit; }
     </ul>
   </section>
   <section class="cap" id="iceberg" hidden></section>
-  <section class="cap" id="interop" hidden></section>
 <section class="cap" id="delta" hidden></section>
   <section class="cap" id="hive" hidden></section>
   <section class="cap" id="sql" hidden></section>
@@ -669,11 +668,6 @@ const DELTA_READ_ONLY = r =>
 const DELTA = { id: "delta", title: "Delta", json: "data/delta.json", key: "delta",
   caption: "What each engine can do reading Delta tables in OneLake, each table a path under the lakehouse's Tables folder, in SQL or through its Python API.",
   rank: total => `Read-only operations each engine supports on Delta tables in OneLake, in SQL or through its Python API, out of ${total}.` };
-// The Interop sub-tab: data/interop.json (.github/scripts/capability/interop.py), the same grid shape: a column
-// per reader, a row per writer, a group per table.
-const INTEROP = { id: "interop", title: "Interop", json: "data/interop.json", key: "interop", first: "Table",
-  caption: "Each engine writes a small Iceberg table on the OneLake REST catalog; every engine, by column, reads it back, and the values are compared. The changed table is partitioned by date, then has a DELETE, an UPDATE, a new column and an INSERT.",
-  rank: total => `Tables each engine reads back with the right values, out of ${total}: two written by each engine.` };
 // The Hive sub-tab: data/hive.json (.github/scripts/capability/render_hive.py), raw CSVs as a table over their folder, or read from a list of files.
 const HIVE = { id: "hive", title: "Hive", json: "data/hive.json", key: "hive",
   caption: "Raw CSVs in OneLake, in SQL: as a named table over their folder (CREATE TABLE with the format and the location), or read from a list of files. A symlink manifest is Hive's own: a text file in each partition folder that names the partition's files. A log is a table of file paths. Spark's manifest cells need spark.hadoopRDD.ignoreEmptySplits=false; by default it returns no rows.",
@@ -694,7 +688,7 @@ const MAINTENANCE = { json: "data/maintenance.json" };  // table_maintenance.yml
 const PRUNING = { id: "pruning", title: "File pruning" };
 const PROJECT = { id: "project", title: "dbt project" };  // the project's DAG, from workload.json
 const REPORTS = { id: "reports", title: "Bug reports", json: "data/reports.json" };
-const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, INTEROP, DELTA, HIVE, SQL, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
+const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, DELTA, HIVE, SQL, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
 // The top tabs and their pill sub-tabs, in the order of the story: the premise (any engine, one catalog) and how
 // a lake table works and how an engine does less work, what it supports; then the complex reads, the writes (CSVs
 // into one table, then dbt, the way it is done in practice) and the real write (the dbt workload). Bug reports and
@@ -702,7 +696,7 @@ const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNIN
 // state.suite is always a sub (a suite or a page); a group with one sub has no pills.
 const GROUPS = [
   { id: "lakehouse", title: "Lakehouse", subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },  // the state is in the catalog; skip files, then a good join order
-  { id: "features", title: "Table format support", subs: [CAPABILITY, INTEROP, DELTA, HIVE] },  // one grid per format, same groups
+  { id: "features", title: "Table format support", subs: [CAPABILITY, DELTA, HIVE] },  // one grid per format, same groups
   { id: "language", title: "SQL", subs: [SQL] },  // what the SQL itself can express
   { id: "read", title: "Complex read", subs: [READ] },  // TPC-H-like and TPC-DS-like at SF100
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
@@ -766,7 +760,7 @@ function render() {
     return;
   }
   if (page === PLANS) { renderPlans(); return; }
-  if (page === CAPABILITY || page === INTEROP || page === DELTA || page === HIVE || page === SQL) { renderCapability(page); return; }
+  if (page === CAPABILITY || page === DELTA || page === HIVE || page === SQL) { renderCapability(page); return; }
   if (page) { $(page.id).querySelector("li:target")?.scrollIntoView({ block: "center" }); return; }
   if (state.suite === READ.id) { $("chips").innerHTML = ""; renderRead(); return; }
   const suite = SUITES.find(s => s.id === state.suite);
@@ -2473,6 +2467,7 @@ function fromHash() {
   if (h === "scorecard") h = REAL_WORKLOAD.id;  // the Scorecard became the In production tab
   if (h === "orchestration") h = PROJECT.id;  // the old tab opened the dbt project
   if (h === "dbt") h = REAL_WORKLOAD.id;  // the dbt adapters page was merged into it
+  if (h === "interop") h = CAPABILITY.id;  // the Interop page was dropped
   if (h === "catalogs") h = OVERVIEW.id;  // the Lakehouse tab's old name
   if (h === "work") h = PRUNING.id;  // the Less work tab, now under Lakehouse
   if (h === "tpcds" || h === "tpch") h = READ.id;  // the two Complex read tabs, now one
@@ -2510,8 +2505,6 @@ Promise.all([
     }).catch(() => {}),
   fetch(DBT_FEATURES.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.dbtFeatures = j; }).catch(() => {}),
-  fetch(INTEROP.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(j => { data.interop = j; }).catch(() => {}),
   fetch(HIVE.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.hive = j; }).catch(() => {}),
   fetch(SQL.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
