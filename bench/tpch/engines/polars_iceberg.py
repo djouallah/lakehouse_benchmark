@@ -56,9 +56,9 @@ class PolarsIceberg:
         spill = os.path.join(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir(), "polars_spill")
         os.makedirs(spill, exist_ok=True)
         os.environ.setdefault("POLARS_TEMP_DIR", spill)
-        # Wait for OneLake. By default Polars 2.2 abandons a read that has not begun to answer within
-        # about a second, and fails the query after 8 retries: a slow spell ended TPC-DS SF=100 at Q13
-        # in 15 seconds (run 52636379268), where DuckDB and Iceblood waited and finished.
+        # Wait for OneLake. By default Polars 2.2 abandons a read that has not begun to answer in
+        # about a second, and fails the query after 8 retries: a slow spell ended TPC-DS SF=100 at
+        # Q13 in 15 seconds (run 52636379268), where DuckDB and Iceblood finished.
         os.environ.setdefault("POLARS_HTTP_STALL_TIMEOUT_MS", "0")
         import polars as pl
 
