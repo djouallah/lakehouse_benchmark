@@ -101,6 +101,18 @@ WITH clicks AS (SELECT * FROM (VALUES ('A',0),('A',40),('A',20),('A',80),('B',5)
 SELECT visitor, min(m), max(m), count(*) FROM clicks
 GROUP BY visitor, session_window(timestamp_seconds(m*60), '30 minutes');
 
+-- TRY native: MATCH_RECOGNIZE groups consecutive clicks less than 30 minutes apart
+-- EXPECT [["A",0,40,3],["A",80,80,1],["B",5,5,1],["B",45,45,1]]
+WITH clicks AS (SELECT * FROM (VALUES ('A',0),('A',40),('A',20),('A',80),('B',5),('B',45))
+    AS t(visitor,m))
+SELECT visitor, first_click, last_click, n FROM clicks MATCH_RECOGNIZE (
+    PARTITION BY visitor ORDER BY m
+    MEASURES min(m) AS first_click, max(m) AS last_click, count(*) AS n
+    ONE ROW PER MATCH AFTER MATCH SKIP PAST LAST ROW
+    PATTERN (A B*)
+    DEFINE B AS B.m - PREV(B.m) < 30
+);
+
 -- TRY workaround: mark breaks with LAG and number sessions with a running sum
 -- EXPECT [["A",0,40,3],["A",80,80,1],["B",5,5,1],["B",45,45,1]]
 WITH clicks AS (SELECT * FROM (VALUES ('A',0),('A',40),('A',20),('A',80),('B',5),('B',45))

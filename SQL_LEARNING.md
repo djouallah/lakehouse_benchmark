@@ -21,8 +21,9 @@ Six more [shared SQL examples](sql_probes/transformations.sql) run unchanged acr
 - **As-of join:** find the latest price at or before a sale for the same product. Keep sales before
   the first price. Try both `ASOF LEFT JOIN` and [Snowflake's `MATCH_CONDITION`](https://docs.snowflake.com/en/sql-reference/constructs/asof-join).
 - **Click sessions:** [Spark's `session_window`](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.functions.session_window.html)
-  resets the inactivity clock after each click. Clicks at minutes 0, 20 and 40 form one session
-  with a 30-minute timeout, even though the session lasts longer than 30 minutes.
+  and SQL:2016 `MATCH_RECOGNIZE` both count as native. The pattern `A B*` starts with one click
+  and accepts each next click less than 30 minutes after the previous one. Clicks at minutes
+  0, 20 and 40 form one session; a lone click at minute 80 forms another.
 
 The grid is the [SQL tab](https://djouallah.github.io/lakehouse_benchmark/#sql); hover a cell for how
 it is done, or for the engine's error.
