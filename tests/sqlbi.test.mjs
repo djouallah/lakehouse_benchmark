@@ -21,7 +21,7 @@ test('full answers determine agreement and paired timings, not row counts', t =>
   save('duckdb', results);
   save('iceblood', results);
   save('lakesail', results);
-  save('spark', results);
+  save('gluten', results);
   const other = results.map(r => ({ id: r.id, status: 'ok', ms: 4, data: [[1], [1], [null]] }));
   other[1].data = [[1], [null], [null]];
   other[2].data = [[1], [1], ['']];
@@ -35,8 +35,8 @@ test('full answers determine agreement and paired timings, not row counts', t =>
     ['no reference', 'differ', 'differ', 'error']);
   assert.deepEqual(summary.polars, { count: 46, total: 184, p50: 4, p90: 4, p99: 4, shared: 46, ratio: 2 });
   assert.ok(!('data' in rows[4].cells.polars));
-  save('spark', results.slice(1));
-  assert.match(report().stderr, /Incomplete spark run/);
-  save('spark', results.toReversed());
+  save('gluten', results.slice(1));
+  assert.match(report().stderr, /Incomplete gluten run/);
+  save('gluten', results.toReversed());
   assert.match(report().stderr, /unexpected query/);
 });

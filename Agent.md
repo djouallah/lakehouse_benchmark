@@ -101,7 +101,7 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | `dbt_features.yml` | `engines` (all 5), `publish` (false). Snapshots, microbatch and `on_schema_change` per dbt adapter |
 | `auth_smoke.yml` | none |
 | `sql_probes.yml` | `engines` (all 5), `publish` (false; needs all 5). What each engine's SQL can express on OneLake ([`SQL_LEARNING.md`](SQL_LEARNING.md)), in its own `sqlprobe_<engine>_*` namespaces |
-| `sqlbi.yml` | `publish` (false). Runs the [dax-sql SQLBI benchmark](https://djouallah.github.io/dax-sql/#benchmark) on one runner. Set repository variables `SQLBI_WORKSPACE_ID` and `SQLBI_LAKEHOUSE` (display name) to the existing Contoso V2 10M lakehouse. The OIDC identity needs read access to `daxconf.sqlbi_10m_iceberg_*`. No upload or table writes. |
+| `sqlbi.yml` | `publish` (false). Runs [OSSIE](https://djouallah.github.io/dax-sql/#benchmark) on one runner with DuckDB, Iceblood, Polars, LakeSail and Spark with Gluten/Velox. Build the pinned dax-sql checkout's `conformance/engines/dax-sql-polars/polars.ref` with `tmp_polars_main.yml` before bumping the compiler. Set `SQLBI_WORKSPACE_ID` and `SQLBI_LAKEHOUSE` (display name) to the existing Contoso V2 10M lakehouse. The OIDC identity needs read access to `daxconf.sqlbi_10m_iceberg_*`. No upload or table writes. |
 | `tmp_polars_main.yml` | `ref` (main). Builds the Polars main wheels the `requirements/*polars*.txt` files pin, until a release has that Iceberg work; also for repros and upstream issues |
 
 `tpch.yml` and `tpcds.yml` run every engine on ONE runner, one after another

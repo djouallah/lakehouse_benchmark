@@ -835,7 +835,7 @@ function renderRead() {
   $("caption").textContent = `Cold seconds at SF${sf} for TPC-H-like and TPC-DS-like, ranked in that order. OSSIE: Contoso V2 10M, after table counts. Only full 50-query runs get a bar. Bars are relative to the slowest engine in each column. ` +
     columns.map((s, i) => runs[i].length ? `${s.title}: ${ranOn(runs[i])}.` : "").filter(Boolean).join(" ");
   runs.push(Object.entries(data.sqlbi?.summary ?? {}).map(([key, s]) => ({
-    engine: key === "spark" ? "pyspark_iceberg" : `${key}_iceberg`,
+    engine: key === "gluten" ? GLUTEN : key === "spark" ? "pyspark_iceberg" : `${key}_iceberg`,
     seconds: s.total / 1000, failed: s.count !== 50, count: s.count,
     version: data.sqlbi.versions[key], url: `https://github.com/djouallah/lakehouse_benchmark/actions/runs/${data.sqlbi.run}`,
   })));
@@ -875,8 +875,9 @@ function renderSqlbi() {
     target.innerHTML += `<p>${esc(data.sqlbiError || "No results published yet.")}</p>`;
     return;
   }
-  const names = { duckdb: "DuckDB", iceblood: "Iceblood", polars: "Polars", lakesail: "LakeSail", spark: "Spark" };
-  const engines = Object.keys(names);
+  const names = { duckdb: "DuckDB", iceblood: "Iceblood", polars: "Polars", lakesail: "LakeSail",
+    gluten: LABEL[GLUTEN], spark: "Spark-OSS" };
+  const engines = Object.keys(report.summary);
   const table = (headers, rows) => `<div class="wrap"><table><thead><tr>${headers.map(h =>
     `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(row =>
     `<tr>${row.map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;

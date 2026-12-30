@@ -9,7 +9,7 @@ const { QUERIES } = await upstream('conformance/tools/sqlbi/queries.mjs');
 const [action, dir] = process.argv.slice(2);
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const write = (name, data) => writeFileSync(resolve(dir, name), JSON.stringify(data));
-const engines = { duckdb: 'duckdb', iceblood: 'duckdb', polars: 'polars', lakesail: 'sparksql', spark: 'sparksql' };
+const engines = { duckdb: 'duckdb', iceblood: 'duckdb', polars: 'polars', lakesail: 'sparksql', gluten: 'sparksql' };
 if (QUERIES.length !== 50 || new Set(QUERIES.map(q => q.id)).size !== 50) throw Error('Expected 50 distinct SQLBI queries');
 
 async function compile() {
@@ -24,13 +24,12 @@ async function compile() {
   }
   write('tables.json', tables);
   for (const dialect of new Set(Object.values(engines))) {
-    const catalog = dialect === 'polars' ? 'lake' : 'onelake';
     const tableSource = t => {
       const name = (t.source?.entity ?? t.name).toLowerCase();
       if (!Object.hasOwn(tables, name)) throw Error(`Unknown table ${name}`);
-      return `${catalog}.daxconf.sqlbi_10m_iceberg_${name}`;
+      return `onelake.daxconf.sqlbi_10m_iceberg_${name}`;
     };
-    const compiler = createCompiler(model, { dialect, tableSource });
+    const compiler = createCompiler(model, dialect === 'polars' ? { dialect } : { dialect, tableSource });
     const jobs = QUERIES.map(({ id, dax }) => {
       try {
         const { sql } = compiler.planSql(dax, { unnest: true });
