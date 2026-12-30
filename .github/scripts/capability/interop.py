@@ -483,12 +483,12 @@ def load(parts: Path, phase: str) -> dict[str, dict]:
     return found
 
 
-def clean(parts: Path, namespace: str = NAMESPACE) -> int:
+def clean(parts: Path) -> int:
     catalog = auth.catalog(Config.from_env())
     for part in load(parts, "write").values():
         for table in part["created"]:
             try:
-                catalog.purge_table((namespace, table))
+                catalog.purge_table((NAMESPACE, table))
                 scrub.safe_print(f"dropped {table}")
             except Exception as exc:  # noqa: BLE001 - teardown is best effort
                 scrub.safe_print(f"left {table}: {one_line(scrub.scrub_exc(exc), 160)}")

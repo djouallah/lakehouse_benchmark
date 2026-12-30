@@ -2,13 +2,13 @@
 
     python parquet_layout.py write <client> <parts dir>      default settings, then the best ones
     python parquet_layout.py measure <parts dir> <results>   grade every table the write parts name
-    python parquet_layout.py clean <parts dir>
+    python parquet_layout.py clean                           drop every table of the namespace
 
 Direct Lake loads each Parquet row group as one VertiPaq segment, so the writer decides what a cold
 query costs. The rules, and the measurements behind them, are direct-lake-parquet-layout's
 (https://github.com/djouallah/direct-lake-parquet-layout):
 
-    groups      row groups of 1M to 16M rows, Microsoft's band. The recipes aim at 4M.
+    groups      row groups of 1M to 16M rows, Microsoft's band. The recipes aim at 5M.
     dictionary  no data page in another encoding: such a column is encoded again at load
     declared    `encoding_stats` in the footer, the only proof of that without decoding the pages
     sorted      the ORDER BY of the write reaches the files (tuned write only)
@@ -35,12 +35,12 @@ from bench import auth, scrub
 from bench.config import Config
 
 NAMESPACE = "_bench_parquet"
-# 28.8M rows and 23 columns: several row groups of 4M rows, and columns with far more than 65,536
+# 28.8M rows and 23 columns: several row groups of 5M rows, and columns with far more than 65,536
 # distinct values, where writers drop the dictionary. Its rows are in no date order.
 SOURCE = ("DS0010", "store_sales")
 KEY = "ss_sold_date_sk"
 
-GROUP_ROWS = 4_000_000
+GROUP_ROWS = 5_000_000  # 2M to 6M measured best, and 28.8M rows leave no small group at the end
 LEAST, MOST = 1_000_000, 16 * 1024 * 1024
 ENOUGH = 0.9  # of the rows in groups of that size, so the last group of a file may be small
 DICTIONARY = {"PLAIN_DICTIONARY", "RLE_DICTIONARY"}
@@ -110,6 +110,8 @@ CHDB = {
     "output_format_parquet_row_group_size_bytes": 2 * GIB,
     "output_format_parquet_max_dictionary_size": 32 * MIB,
 }
+# Databend writes one file per block, with the Parquet library's defaults: at most 1,048,576 rows.
+DATABEND = {"max_block_size": 1024 * 1024, "max_block_bytes": GIB}
 PYICEBERG = {
     "write.parquet.row-group-limit": GROUP_ROWS,
     DICT: 32 * MIB,
@@ -140,10 +142,17 @@ def pyiceberg_default(probe, table: str) -> None:
     target.append(source.scan().to_arrow_batch_reader())
 
 
+def key_ranges(keys) -> list[tuple]:
+    """(from, below) pairs of about GROUP_ROWS rows each over the sorted keys, open at both ends."""
+    cuts = sorted({keys[at].as_py() for at in range(GROUP_ROWS, len(keys), GROUP_ROWS)})
+    return list(zip([None, *cuts], [*cuts, None], strict=True))
+
+
 def pyiceberg_tuned(probe, table: str) -> None:
-    """Sorted with pyarrow, a slice at a time: a sorted copy of the whole table would not fit."""
+    """Sorted with pyarrow, one range of dates at a time: the whole table is 8 GB in Arrow, and
+    sorting it in one piece took a 16 GB runner down (run 52837246700)."""
     import pyarrow as pa
-    import pyarrow.compute as pc
+    from pyiceberg.expressions import AlwaysTrue, And, GreaterThanOrEqual, IsNull, LessThan, Or
 
     source = probe.catalog.load_table(SOURCE)
     target = probe.catalog.create_table(
@@ -151,14 +160,20 @@ def pyiceberg_tuned(probe, table: str) -> None:
         schema=source.schema(),
         properties={k: str(v) for k, v in PYICEBERG.items()},
     )
-    data = source.scan().to_arrow()
-    order = pc.sort_indices(data, sort_keys=[(KEY, "ascending")])
-    slices = (
-        batch
-        for at in range(0, len(order), 500_000)
-        for batch in data.take(order.slice(at, 500_000)).to_batches()
-    )
-    target.append(pa.RecordBatchReader.from_batches(data.schema, slices))
+    keys = source.scan(selected_fields=(KEY,)).to_arrow()[KEY].drop_null().sort()
+
+    def batches():
+        for low, below in key_ranges(keys):
+            start = AlwaysTrue() if low is None else GreaterThanOrEqual(KEY, low)
+            end = AlwaysTrue() if below is None else LessThan(KEY, below)
+            rows = And(start, end)
+            if below is None:
+                rows = Or(rows, IsNull(KEY))
+            part = source.scan(row_filter=rows).to_arrow().sort_by(KEY)
+            yield from part.to_batches(max_chunksize=500_000)
+
+    first = source.scan(limit=1).to_arrow()
+    target.append(pa.RecordBatchReader.from_batches(first.schema, batches()))
 
 
 RECIPES: dict[str, dict[str, Recipe]] = {
@@ -166,10 +181,11 @@ RECIPES: dict[str, dict[str, Recipe]] = {
         DEFAULT: Recipe((CTAS,)),
         TUNED: Recipe(
             (
-                "SET preserve_insertion_order = true",
+                # With more threads each one writes a sorted share of the whole range of dates.
+                "SET threads = 1",
                 f"CREATE TABLE {{t}} WITH ({options(DUCKDB)}) AS {ORDERED}",
             ),
-            said(DUCKDB),
+            f"threads = 1, {said(DUCKDB)}",
             {"groups": "write.parquet.row-group-size"},
         ),
     },
@@ -199,18 +215,27 @@ RECIPES: dict[str, dict[str, Recipe]] = {
         ),
         TUNED: Recipe(
             (
+                # One file per sorted partition: adaptive execution made 50 of them.
+                "SET spark.sql.adaptive.enabled = false",
+                "SET spark.sql.shuffle.partitions = 8",
                 f"CREATE TABLE {{t}} ({{columns}}) USING iceberg TBLPROPERTIES ({options(SPARK)})",
                 f"INSERT INTO {{t}} {ORDERED}",
             ),
-            said(SPARK),
+            f"spark.sql.adaptive.enabled = false, spark.sql.shuffle.partitions = 8, {said(SPARK)}",
             {"groups": ROWS, "dictionary": DICT},
         ),
     },
     "sail": {
         DEFAULT: Recipe(("CREATE TABLE {t} USING iceberg AS SELECT * FROM {src}",)),
         TUNED: Recipe(
-            (f"CREATE TABLE {{t}} USING iceberg TBLPROPERTIES ({options(SAIL)}) AS {ORDERED}",),
-            said(SAIL),
+            (
+                f"CREATE TABLE {{t}} ({{columns}}) USING iceberg TBLPROPERTIES ({options(SAIL)})",
+                # Sail deals the rows out to 4 writers after the ORDER BY. The table's own order is
+                # applied after that, so it sorts each file at least.
+                f"ALTER TABLE {{t}} WRITE ORDERED BY {KEY}",
+                f"INSERT INTO {{t}} {ORDERED}",
+            ),
+            f"WRITE ORDERED BY {KEY}, {said(SAIL)}",
             {"groups": ROWS, "dictionary": DICT},
         ),
     },
@@ -231,8 +256,12 @@ RECIPES: dict[str, dict[str, Recipe]] = {
     "databend": {
         DEFAULT: Recipe(("CREATE TABLE {t} ENGINE = ICEBERG AS SELECT * FROM {src}",)),
         TUNED: Recipe(
-            (f"CREATE TABLE {{t}} ENGINE = ICEBERG AS {ORDERED}",),
-            "no Parquet setting for Iceberg writes, ORDER BY only",
+            (
+                *(f"SET {k} = {v}" for k, v in DATABEND.items()),
+                f"CREATE TABLE {{t}} ENGINE = ICEBERG AS {ORDERED}",
+            ),
+            f"{said(DATABEND)} (no Parquet setting for Iceberg writes)",
+            {"groups": "max_block_size"},
         ),
     },
     "polars": {
@@ -247,7 +276,7 @@ RECIPES: dict[str, dict[str, Recipe]] = {
         DEFAULT: Recipe(pyiceberg_default),
         TUNED: Recipe(
             pyiceberg_tuned,
-            f"sorted with pyarrow; {said(PYICEBERG)}",
+            f"sorted with pyarrow, a range of dates at a time; {said(PYICEBERG)}",
             {"groups": "write.parquet.row-group-limit", "dictionary": DICT},
         ),
     },
@@ -392,6 +421,11 @@ def count(rows: float) -> str:
     return f"{rows / 1e6:.1f}M" if rows >= 1e6 else f"{rows:,.0f}"
 
 
+def order_lost(found: dict) -> bool:
+    """Row groups may lie in any order in a file, so each may start below the end of the last."""
+    return found["descents"] >= len(found["groups"])
+
+
 def grade(check: str, found: dict) -> tuple[bool, float, str]:
     """(passes, how much of it is right, the reading) of one check."""
     groups, columns = found["groups"], found["columns"]
@@ -424,12 +458,12 @@ def grade(check: str, found: dict) -> tuple[bool, float, str]:
         )
     if found["unranged"]:
         return False, 0.0, f"{found['unranged']} row groups without min and max of {KEY}"
-    # Row groups may lie in any order in a file, so each can start below the end of the one before.
-    inside = found["descents"] >= len(groups)
     said_ = f"{found['overlaps']} of {len(groups)} row groups overlap the next one in {KEY}"
-    if inside:
+    if lost := order_lost(found):
         said_ += f"; {found['descents']:,} rows out of order"
-    return not found["overlaps"] and not inside, 0.0 if inside else 1.0, said_
+    elif found["overlaps"]:
+        said_ += "; rows are in order inside each one"
+    return not found["overlaps"] and not lost, 0.0, said_
 
 
 def outcome(check: str, variant: str, recipe: Recipe, found: dict, before: dict | None):
@@ -437,8 +471,8 @@ def outcome(check: str, variant: str, recipe: Recipe, found: dict, before: dict 
     passes, share, reading = grade(check, found)
     if passes:
         return SUPPORTED, reading
-    if variant == TUNED and check == "sorted":
-        return NOOP, reading
+    if check == "sorted":
+        return NOOP if order_lost(found) else REFUSED, reading
     tried = variant == TUNED and check in recipe.knobs and before
     if tried and share <= grade(check, before)[1] + 0.01:
         return NOOP, f"{reading}; {recipe.knobs[check]} changed nothing"
@@ -560,14 +594,27 @@ def measure(parts: Path, results: Path) -> int:
     return 0
 
 
+def clean() -> int:
+    """Every table here, not only those a part names: a write that takes its runner down leaves no
+    part. The workflow's concurrency group keeps two runs from sharing the namespace."""
+    catalog = auth.catalog(Config.from_env())
+    for name in catalog.list_tables(NAMESPACE):
+        try:
+            catalog.purge_table(name)
+            scrub.safe_print(f"dropped {name[-1]}")
+        except Exception as exc:  # noqa: BLE001 - teardown is best effort
+            scrub.safe_print(f"left {name[-1]}: {interop.one_line(scrub.scrub_exc(exc), 160)}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     match argv:
         case ["write", client, parts] if client in RECIPES:
             return write(client, Path(parts))
         case ["measure", parts, results]:
             return measure(Path(parts), Path(results))
-        case ["clean", parts]:
-            return interop.clean(Path(parts), NAMESPACE)
+        case ["clean"]:
+            return clean()
     raise SystemExit(__doc__)
 
 

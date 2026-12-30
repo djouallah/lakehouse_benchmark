@@ -144,12 +144,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements/capability_pyiceberg.txt
-      - uses: actions/download-artifact@v6
-        with:
-          pattern: parquet-write-*
-          merge-multiple: true
-          path: parts
-      - run: python .github/scripts/capability/parquet_layout.py clean parts
+      - run: python .github/scripts/capability/parquet_layout.py clean
 
   publish:
     needs: measure

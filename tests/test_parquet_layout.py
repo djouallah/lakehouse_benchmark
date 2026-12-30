@@ -95,6 +95,17 @@ def test_sorted_row_groups_may_share_a_boundary_and_lie_in_any_order():
     assert not passes("sorted", [chunk(low=None, high=None)])  # no statistics is no proof
 
 
+def test_an_order_kept_inside_each_file_only_is_a_no_and_a_lost_one_a_no_op():
+    apart = [chunk(0, low=1, high=9), chunk(1, low=1, high=9)]
+    recipe = pq.Recipe(())
+    got = [
+        pq.outcome("sorted", pq.TUNED, recipe, pq.layout(apart, descents), None)
+        for descents in (1, 500)
+    ]
+    assert [o for o, _ in got] == ["no", "no-op"]
+    assert "in order inside" in got[0][1] and "500 rows out of order" in got[1][1]
+
+
 def test_a_setting_that_changes_nothing_is_a_no_op_and_one_that_helps_a_little_is_a_no():
     recipe = pq.Recipe((), "how", {"groups": "size"})
 
