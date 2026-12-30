@@ -233,7 +233,7 @@ def story_files() -> set[str]:
 
 
 def test_the_query_plans_tab_is_under_lakehouse():
-    assert "subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] }" in PAGE
+    assert re.search(r'id: "lakehouse"[^}]*subs: \[[^\]]*\bPLANS\b', PAGE)
     assert '<section class="pl" id="plans" hidden></section>' in PAGE
 
 
