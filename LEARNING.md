@@ -629,8 +629,8 @@ Largest scale each engine completes, cold, every statement answered:
   `container@host` when the host ends in `.dfs.core.windows.net`. On
   `onelake.dfs.fabric.microsoft.com` it takes the host as the container, and OneLake answers
   `400 FriendlyNameSupportDisabled`. The fix,
-  [Eventual-Inc/Daft#7533](https://github.com/Eventual-Inc/Daft/pull/7533), is in v0.8.0-rc.1, not
-  yet on PyPI. The ETL runs the Daft nightly bffd83483 (the rc less its version bump) and reads and
+  [Eventual-Inc/Daft#7533](https://github.com/Eventual-Inc/Daft/pull/7533), is in 0.8.0rc1.
+  The ETL runs that release candidate from PyPI (nightly.daft.ai deletes old wheels) and reads and
   writes `abfss://` like every other engine; before, it went through `az://` paths.
 
 ## pandas: in the ETL only
