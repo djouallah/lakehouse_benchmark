@@ -1,8 +1,11 @@
 # What can SQL say?
 
 Speed is one way to compare engines. This is another: how much of a data engineer's job can be
-written in SQL alone, before Python or Jinja has to write the SQL. 24 small probes on Iceberg tables
-in OneLake, through the REST catalog ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427), 2026-12-30).
+written in SQL alone, before Python or Jinja has to write the SQL. The table below covers the original
+24 probes on Iceberg tables in OneLake ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427), 2026-12-30).
+The live grid also tests two small inline inputs: infer typed fields from JSON text when a key
+appears late (an explicit schema is a workaround), and fill five-minute gaps within each unit's
+own time range without replacing missing measurements with zero (generate and join is a workaround).
 
 The grid is the [SQL tab](https://djouallah.github.io/lakehouse_benchmark/#sql); hover a cell for how
 it is done, or for the engine's error.

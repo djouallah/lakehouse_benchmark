@@ -17,6 +17,7 @@ from render_readme import SITE_KEY, _one_line, cell, load
 ENGINES = ("spark", "duckdb", "polars", "sail", "chdb", "databend", "iceblood")
 
 MANIFEST, LOG, FOLDER = "Symlink manifest", "File list from a log", "Table over a folder"
+FILES = "Raw files"
 # (group, row label, probe key), the keys in hive_probe.PROBES.
 TABLE = [
     (MANIFEST, "Read a table through its manifests", "manifest_read"),
@@ -34,6 +35,13 @@ TABLE = [
     (FOLDER, "Partition filter opens only its files", "table_prune"),
     (FOLDER, "File added to the folder: read by the next query", "table_new_file"),
     (FOLDER, "DROP TABLE leaves the files", "table_drop"),
+    (FILES, "Derive the date from YYYY/MM/DD folders", "calendar_date"),
+    (FILES, "Date filter opens only matching YYYY/MM/DD folders", "calendar_prune"),
+    (FILES, "Parquet list: skip a missing path, reject corruption", "parquet_missing"),
+    (FILES, "Parquet globs: skip an empty match, reject corruption", "parquet_glob"),
+    (FILES, "XML: read repeated records", "read_xml"),
+    (FILES, "Fixed width: read fields by position", "read_fixed"),
+    (FILES, "Excel: statement with headers on row 8", "read_excel"),
 ]
 
 
@@ -46,6 +54,8 @@ def site_matrix(data: dict) -> dict:
         cells = {}
         for e in engines:
             outcome, why = cell(by_key[e], [key])
+            if group == FILES and outcome == "supported":
+                why = [by_key[e][key]]
             note = "; ".join(_one_line(r["detail"], 220) for r in why)
             cells[e] = {"o": outcome, **({"n": note} if note else {})}
         rows.append({"group": group, "label": label, "cells": cells})
@@ -56,7 +66,7 @@ def site_matrix(data: dict) -> dict:
         "engines": {
             SITE_KEY[e]: {k: data[e][k] for k in ("version", "run", "url", "date")} for e in engines
         },
-        "groups": [FOLDER, MANIFEST, LOG],
+        "groups": [FOLDER, MANIFEST, LOG, FILES],
         "rows": rows,
     }
 

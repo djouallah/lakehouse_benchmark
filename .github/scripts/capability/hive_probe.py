@@ -41,7 +41,7 @@ from harness import (
 
 from bench import scrub
 from bench.capability.delta import keep
-from bench.capability.hive import DAYS, FOLDER, Fixture, Lake
+from bench.capability.hive import DAYS, FOLDER, Fixture, Lake, statement_xlsx
 from bench.config import Config
 
 DAY = DAYS[1]
@@ -167,6 +167,25 @@ class HiveProbe:
     def session_plans(self, fx: Fixture, day: str | None) -> list[Plan]:
         """The same in several statements, SQL alone: nothing passes through the client."""
         raise NotImplementedError
+
+    def parquet_plans(self, fx: Fixture, leaves: list[str]) -> list[Plan]:
+        files = ", ".join(quote(f"{fx.uri}/{leaf}") for leaf in leaves)
+        return [
+            source("default", f"read_parquet([{files}])"),
+            source("allow_empty", f"read_parquet([{files}], allow_empty => true)"),
+            source("ignore_missing", f"read_parquet([{files}], ignore_missing => true)"),
+        ]
+
+    def calendar_plans(self, fx: Fixture) -> list[Plan]:
+        raise NotImplementedError
+
+    def import_plans(self, fx: Fixture, name: str) -> list[Plan]:
+        path = quote(f"{fx.uri}/{name}")
+        if name == "statement.xlsx":
+            return [source("read_xlsx", f"read_xlsx({path}, range => 'A8:B10', header => true)")]
+        if name == "items.xml":
+            return [source("read_xml", f"read_xml({path}, row_tag => 'item')")]
+        raise NotImplementedError(name)
 
     def manifest_plans(self, fx: Fixture) -> list[Plan]:
         """Read table/ through its manifests: Hive's own DDL, whatever the engine."""
@@ -394,6 +413,67 @@ class HiveProbe:
         fx = self.lake.fixture("list_read")
         return self._read(self.list_plans(fx, self.leaves(fx)), fx.rows())
 
+    def calendar_date(self) -> str:
+        fx = self.lake.calendar_fixture("calendar_date")
+        expected = sorted((i, f.day) for f in fx.files for i, _ in f.rows)
+        return self._read(self.calendar_plans(fx), expected, ("id", "dt"))
+
+    def calendar_prune(self) -> str:
+        return self._prune(
+            "calendar_prune", self.lake.calendar_fixture, self.calendar_plans, "corrupt"
+        )
+
+    def _optional(self, name: str, leaves: list[str]) -> str:
+        plans = [
+            self.parquet_plans(self.lake.parquet_fixture(f"{name}_{state}", state), leaves)
+            for state in ("intact", "missing", "corrupt")
+        ]
+        errors = []
+        for intact, missing, corrupt in zip(*plans, strict=True):
+            phase = "intact"
+            try:
+                self.prepare(intact)
+                self.expect(intact, [(1, 10), (2, 20), (3, 30)])
+                phase = "missing"
+                self.prepare(missing)
+                self.expect(missing, [(1, 10), (2, 20)])
+                phase = "corrupt"
+                try:
+                    self.prepare(corrupt)
+                    self.raw_rows(corrupt, ("id", "v"))
+                except Refused as exc:
+                    prior = f"{errors[0][0]} failed; " if errors else ""
+                    return (
+                        f"{prior}{intact.how}: missing input omitted, both valid rows returned; "
+                        f"corrupt input rejected: {one_line(exc, 120)}"
+                    )
+                raise NoOp("also accepts a corrupt Parquet file")
+            except (Refused, NoOp, Broken) as exc:
+                errors.append((f"{intact.how} ({phase})", exc))
+        raise all_failed(errors)
+
+    def parquet_missing(self) -> str:
+        return self._optional("parquet_missing", ["a.parquet", "extra.parquet", "b.parquet"])
+
+    def parquet_glob(self) -> str:
+        return self._optional("parquet_glob", ["a*.parquet", "extra*.parquet", "b*.parquet"])
+
+    def _import(self, name: str, body: bytes) -> str:
+        fx = self.lake.import_fixture(name, body)
+        return self._read(self.import_plans(fx, name), [(1, 12), (2, -5)])
+
+    def read_xml(self) -> str:
+        return self._import(
+            "items.xml",
+            b"<items><item><id>1</id><v>12</v></item><item><id>2</id><v>-5</v></item></items>",
+        )
+
+    def read_fixed(self) -> str:
+        return self._import("lines.txt", b"0010012\n002-005\n")
+
+    def read_excel(self) -> str:
+        return self._import("statement.xlsx", statement_xlsx())
+
     def list_statement(self) -> str:
         fx = self.lake.fixture("list_statement")
         return self._read(self.statement_plans(fx, None), fx.rows())
@@ -486,6 +566,13 @@ PROBES = [
     ("table", "a partition filter opens only its files", "table_prune"),
     ("table", "a file added to the folder is read by the next query", "table_new_file"),
     ("table", "DROP TABLE leaves the files", "table_drop"),
+    ("calendar", "date from YYYY/MM/DD directories", "calendar_date"),
+    ("calendar", "date filter opens only matching directories", "calendar_prune"),
+    ("parquet", "skip a missing path, reject corruption", "parquet_missing"),
+    ("parquet", "skip an empty glob, reject corruption", "parquet_glob"),
+    ("imports", "read repeated XML records", "read_xml"),
+    ("imports", "read fixed-width records", "read_fixed"),
+    ("imports", "read a workbook with headers on row 8", "read_excel"),
 ]
 
 

@@ -44,6 +44,22 @@ class PolarsHive(HiveProbe):
         files = ", ".join(f"'{fx.raw}/{leaf}'" for leaf in leaves)
         return [self.csv("read_csv over a list", f"[{files}]")]
 
+    def calendar_plans(self, fx):
+        plan = self.csv("date from filename", f"'{fx.folder}/*/*/*/*.csv'")
+        plan.names["dt"] = "replace(substr(filename, length(filename)-18, 10), '/', '-')"
+        return [plan]
+
+    def import_plans(self, fx, name):
+        if name != "lines.txt":
+            return super().import_plans(fx, name)
+        return [
+            source(
+                "workaround: slice raw lines",
+                f"read_csv('{fx.uri}/{name}', has_header => false, schema => {{'line':'VARCHAR'}})",
+                names={"id": "substr(line,1,3)", "v": "substr(line,4,4)"},
+            )
+        ]
+
     def statement_plans(self, fx, day):
         return [self.csv("read_csv over a subquery", self.picked(fx, day))]
 

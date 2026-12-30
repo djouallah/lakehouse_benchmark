@@ -39,11 +39,12 @@ class DatabendHive(HiveProbe):
         if getattr(self, "conn", None) is not None:
             self.conn.close()
 
-    def stage(self, folder: str, form: str, files: str) -> str:
+    def stage(self, folder: str, form: str, files: str = "") -> str:
+        selection = f", FILES => {files}" if files else ""
         return (
             f"'azblob://{self.cfg.workspace_id}/{folder}/' "
             f"(CONNECTION => (ENDPOINT_URL = 'https://{ONELAKE_BLOB}'), "
-            f"FILE_FORMAT => '{form}', FILES => {files})"
+            f"FILE_FORMAT => '{form}'{selection})"
         )
 
     def raw(self, fx, files: str) -> str:
@@ -56,6 +57,27 @@ class DatabendHive(HiveProbe):
     def list_plans(self, fx, leaves):
         files = ", ".join(quote(leaf) for leaf in leaves)
         return [source("FILES list", self.raw(fx, f"({files})"), names=NAMES)]
+
+    def calendar_plans(self, fx):
+        path = self.stage(f"{fx.relative}/folder", FORMAT)
+        dt = "replace(substr(metadata$filename,-19,10), '/', '-')"
+        return [source("date from metadata$filename", path, names={**NAMES, "dt": dt})]
+
+    def parquet_plans(self, fx, leaves):
+        files = ", ".join(quote(leaf) for leaf in leaves)
+        return [source("default", self.stage(fx.relative, "PARQUET", f"({files})"))]
+
+    def import_plans(self, fx, name):
+        if name == "lines.txt":
+            return [
+                source(
+                    "workaround: slice lines",
+                    self.stage(fx.relative, FORMAT, f"('{name}')"),
+                    names={"id": "substr($1,1,3)", "v": "substr($1,4,4)"},
+                )
+            ]
+        fmt = "XML" if name == "items.xml" else "XLSX"
+        return [source(fmt, self.stage(fx.relative, fmt, f"('{name}')"), names=NAMES)]
 
     def statement_plans(self, fx, day):
         files = f"(SELECT split_part(path, '/', -1) FROM {self.log(fx, day)})"

@@ -380,3 +380,26 @@ SELECT i FROM dev.a;
 SELECT CASE WHEN (SELECT count(*) FROM dev.t) = 3 THEN 'ok' ELSE raise_error('wrong check') END;
 
 SELECT CASE WHEN (SELECT count(*) FROM dev.t) = 0 THEN 'ok' ELSE raise_error('bad rows') END;
+
+-- PROBE 12 Infer typed columns from JSON text, including a later key
+-- TRY native: infer a struct across all records with schema_of_json
+-- EXPECT [[1,null],[2,7]]
+CREATE TEMP VIEW events AS SELECT * FROM VALUES ('{"id":1}'), ('{"id":2,"mw":7}') AS t(payload);
+
+DECLARE VARIABLE samples STRING;
+
+SET VAR samples = (SELECT concat('[', concat_ws(',', collect_list(payload)), ']') FROM events);
+
+SELECT item.* FROM (SELECT explode(from_json(samples, schema_of_json(samples))) AS item);
+
+-- TRY workaround: supply the structure explicitly
+-- EXPECT [[1,null],[2,7]]
+SELECT item.* FROM (SELECT from_json(payload, 'id BIGINT, mw BIGINT') AS item
+FROM VALUES ('{"id":1}'), ('{"id":2,"mw":7}') AS t(payload));
+
+-- PROBE 13 Fill missing five-minute slots per unit with NULL
+-- TRY workaround: generate each unit's minute offsets and left join
+-- EXPECT [["A",0,0],["A",5,null],["A",10,9],["B",5,4],["B",10,null],["B",15,6]]
+WITH readings AS (SELECT * FROM VALUES ('A',0,0),('A',10,9),('B',5,4),('B',15,6) AS t(unit,m,mw)),
+slots AS (SELECT unit, explode(sequence(min(m), max(m), 5)) AS m FROM readings GROUP BY unit)
+SELECT unit, m, mw FROM slots LEFT JOIN readings USING (unit, m);

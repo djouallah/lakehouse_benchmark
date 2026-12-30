@@ -119,6 +119,40 @@ def test_every_refusal_is_quoted_and_the_first_plan_that_works_wins():
         hive_probe.first_that_works(plans[:1], ask)
 
 
+@pytest.mark.parametrize("method", ["parquet_missing", "parquet_glob"])
+def test_optional_inputs_must_keep_both_good_files_and_reject_corruption(method):
+    engine = _Engine()
+    engine.lake.parquet_fixture = lambda name, state: state
+    engine.parquet_plans = lambda state, leaves: [
+        hive_probe.source("default", state),
+        hive_probe.source("optional", "optional_" + state),
+    ]
+    good = [(1, 10), (2, 20)]
+    answers = {
+        "intact": [*good, (3, 30)],
+        "missing": Refused("not found"),
+        "optional_intact": [*good, (3, 30)],
+        "optional_missing": good,
+        "optional_corrupt": Refused("bad parquet"),
+    }
+
+    def sql(statement):
+        result = answers[statement.split()[-1]]
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    engine.sql = sql
+    ask = getattr(engine, method)
+    assert "default (missing) failed; optional" in ask()
+    answers["optional_corrupt"] = good
+    with pytest.raises(NoOp, match="also accepts"):
+        ask()
+    answers["optional_missing"] = good[:1]
+    with pytest.raises(NoOp, match="expected"):
+        ask()
+
+
 def test_values_agree_across_drivers_and_a_wrong_one_is_not_an_error():
     rows = [("1", "abfss://x/raw/a.csv")]
     assert hive_probe.typed(("id", "file"), rows) == [(1, "a.csv")]

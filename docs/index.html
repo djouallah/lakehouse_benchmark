@@ -717,12 +717,12 @@ const DELTA = { id: "delta", title: "Delta", json: "data/delta.json", key: "delt
   rank: total => `Read-only operations each engine supports on Delta tables in OneLake, in SQL or through its Python API, out of ${total}.` };
 // The Hive sub-tab: data/hive.json (.github/scripts/capability/render_hive.py), raw CSVs as a table over their folder, or read from a list of files.
 const HIVE = { id: "hive", title: "Hive", json: "data/hive.json", key: "hive",
-  caption: "Raw CSVs in OneLake, in SQL: as a named table over their folder (CREATE TABLE with the format and the location), or read from a list of files. A symlink manifest is Hive's own: a text file in each partition folder that names the partition's files. A log is a table of file paths. Spark's manifest cells need spark.hadoopRDD.ignoreEmptySplits=false; by default it returns no rows.",
-  rank: total => `What each engine can do in SQL with raw CSVs in OneLake, out of ${total}: a table over a folder, Hive's symlink manifest, or a log of paths.` };
+  caption: "SQL on OneLake files. A symlink manifest names each partition's files. A log is a table of paths. Spark's manifest cells need spark.hadoopRDD.ignoreEmptySplits=false; by default it returns no rows. Raw file checks include date folders without Hive keys, optional Parquet inputs and imports. Hover for the method or error. A missing input may be skipped only if a corrupt one still fails.",
+  rank: total => `What each engine can do in SQL with raw files in OneLake, out of ${total}.` };
 // The SQL tab: data/sql.json (.github/scripts/sql_probes.py), the same grid shape. A workaround does not count in
 // the ranking: it is the need met by a detour, which the hover names.
 const SQL = { id: "sql", title: "SQL", json: "data/sql.json", key: "sql", first: "Need",
-  caption: "How much of a data engineer's job each engine can say in SQL alone, before Python or Jinja has to write the SQL. Asked on Iceberg tables in OneLake. Hover a cell for how it is done, or for the engine's error.",
+  caption: "How much of a data engineer's job each engine can say in SQL alone, before Python or Jinja has to write the SQL. Iceberg tables in OneLake and inline transformation examples. Hover a cell for how it is done, or for the engine's error.",
   rank: total => `Needs each engine's SQL meets directly, out of ${total}, on Iceberg tables in OneLake. Workarounds are not counted: the groups show them.` };
 const ENGINES = { id: "engines", title: "Engines" };
 const PLANS = { id: "plans", title: "Query plans" };

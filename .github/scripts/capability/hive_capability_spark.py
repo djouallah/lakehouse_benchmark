@@ -76,6 +76,48 @@ class SparkHive(HiveProbe):
             source("query on csv files, _metadata.file_path", plain, [query]),
         ]
 
+    def calendar_plans(self, fx):
+        view = self.unique("dates")
+        path = f"{fx.folder}/*/*/*/*.csv"
+        return [
+            source(
+                "date from input_file_name()",
+                view,
+                [
+                    f"CREATE TEMP VIEW {view} (id BIGINT, v BIGINT) "
+                    f"USING csv OPTIONS (path '{path}', {self.CSV})"
+                ],
+                {"dt": "replace(substr(input_file_name(), -19, 10), '/', '-')"},
+            )
+        ]
+
+    def parquet_plans(self, fx, leaves):
+        import json
+
+        paths = json.dumps([f"{fx.uri}/{leaf}" for leaf in leaves])
+        plans = []
+        for how, extra in (("default", ""), ("ignoreMissingFiles", ", ignoreMissingFiles 'true'")):
+            view = self.unique("optional")
+            ddl = f"CREATE TEMP VIEW {view} USING parquet OPTIONS (paths '{paths}'{extra})"
+            plans.append(source(how, view, [ddl]))
+        return plans
+
+    def import_plans(self, fx, name):
+        path = f"{fx.uri}/{name}"
+        if name == "lines.txt":
+            return [
+                source(
+                    "workaround: slice text",
+                    f"text.`{path}`",
+                    names={"id": "substr(value,1,3)", "v": "substr(value,4,4)"},
+                )
+            ]
+        view = self.unique("records")
+        fmt = "xml" if name == "items.xml" else "excel"
+        opts = "rowTag 'item'" if fmt == "xml" else "dataAddress 'A8', header 'true'"
+        ddl = f"CREATE TEMP VIEW {view} USING {fmt} OPTIONS (path '{path}', {opts})"
+        return [source(f"USING {fmt}", view, [ddl])]
+
     def table_plans(self, fx, partitioned):
         plain, repaired = self.unique("folder"), self.unique("folder")
 

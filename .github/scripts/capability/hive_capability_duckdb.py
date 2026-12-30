@@ -47,6 +47,31 @@ class DuckdbHive(HiveProbe):
         files = ", ".join(f"'{fx.raw}/{leaf}'" for leaf in leaves)
         return [self.csv("read_csv over a list", f"[{files}]")]
 
+    def calendar_plans(self, fx):
+        plan = self.csv("date from filename", f"'{fx.folder}/*/*/*/*.csv'")
+        plan.names["dt"] = "replace(substr(filename, -19, 10), '/', '-')"
+        return [plan]
+
+    def import_plans(self, fx, name):
+        path = f"'{fx.uri}/{name}'"
+        if name == "statement.xlsx":
+            return [
+                source(
+                    "Excel extension: read_xlsx",
+                    f"read_xlsx({path}, range = 'A8:B10', header = true)",
+                    ["INSTALL excel", "LOAD excel"] if self.CLIENT == "duckdb" else [],
+                )
+            ]
+        if name == "lines.txt":
+            return [
+                source(
+                    "workaround: slice raw lines",
+                    f"read_csv({path}, header=false, columns={{'line':'VARCHAR'}}, delim='|')",
+                    names={"id": "substr(line,1,3)", "v": "substr(line,4,4)"},
+                )
+            ]
+        return super().import_plans(fx, name)
+
     def statement_plans(self, fx, day):
         where = f" WHERE dt = '{day}'" if day else ""
         lateral = (

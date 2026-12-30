@@ -47,7 +47,7 @@ each engine against it from GitHub-hosted runners, with no secret that can leak.
      must declare `geospatial` and spherical CRS84 geography. A reader must expose native
      GEOGRAPHY and preserve both longitude/latitude points and the null. WKB is used to
      compare values only after checking the type; a binary column does not pass.
-   - `Files/_bench_hive` for the raw CSVs of the Hive support probes, purged after each run
+   - `Files/_bench_hive` for the Hive and raw file probes, purged after each run
    - `candidate` for the candidate engine
 6. **Lakehouse with schemas.** Create it with *Lakehouse schemas* enabled. The option cannot be
    turned on later. The CH and T names match the Fabric notebooks this was ported from, so a
@@ -96,7 +96,7 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | `smoke.yml` | `engines`, `catalog` (true), `queries` (e.g. `3,72`); TPC-DS only |
 | `candidate_engine.yml` | `candidate`, `image`, `sf` (10) |
 | `capability.yml` (iceberg support) | `clients` spark/polars/duckdb/sail/chdb/databend/pyiceberg/duckdb_isolation (all), `keep` (false), `probes` (all), `publish` (false) |
-| `hive_capability.yml` (hive support) | `clients` spark/duckdb/polars/sail/chdb/databend/iceblood (all), `keep` (false), `probes` (all), `publish` (false). Raw CSVs in `Files/_bench_hive`, read as a table over their folder, or through symlink manifests or a log of paths |
+| `hive_capability.yml` (hive support) | `clients` spark/duckdb/polars/sail/chdb/databend/iceblood (all), `keep` (false), `probes` (all), `publish` (false). CSV tables, manifests and file lists. For just the raw file checks use `probes=calendar_date,calendar_prune,parquet_missing,parquet_glob,read_xml,read_fixed,read_excel` |
 | `interop.yml` | `clients` (all 8), `publish` (false; needs all 8). Every client writes, every client reads it back |
 | `dbt_features.yml` | `engines` (all 5), `publish` (false). Snapshots, microbatch and `on_schema_change` per dbt adapter |
 | `auth_smoke.yml` | none |

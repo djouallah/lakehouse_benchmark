@@ -424,3 +424,24 @@ select i from dev.a;
 select case when (select count(*) from dev.t) = 3 then 'ok' else error('wrong check') end;
 
 select case when (select count(*) from dev.t) = 0 then 'ok' else error('bad rows') end;
+
+-- PROBE 12 Infer typed columns from JSON text, including a later key
+-- TRY native: infer the combined structure, then unpack it
+-- EXPECT [[1,null],[2,7]]
+create temp view events as select * from (values ('{"id":1}'), ('{"id":2,"mw":7}')) t(payload);
+
+set variable shape = (select json_group_structure(payload::json) from events);
+
+select unnest(from_json(payload, getvariable('shape'))) from events;
+
+-- TRY workaround: supply the structure explicitly
+-- EXPECT [[1,null],[2,7]]
+select unnest(from_json(payload, '{"id":"BIGINT","mw":"BIGINT"}'))
+from (values ('{"id":1}'), ('{"id":2,"mw":7}')) t(payload);
+
+-- PROBE 13 Fill missing five-minute slots per unit with NULL
+-- TRY workaround: generate each unit's minute offsets and left join
+-- EXPECT [["A",0,0],["A",5,null],["A",10,9],["B",5,4],["B",10,null],["B",15,6]]
+with readings(unit, m, mw) as (values ('A',0,0),('A',10,9),('B',5,4),('B',15,6)),
+slots as (select unit, unnest(generate_series(min(m), max(m), 5)) as m from readings group by unit)
+select unit, m, mw from slots left join readings using (unit, m);

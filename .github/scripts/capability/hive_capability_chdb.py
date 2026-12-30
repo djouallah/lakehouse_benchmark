@@ -48,6 +48,38 @@ class ChdbHive(HiveProbe):
         names = leaves[0] if len(leaves) == 1 else f"{{{','.join(leaves)}}}"
         return [self.csv("url over a brace list", f"'{fx.https}/raw/{names}'")]
 
+    def calendar_plans(self, fx):
+        plan = self.csv("date from _path", f"'{fx.https}/folder/*/*/*/*.csv'")
+        plan.setup.append("SET allow_url_wildcard_from_index_pages = 1")
+        plan.names["dt"] = "replaceAll(substring(_path,-19,10), '/', '-')"
+        return [plan]
+
+    def parquet_plans(self, fx, leaves):
+        path = f"{fx.https}/{{{','.join(leaves)}}}"
+        table = f"url('{path}', 'Parquet', 'id Int64, v Int64', {self.headers})"
+        setup = ["SET allow_url_wildcard_from_index_pages = 1"] if "*" in path else []
+        return [
+            source("default", table, setup),
+            source(
+                "skip 404",
+                f"(SELECT * FROM {table} SETTINGS http_skip_not_found_url_for_globs = 1)",
+                setup,
+            ),
+        ]
+
+    def import_plans(self, fx, name):
+        path = f"{fx.https}/{name}"
+        if name == "lines.txt":
+            return [
+                source(
+                    "workaround: slice lines",
+                    f"url('{path}', 'LineAsString', 'line String', {self.headers})",
+                    names={"id": "substring(line,1,3)", "v": "substring(line,4,4)"},
+                )
+            ]
+        fmt = "XML" if name == "items.xml" else "XLSX"
+        return [source(fmt, f"url('{path}', '{fmt}', 'id Int64, v Int64', {self.headers})")]
+
     def statement_plans(self, fx, day):
         return [self.csv("url over a subquery", self.picked(fx, day))]
 

@@ -1,4 +1,4 @@
-"""The raw CSVs the Hive support probes read, in OneLake under Files/_bench_hive.
+"""The files the Hive support probes read, in OneLake under Files/_bench_hive.
 
 One fixture per probe, in a folder of its own, so no engine cache answers for another probe:
 
@@ -78,7 +78,12 @@ class Fixture:
 
     def path(self, f: File) -> str:
         """The file's path from the workspace's file system."""
-        inside = {"raw": "raw", "folder": "folder", "partitioned": f"folder/dt={f.day}"}
+        inside = {
+            "raw": "raw",
+            "folder": "folder",
+            "partitioned": f"folder/dt={f.day}",
+            "calendar": "folder/" + f.day.replace("-", "/"),
+        }
         return f"{self.relative}/{inside[self.layout]}/{f.leaf}"
 
     @property
@@ -97,6 +102,23 @@ class Fixture:
 
     def manifest(self, day: str) -> bytes:
         return "".join(f"{self.raw}/{f.leaf}\n" for f in self.of(day)).encode()
+
+
+def statement_xlsx() -> bytes:
+    from openpyxl import Workbook
+
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "Statement"
+    sheet["A1"] = "Opening balance"
+    sheet["B1"] = 900
+    sheet["A7"] = "Transactions"
+    sheet.append(["id", "v"])
+    sheet.append([1, 12])
+    sheet.append([2, -5])
+    stream = io.BytesIO()
+    book.save(stream)
+    return stream.getvalue()
 
 
 class Lake:
@@ -134,6 +156,33 @@ class Lake:
         made = Fixture(self.cfg.workspace_id, f"{self.folder}/{name}", layout=layout)
         for f in made.files:
             self.put(made.path(f), to_csv(f.rows))
+        return made
+
+    def calendar_fixture(self, name: str) -> Fixture:
+        # Identical basenames in every directory: only the directory encodes the date.
+        files = [File("data.csv", day, data_file(day, 1).rows) for day in DAYS]
+        made = Fixture(self.cfg.workspace_id, f"{self.folder}/{name}", files, "calendar")
+        for f in files:
+            self.put(made.path(f), to_csv(f.rows))
+        return made
+
+    def parquet_fixture(self, name: str, state: str) -> Fixture:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
+        made = Fixture(self.cfg.workspace_id, f"{self.folder}/{name}")
+        for i, part in enumerate(("a", "b", "extra"), 1):
+            if part == "extra" and state == "missing":
+                continue
+            stream = io.BytesIO()
+            pq.write_table(pa.table({"id": [i], "v": [10 * i]}), stream)
+            bad = part == "extra" and state == "corrupt"
+            self.put(f"{made.relative}/{part}.parquet", b"bad" if bad else stream.getvalue())
+        return made
+
+    def import_fixture(self, name: str, body: bytes) -> Fixture:
+        made = Fixture(self.cfg.workspace_id, f"{self.folder}/import_{name}")
+        self.put(f"{made.relative}/{name}", body)
         return made
 
     def names(self, fixture: Fixture) -> list[str]:

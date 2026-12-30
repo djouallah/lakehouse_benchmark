@@ -359,3 +359,23 @@ SELECT CASE WHEN COUNT(*) = 0 THEN 'ok' ELSE error('bad rows') END AS r FROM lak
 SELECT CAST(CASE WHEN COUNT(*) = 3 THEN '1' ELSE 'wrong check' END AS INT) AS r FROM lake.dev.t;
 
 SELECT CAST(CASE WHEN COUNT(*) = 0 THEN '1' ELSE 'bad rows' END AS INT) AS r FROM lake.dev.t;
+
+-- PROBE 12 Infer typed columns from JSON text, including a later key
+-- TRY native: decode JSON and expand the struct
+-- EXPECT [[1,null],[2,7]]
+WITH events AS (SELECT '{"id":1}' AS payload UNION ALL SELECT '{"id":2,"mw":7}' AS payload)
+SELECT item.* FROM (SELECT json_decode(payload) AS item FROM events) AS decoded;
+
+-- TRY workaround: extract and type each known field
+-- EXPECT [[1,null],[2,7]]
+WITH events AS (SELECT '{"id":1}' AS payload UNION ALL SELECT '{"id":2,"mw":7}' AS payload)
+SELECT CAST(payload ->> 'id' AS BIGINT) AS id, CAST(payload ->> 'mw' AS BIGINT) AS mw FROM events;
+
+-- PROBE 13 Fill missing five-minute slots per unit with NULL
+-- TRY workaround: generate each unit's minute offsets and left join
+-- EXPECT [["A",0,0],["A",5,null],["A",10,9],["B",5,4],["B",10,null],["B",15,6]]
+WITH readings AS (SELECT 'A' AS unit, 0 AS m, 0 AS mw UNION ALL SELECT 'A',10,9
+UNION ALL SELECT 'B',5,4 UNION ALL SELECT 'B',15,6),
+bounds AS (SELECT unit, MIN(m) AS lo, MAX(m) AS hi FROM readings GROUP BY unit),
+slots AS (SELECT unit, UNNEST(generate_series(lo, hi, 5)) AS m FROM bounds)
+SELECT unit, m, mw FROM slots LEFT JOIN readings USING (unit, m);
