@@ -689,7 +689,7 @@ const ARCH = { id: "concurrency", title: "Concurrency" };
 const ANATOMY = { id: "anatomy", title: "Anatomy" };
 const TIMELINE = { id: "timeline", title: "Timeline" };
 const OVERVIEW = { id: "overview", title: "Overview" };
-const REAL_WORKLOAD = { id: "workload", title: "In production", json: "data/workload.json" };
+const REAL_WORKLOAD = { id: "workload", title: "Workload", json: "data/workload.json" };
 const MAINTENANCE = { json: "data/maintenance.json" };  // table_maintenance.yml: the daily dbt test count on the In production tab
 const PRUNING = { id: "pruning", title: "File pruning" };
 const DBT = { id: "dbt", title: "dbt adapters" };  // the adapters the In production legs run, from workload.json
@@ -707,8 +707,7 @@ const GROUPS = [
   { id: "language", title: "SQL", subs: [SQL] },  // what the SQL itself can express
   { id: "read", title: "Complex read", subs: [READ] },  // TPC-H-like and TPC-DS-like at SF100
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
-  { id: "orchestration", title: "Orchestration", subs: [PROJECT, DBT] },  // the dbt project behind In production, then its adapters
-  { id: "summary", title: "In production", subs: [REAL_WORKLOAD] },  // last
+  { id: "summary", title: "In production", subs: [REAL_WORKLOAD, PROJECT, DBT] },  // the workload, its dbt project and adapters
   { id: "about", title: "About", subs: [ABOUT], bar: false },  // a header link, not a tab
   { id: "bugs", title: "Bug reports", subs: [REPORTS], bar: false },  // a header link, next to About
 ];
@@ -1477,7 +1476,7 @@ function renderProject() {
   dagSection(sec, w);
 }
 
-// THE dbt PROJECT'S DAG, on the Orchestration tab: one box per model, a dot per engine
+// THE dbt PROJECT'S DAG: one box per model, a dot per engine
 // (filled when it has the model's table), the furthest engine's row count; hover for each engine's rows, click
 // for how each builds it.
 function dagSection(sec, w) {
@@ -2517,6 +2516,7 @@ function fromHash() {
   if (h === "iceberg-overview") h = CAPABILITY.id;  // Overview is now the first chip of each format
   if (h === "delta-overview" || h === "delta-features") h = DELTA.id;  // the Delta support tab's old pages
   if (h === "scorecard") h = REAL_WORKLOAD.id;  // the Scorecard became the In production tab
+  if (h === "orchestration") h = PROJECT.id;  // the old tab opened the dbt project
   if (h === "catalogs") h = OVERVIEW.id;  // the Lakehouse tab's old name
   if (h === "work") h = PRUNING.id;  // the Less work tab, now under Lakehouse
   if (h === "tpcds" || h === "tpch") h = READ.id;  // the two Complex read tabs, now one
