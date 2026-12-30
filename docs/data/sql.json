@@ -2,32 +2,32 @@
  "engines": {
   "duckdb_iceberg": {
    "version": "2.0.1",
-   "run": "52801542591",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
+   "run": "52808271568",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
    "date": "2026-12-30"
   },
   "iceblood_iceberg": {
    "version": "0.4.2",
-   "run": "52801542591",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
+   "run": "52808271568",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
    "date": "2026-12-30"
   },
   "pyspark_iceberg": {
    "version": "4.1.4",
-   "run": "52801542591",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
+   "run": "52808271568",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
    "date": "2026-12-30"
   },
   "lakesail_iceberg": {
    "version": "0.8.0",
-   "run": "52801542591",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
+   "run": "52808271568",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
    "date": "2026-12-30"
   },
   "polars_iceberg": {
    "version": "main fb0949a5fa",
-   "run": "52801542591",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
+   "run": "52808271568",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
    "date": "2026-12-30"
   }
  },
@@ -691,27 +691,27 @@
   },
   {
    "group": "Transformations",
-   "label": "Fill missing five-minute slots per unit with NULL",
+   "label": "Linearly interpolate NULL readings by time within each unit",
    "cells": {
     "duckdb_iceberg": {
-     "o": "workaround",
-     "n": "generate each unit's minute offsets and left join"
+     "o": "supported",
+     "n": "FILL over each unit ordered by minute"
     },
     "iceblood_iceberg": {
-     "o": "workaround",
-     "n": "generate each unit's minute offsets and left join"
+     "o": "supported",
+     "n": "FILL over each unit ordered by minute"
     },
     "pyspark_iceberg": {
      "o": "workaround",
-     "n": "generate each unit's minute offsets and left join"
+     "n": "weight adjacent readings by elapsed minutes for isolated NULLs. Not directly: FILL over each unit ordered by minute: [UNRESOLVED_ROUTINE] Cannot resolve routine `FILL` on search path [`system`.`builtin`, `system`.`session`, `onelake`]. SQLSTATE: 42883; line 3 pos 16"
     },
     "lakesail_iceberg": {
      "o": "workaround",
-     "n": "generate each unit's minute offsets and left join"
+     "n": "weight adjacent readings by elapsed minutes for isolated NULLs. Not directly: FILL over each unit ordered by minute: unknown window function: fill | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE tbl_name"
     },
     "polars_iceberg": {
      "o": "workaround",
-     "n": "generate each unit's minute offsets and left join"
+     "n": "weight adjacent readings by elapsed minutes for isolated NULLs. Not directly: FILL over each unit ordered by minute: unsupported function 'fill' SQL at line 3, column 17: LINE 3: SELECT unit, m, FILL(mw) OVER (PARTITION BY unit ORDER BY m) AS mw FROM readings ^ Resolved plan until failure: ---> FAILED HERE RESOLVING"
     }
    }
   }
