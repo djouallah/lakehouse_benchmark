@@ -154,6 +154,9 @@ def test_optional_inputs_must_keep_both_good_files_and_reject_corruption(method)
 
 
 def test_values_agree_across_drivers_and_a_wrong_one_is_not_an_error():
+    assert hive_probe.typed(("id", "v"), [("1.0", "-5.0")]) == [(1, -5)]
+    with pytest.raises(NoOp):
+        hive_probe.typed(("id",), [(1.5,)])
     rows = [("1", "abfss://x/raw/a.csv")]
     assert hive_probe.typed(("id", "file"), rows) == [(1, "a.csv")]
     assert "1c52" not in hive_probe.one_line("In SQL: read_csv('abfss://1c52481c-0523-4a...")

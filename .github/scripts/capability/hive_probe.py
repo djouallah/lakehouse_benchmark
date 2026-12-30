@@ -22,6 +22,7 @@ import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 
 from harness import (
     BROKEN,
@@ -91,15 +92,23 @@ def source(how: str, text: str, setup=(), names=None) -> Plan:
 
 def typed(cols: tuple[str, ...], rows) -> list[tuple]:
     """Rows as every client agrees on them: whole numbers, days as text, a file by its name."""
+
+    def whole(value) -> int:
+        # CLI readers return Excel numbers as text such as "1.0". Never truncate fractions.
+        number = Decimal(str(value))
+        if not number.is_finite() or number != number.to_integral_value():
+            raise ValueError("expected a whole number")
+        return int(number)
+
     read = {
-        "id": int,
-        "v": int,
+        "id": whole,
+        "v": whole,
         "dt": lambda x: str(x)[:10],
         "file": lambda x: str(x).rsplit("/", 1)[-1],
     }
     try:
         return sorted(tuple(read[c](x) for c, x in zip(cols, r, strict=True)) for r in rows)
-    except (TypeError, ValueError) as exc:
+    except (InvalidOperation, TypeError, ValueError) as exc:
         raise NoOp(f"unexpected values {one_line(rows, 200)}: {exc}") from None
 
 
