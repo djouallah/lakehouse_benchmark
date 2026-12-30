@@ -1,436 +1,443 @@
 {
  "engine": "iceblood",
- "version": "0.4.1",
+ "version": "main 814433c0cd",
  "rows": [
   {
+   "key": "session",
+   "group": "session",
+   "question": "the engine starts",
+   "outcome": "supported",
+   "detail": "Iceblood main 814433c0cd; tables under Tables/_bench_delta"
+  },
+  {
    "key": "create_table",
-   "group": "Basic",
+   "group": "create",
    "question": "CREATE TABLE at a path",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "ProgrammingError: ProgrammingError: 1:204: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "select_table",
-   "group": "Basic",
-   "question": "SELECT a table delta-rs wrote",
+   "group": "read",
+   "question": "SELECT a Delta table delta-rs wrote",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "a Delta table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:208: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "select_spark_table",
-   "group": "Basic",
-   "question": "SELECT a table Spark wrote",
+   "group": "read",
+   "question": "SELECT a Delta table Spark wrote",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "insert_into",
-   "group": "Basic",
-   "question": "INSERT / append",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "insert_select",
-   "group": "Basic",
-   "question": "INSERT ... SELECT",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "race_append",
-   "group": "Basic",
-   "question": "Concurrent append: both kept",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:207: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "ctas",
-   "group": "Writes",
-   "question": "CREATE TABLE AS SELECT",
+   "group": "create",
+   "question": "CREATE TABLE ... AS SELECT",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "delete_from",
-   "group": "Writes",
-   "question": "DELETE",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "update",
-   "group": "Writes",
-   "question": "UPDATE",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "merge_upsert",
-   "group": "Writes",
-   "question": "MERGE with two actions (UPDATE + INSERT)",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "merge_partitions",
-   "group": "Writes",
-   "question": "MERGE into a partitioned table reads and rewrites only its partitions",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "insert_overwrite",
-   "group": "Writes",
-   "question": "INSERT OVERWRITE, whole table",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "ProgrammingError: ProgrammingError: 1:204: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "create_or_replace",
-   "group": "Writes",
-   "question": "CREATE OR REPLACE TABLE AS SELECT",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "truncate",
-   "group": "Writes",
-   "question": "TRUNCATE",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "overwrite_partition",
-   "group": "Writes",
-   "question": "Overwrite one partition",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "convert_to_delta",
-   "group": "Writes",
-   "question": "Convert Parquet files to Delta",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "deletion_vectors",
-   "group": "Writes",
-   "question": "DELETE writes deletion vectors",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "check_constraint",
-   "group": "Writes",
-   "question": "CHECK constraint: a violating INSERT is refused",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "race_delete",
-   "group": "Writes",
-   "question": "Concurrent writer: DELETE loses nothing",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "race_update",
-   "group": "Writes",
-   "question": "Concurrent writer: UPDATE loses nothing",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "full_identifier",
-   "group": "Catalog",
-   "question": "Register a Delta table as catalog.schema.table",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "schema_create",
-   "group": "Catalog",
-   "question": "CREATE SCHEMA at a folder",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "schema_drop",
-   "group": "Catalog",
-   "question": "DROP SCHEMA removes the folder",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "schema_existing",
-   "group": "Catalog",
-   "question": "CREATE SCHEMA IF NOT EXISTS, existing schema",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "create",
+   "question": "CREATE OR REPLACE TABLE ... AS SELECT on an existing table",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "create_if_not_exists",
-   "group": "Catalog",
-   "question": "CREATE TABLE IF NOT EXISTS, existing table",
+   "group": "create",
+   "question": "CREATE TABLE IF NOT EXISTS on an existing table",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "insert_into",
+   "group": "write",
+   "question": "INSERT INTO ... VALUES",
+   "outcome": "skipped",
+   "detail": "no table could be created"
+  },
+  {
+   "key": "full_identifier",
+   "group": "catalog",
+   "question": "INSERT and SELECT as catalog.schema.table",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "ProgrammingError: ProgrammingError: 1:152: TYPE is iceberg, or a table format that iceblood reads"
+  },
+  {
+   "key": "race_append",
+   "group": "concurrency",
+   "question": "INSERTs while delta-rs appends to the same table",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "race_delete",
+   "group": "concurrency",
+   "question": "DELETEs while delta-rs appends to the same table",
+   "outcome": "skipped",
+   "detail": "no table could be created"
+  },
+  {
+   "key": "race_update",
+   "group": "concurrency",
+   "question": "UPDATEs while delta-rs appends to the same table",
+   "outcome": "skipped",
+   "detail": "no table could be created"
+  },
+  {
+   "key": "schema_create",
+   "group": "catalog",
+   "question": "CREATE SCHEMA at a folder, a table by name lands in it",
+   "outcome": "no",
+   "detail": "CREATE SCHEMA at Tables/_bench_delta_mk_52733892265_1: ProgrammingError: ProgrammingError: 1:152: TYPE is iceberg, or a table format that iceblood reads"
+  },
+  {
+   "key": "schema_existing",
+   "group": "catalog",
+   "question": "CREATE SCHEMA IF NOT EXISTS, existing schema",
+   "outcome": "no",
+   "detail": "CREATE SCHEMA at Tables/_bench_delta_ine_52733892265_1: ProgrammingError: ProgrammingError: 1:152: TYPE is iceberg, or a table format that iceblood reads"
+  },
+  {
+   "key": "schema_drop",
+   "group": "catalog",
+   "question": "DROP SCHEMA removes the folder",
+   "outcome": "no",
+   "detail": "CREATE SCHEMA at Tables/_bench_delta_rm_52733892265_1: ProgrammingError: ProgrammingError: 1:152: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "drop_table",
-   "group": "Catalog",
+   "group": "catalog",
    "question": "DROP TABLE removes the table folder",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "CREATE SCHEMA at Tables/_bench_delta_drop_52733892265_1: ProgrammingError: ProgrammingError: 1:152: TYPE is iceberg, or a table format that iceblood reads"
+  },
+  {
+   "key": "insert_select",
+   "group": "write",
+   "question": "INSERT INTO ... SELECT",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "delete_from",
+   "group": "write",
+   "question": "DELETE",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "update",
+   "group": "write",
+   "question": "UPDATE",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "insert_overwrite",
+   "group": "write",
+   "question": "INSERT OVERWRITE, whole table",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "merge_upsert",
+   "group": "write",
+   "question": "MERGE, UPDATE + INSERT",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "merge_partitions",
+   "group": "write",
+   "question": "MERGE of the last two days into a table partitioned by day",
+   "outcome": "no",
+   "detail": "a partitioned table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:214: TYPE is iceberg, or a table format that iceblood reads"
+  },
+  {
+   "key": "truncate",
+   "group": "write",
+   "question": "TRUNCATE",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "overwrite_partition",
+   "group": "write",
+   "question": "overwrite one partition",
+   "outcome": "skipped",
+   "detail": "no table could be created"
+  },
+  {
+   "key": "deletion_vectors",
+   "group": "write",
+   "question": "DELETE on a table with deletion vectors on",
+   "outcome": "skipped",
+   "detail": "no table could be created"
   },
   {
    "key": "partitioned",
-   "group": "Partitions & types",
-   "question": "Partitioned table",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "create",
+   "question": "PARTITIONED BY (p)",
+   "outcome": "skipped",
+   "detail": "no table could be created"
   },
   {
    "key": "generated_partition",
-   "group": "Partitions & types",
-   "question": "Generated column as the partition",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "create",
+   "question": "generated column as the partition",
+   "outcome": "skipped",
+   "detail": "no table could be created"
   },
   {
    "key": "types_scalar",
-   "group": "Partitions & types",
-   "question": "Types: decimal, date, timestamp, timestamptz, binary",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "create",
+   "question": "types: decimal, date, timestamp, timestamptz, binary",
+   "outcome": "skipped",
+   "detail": "no table could be created"
   },
   {
    "key": "types_nested",
-   "group": "Partitions & types",
-   "question": "Nested types: struct, list, map",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "variant",
-   "group": "Partitions & types",
-   "question": "VARIANT: write and read back",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "create",
+   "question": "nested types: struct, list, map",
+   "outcome": "skipped",
+   "detail": "no table could be created"
   },
   {
    "key": "add_column",
-   "group": "Schema",
-   "question": "Add column",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "schema",
+   "question": "ADD COLUMN",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "drop_column",
-   "group": "Schema",
-   "question": "Drop column (column mapping)",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "schema",
+   "question": "DROP COLUMN, column-mapped table",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "rename_column",
-   "group": "Schema",
-   "question": "Rename column (column mapping)",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "schema",
+   "question": "RENAME COLUMN, column-mapped table",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "type_widening",
-   "group": "Schema",
-   "question": "Type widening (int → long)",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "schema",
+   "question": "int -> long, type widening on",
+   "outcome": "skipped",
+   "detail": "no table could be created"
   },
   {
    "key": "set_property",
-   "group": "Schema",
-   "question": "Set table property",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "schema",
+   "question": "set a table property",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "write_after_schema_change",
-   "group": "Schema",
-   "question": "Write after a schema change",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "schema",
+   "question": "ADD COLUMN, then INSERT",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "file_pruning",
-   "group": "Reads & history",
-   "question": "File pruning from file stats",
+   "group": "read",
+   "question": "WHERE id = 22 with the other data files deleted (file pruning)",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "a Delta table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:206: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "partition_pruning",
-   "group": "Reads & history",
-   "question": "Partition pruning",
+   "group": "read",
+   "question": "WHERE d = <day> with the other days' files deleted",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "stats_from_log",
-   "group": "Reads & history",
-   "question": "MAX and COUNT from the log, no data file read",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "a partitioned table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:206: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "time_travel_version",
-   "group": "Reads & history",
-   "question": "Time travel by version",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "read",
+   "question": "time travel by version",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "time_travel_timestamp",
-   "group": "Reads & history",
-   "question": "Time travel by timestamp",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "read",
+   "question": "time travel by timestamp",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "history",
-   "group": "Reads & history",
-   "question": "Table history",
+   "group": "read",
+   "question": "table history",
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
+  },
+  {
+   "key": "stats_from_log",
+   "group": "read",
+   "question": "max(id), count(*) with every data file deleted",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "a Delta table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:206: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "describe_detail",
-   "group": "Reads & history",
+   "group": "read",
    "question": "DESCRIBE DETAIL",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
-  },
-  {
-   "key": "change_data_feed",
-   "group": "Reads & history",
-   "question": "Change data feed",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "outcome": "skipped",
+   "detail": "no table could be created, so there is nothing to write to"
   },
   {
    "key": "read_deletion_vectors",
-   "group": "Tables written by Spark",
-   "question": "Read, deletion vectors on",
+   "group": "read",
+   "question": "a Spark table with deletion vectors",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:215: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "read_column_mapping",
-   "group": "Tables written by Spark",
-   "question": "Read, column mapping on",
+   "group": "read",
+   "question": "a Spark table with column mapping (a renamed column)",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:213: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "read_type_widening",
-   "group": "Tables written by Spark",
-   "question": "Read, type widening on",
+   "group": "read",
+   "question": "a Spark table with type widening (INT widened to BIGINT)",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:212: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "read_v2_checkpoint",
-   "group": "Tables written by Spark",
-   "question": "Read, v2 checkpoint",
+   "group": "read",
+   "question": "a Spark table read through a v2 checkpoint",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:214: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "read_partition_values",
-   "group": "Tables written by Spark",
-   "question": "Read, partition values with spaces, /, %, = and nulls",
+   "group": "read",
+   "question": "a Spark table partitioned by DATE, STRING with awkward values",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:215: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "read_timestamp_ntz",
-   "group": "Tables written by Spark",
-   "question": "Read, TIMESTAMP_NTZ column",
+   "group": "read",
+   "question": "a Spark table with a TIMESTAMP_NTZ column",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:213: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "read_variant",
-   "group": "Tables written by Spark",
-   "question": "Read, VARIANT column",
+   "group": "read",
+   "question": "a Spark table with a VARIANT column",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:207: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "read_geography",
-   "group": "Tables written by Spark",
-   "question": "Read, native GEOGRAPHY column",
+   "group": "read",
+   "question": "a Spark table with a native GEOGRAPHY column",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the table could not be opened: ProgrammingError: ProgrammingError: 1:209: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "write_spark_deletion_vectors",
-   "group": "Tables written by Spark",
-   "question": "Write, deletion vectors on",
+   "group": "write",
+   "question": "INSERT/UPDATE/DELETE/MERGE into a Spark table with deletion vectors",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the copy of Spark's table could not be opened: ProgrammingError: ProgrammingError: 1:220: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "write_spark_column_mapping",
-   "group": "Tables written by Spark",
-   "question": "Write, column mapping on",
+   "group": "write",
+   "question": "INSERT/UPDATE/DELETE/MERGE into a Spark table with column mapping",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the copy of Spark's table could not be opened: ProgrammingError: ProgrammingError: 1:220: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "write_spark_change_data_feed",
-   "group": "Tables written by Spark",
-   "question": "Write, change data feed on",
+   "group": "write",
+   "question": "INSERT/UPDATE/DELETE/MERGE into a Spark table with change data feed",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "the copy of Spark's table could not be opened: ProgrammingError: ProgrammingError: 1:222: TYPE is iceberg, or a table format that iceblood reads"
+  },
+  {
+   "key": "variant",
+   "group": "create",
+   "question": "VARIANT column: write, DuckDB reads it",
+   "outcome": "skipped",
+   "detail": "no table could be created"
+  },
+  {
+   "key": "check_constraint",
+   "group": "write",
+   "question": "INSERT past a CHECK constraint",
+   "outcome": "no",
+   "detail": "a Delta table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:206: TYPE is iceberg, or a table format that iceblood reads"
+  },
+  {
+   "key": "change_data_feed",
+   "group": "read",
+   "question": "change data feed",
+   "outcome": "no",
+   "detail": "a Delta table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:202: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "optimize",
-   "group": "Maintenance",
+   "group": "maintenance",
    "question": "OPTIMIZE (compaction)",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "a Delta table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:212: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "zorder",
-   "group": "Maintenance",
+   "group": "maintenance",
    "question": "OPTIMIZE ... ZORDER BY",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "a Delta table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:208: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "liquid_clustering",
-   "group": "Maintenance",
-   "question": "CLUSTER BY",
-   "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "group": "maintenance",
+   "question": "CLUSTER BY: clustering columns in the log",
+   "outcome": "skipped",
+   "detail": "no table could be created"
   },
   {
    "key": "vacuum",
-   "group": "Maintenance",
+   "group": "maintenance",
    "question": "VACUUM",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "a Delta table written by delta-rs could not be opened: ProgrammingError: ProgrammingError: 1:208: TYPE is iceberg, or a table format that iceblood reads"
   },
   {
    "key": "checkpoint",
-   "group": "Maintenance",
-   "question": "Checkpoint written",
+   "group": "maintenance",
+   "question": "checkpoint after 11 commits",
+   "outcome": "skipped",
+   "detail": "no table could be created"
+  },
+  {
+   "key": "convert_to_delta",
+   "group": "maintenance",
+   "question": "CONVERT TO DELTA, Parquet files in place",
    "outcome": "no",
-   "detail": "no Delta reader: Iceblood 0.4.1 has no delta_scan or read_delta table function (1:19: there is no table function delta_scan)"
+   "detail": "ProgrammingError: ProgrammingError: 1:1: found `convert` where a statement should be"
   }
  ],
- "run": "52731123272",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52731123272",
+ "run": "52733892265",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52733892265",
  "date": "2026-12-30"
 }
