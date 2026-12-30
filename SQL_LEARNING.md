@@ -4,8 +4,9 @@ Speed is one way to compare engines. This is another: how much of a data enginee
 written in SQL alone, before Python or Jinja has to write the SQL. The table below covers the original
 24 probes on Iceberg tables in OneLake ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427), 2026-12-30).
 The live grid also tests two small inline inputs: infer typed fields from JSON text when a key
-appears late (an explicit schema is a workaround), and fill five-minute gaps within each unit's
-own time range without replacing missing measurements with zero (generate and join is a workaround).
+appears late (an explicit schema is a workaround), and linearly interpolate isolated NULL readings
+within each unit. `FILL` uses elapsed minutes, not row positions. The `LAG`/`LEAD` calculation is
+a workaround. Both must preserve all six original rows, including a measured zero, without adding rows.
 
 The grid is the [SQL tab](https://djouallah.github.io/lakehouse_benchmark/#sql); hover a cell for how
 it is done, or for the engine's error.

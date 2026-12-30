@@ -397,9 +397,19 @@ SELECT item.* FROM (SELECT explode(from_json(samples, schema_of_json(samples))) 
 SELECT item.* FROM (SELECT from_json(payload, 'id BIGINT, mw BIGINT') AS item
 FROM VALUES ('{"id":1}'), ('{"id":2,"mw":7}') AS t(payload));
 
--- PROBE 13 Fill missing five-minute slots per unit with NULL
--- TRY workaround: generate each unit's minute offsets and left join
--- EXPECT [["A",0,0],["A",5,null],["A",10,9],["B",5,4],["B",10,null],["B",15,6]]
-WITH readings AS (SELECT * FROM VALUES ('A',0,0),('A',10,9),('B',5,4),('B',15,6) AS t(unit,m,mw)),
-slots AS (SELECT unit, explode(sequence(min(m), max(m), 5)) AS m FROM readings GROUP BY unit)
-SELECT unit, m, mw FROM slots LEFT JOIN readings USING (unit, m);
+-- PROBE 13 Linearly interpolate NULL readings by time within each unit
+-- TRY native: FILL over each unit ordered by minute
+-- EXPECT [["A",0,0],["A",5,3],["A",15,9],["B",0,14],["B",10,6],["B",15,2]]
+WITH readings AS (SELECT * FROM VALUES
+    ('A',0,0),('A',5,NULL),('A',15,9),('B',0,14),('B',10,NULL),('B',15,2) AS t(unit,m,mw))
+SELECT unit, m, FILL(mw) OVER (PARTITION BY unit ORDER BY m) AS mw FROM readings;
+
+-- TRY workaround: weight adjacent readings by elapsed minutes for isolated NULLs
+-- EXPECT [["A",0,0],["A",5,3],["A",15,9],["B",0,14],["B",10,6],["B",15,2]]
+WITH readings AS (SELECT * FROM VALUES
+    ('A',0,0),('A',5,NULL),('A',15,9),('B',0,14),('B',10,NULL),('B',15,2) AS t(unit,m,mw)),
+neighbors AS (
+    SELECT *, LAG(m) OVER w AS t0, LEAD(m) OVER w AS t1,
+           LAG(mw) OVER w AS v0, LEAD(mw) OVER w AS v1
+    FROM readings WINDOW w AS (PARTITION BY unit ORDER BY m))
+SELECT unit, m, COALESCE(mw, v0 + (v1-v0)*(m-t0)/(t1-t0)) AS mw FROM neighbors;

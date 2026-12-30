@@ -371,11 +371,19 @@ SELECT item.* FROM (SELECT json_decode(payload) AS item FROM events) AS decoded;
 WITH events AS (SELECT '{"id":1}' AS payload UNION ALL SELECT '{"id":2,"mw":7}' AS payload)
 SELECT CAST(payload ->> 'id' AS BIGINT) AS id, CAST(payload ->> 'mw' AS BIGINT) AS mw FROM events;
 
--- PROBE 13 Fill missing five-minute slots per unit with NULL
--- TRY workaround: generate each unit's minute offsets and left join
--- EXPECT [["A",0,0],["A",5,null],["A",10,9],["B",5,4],["B",10,null],["B",15,6]]
-WITH readings AS (SELECT 'A' AS unit, 0 AS m, 0 AS mw UNION ALL SELECT 'A',10,9
-UNION ALL SELECT 'B',5,4 UNION ALL SELECT 'B',15,6),
-bounds AS (SELECT unit, MIN(m) AS lo, MAX(m) AS hi FROM readings GROUP BY unit),
-slots AS (SELECT unit, UNNEST(generate_series(lo, hi, 5)) AS m FROM bounds)
-SELECT unit, m, mw FROM slots LEFT JOIN readings USING (unit, m);
+-- PROBE 13 Linearly interpolate NULL readings by time within each unit
+-- TRY native: FILL over each unit ordered by minute
+-- EXPECT [["A",0,0],["A",5,3],["A",15,9],["B",0,14],["B",10,6],["B",15,2]]
+WITH readings AS (SELECT 'A' AS unit, 0 AS m, 0 AS mw UNION ALL SELECT 'A',5,NULL
+UNION ALL SELECT 'A',15,9 UNION ALL SELECT 'B',0,14 UNION ALL SELECT 'B',10,NULL UNION ALL SELECT 'B',15,2)
+SELECT unit, m, FILL(mw) OVER (PARTITION BY unit ORDER BY m) AS mw FROM readings;
+
+-- TRY workaround: weight adjacent readings by elapsed minutes for isolated NULLs
+-- EXPECT [["A",0,0],["A",5,3],["A",15,9],["B",0,14],["B",10,6],["B",15,2]]
+WITH readings AS (SELECT 'A' AS unit, 0 AS m, 0 AS mw UNION ALL SELECT 'A',5,NULL
+UNION ALL SELECT 'A',15,9 UNION ALL SELECT 'B',0,14 UNION ALL SELECT 'B',10,NULL UNION ALL SELECT 'B',15,2),
+neighbors AS (
+    SELECT *, LAG(m) OVER w AS t0, LEAD(m) OVER w AS t1,
+           LAG(mw) OVER w AS v0, LEAD(mw) OVER w AS v1
+    FROM readings WINDOW w AS (PARTITION BY unit ORDER BY m))
+SELECT unit, m, COALESCE(mw, v0 + (v1-v0)*(m-t0)/(t1-t0)) AS mw FROM neighbors;

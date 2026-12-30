@@ -439,9 +439,19 @@ select unnest(from_json(payload, getvariable('shape'))) from events;
 select unnest(from_json(payload, '{"id":"BIGINT","mw":"BIGINT"}'))
 from (values ('{"id":1}'), ('{"id":2,"mw":7}')) t(payload);
 
--- PROBE 13 Fill missing five-minute slots per unit with NULL
--- TRY workaround: generate each unit's minute offsets and left join
--- EXPECT [["A",0,0],["A",5,null],["A",10,9],["B",5,4],["B",10,null],["B",15,6]]
-with readings(unit, m, mw) as (values ('A',0,0),('A',10,9),('B',5,4),('B',15,6)),
-slots as (select unit, unnest(generate_series(min(m), max(m), 5)) as m from readings group by unit)
-select unit, m, mw from slots left join readings using (unit, m);
+-- PROBE 13 Linearly interpolate NULL readings by time within each unit
+-- TRY native: FILL over each unit ordered by minute
+-- EXPECT [["A",0,0],["A",5,3],["A",15,9],["B",0,14],["B",10,6],["B",15,2]]
+with readings(unit, m, mw) as (values
+    ('A',0,0),('A',5,null),('A',15,9),('B',0,14),('B',10,null),('B',15,2))
+select unit, m, fill(mw) over (partition by unit order by m) as mw from readings;
+
+-- TRY workaround: weight adjacent readings by elapsed minutes for isolated NULLs
+-- EXPECT [["A",0,0],["A",5,3],["A",15,9],["B",0,14],["B",10,6],["B",15,2]]
+with readings(unit, m, mw) as (values
+    ('A',0,0),('A',5,null),('A',15,9),('B',0,14),('B',10,null),('B',15,2)),
+neighbors as (
+    select *, lag(m) over w as t0, lead(m) over w as t1,
+           lag(mw) over w as v0, lead(mw) over w as v1
+    from readings window w as (partition by unit order by m))
+select unit, m, coalesce(mw, v0 + (v1-v0)*(m-t0)/(t1-t0)) as mw from neighbors;
