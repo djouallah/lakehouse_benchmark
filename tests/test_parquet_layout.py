@@ -138,7 +138,7 @@ def test_the_grid_has_every_check_of_every_client():
     from capability_publish import check
     from render_readme import ENGINES
 
-    assert set(pq.RECIPES) == set(ENGINES)
+    assert set(pq.RECIPES) == set(ENGINES) - {"pyiceberg"}  # a library, not an engine
     good = pq.layout([chunk()], 0)
     part = {"tables": {v: {"error": ""} for v in (pq.DEFAULT, pq.TUNED)}}
     run = {"version": "1", "run": "1", "url": "u", "date": "d"}

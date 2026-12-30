@@ -110,13 +110,10 @@ CHDB = {
     "output_format_parquet_row_group_size_bytes": 2 * GIB,
     "output_format_parquet_max_dictionary_size": 32 * MIB,
 }
-# Databend writes one file per block, with the Parquet library's defaults: at most 1,048,576 rows.
-DATABEND = {"max_block_size": 1024 * 1024, "max_block_bytes": GIB}
-PYICEBERG = {
-    "write.parquet.row-group-limit": GROUP_ROWS,
-    DICT: 32 * MIB,
-    "write.target-file-size-bytes": 2 * GIB,
-}
+# Databend writes one file per block, in row groups of at most 1,048,576 rows, and on OneLake a file
+# with a second row group fails: "OneShotWriter doesn't support multiple write" (run 52843310073).
+# A sorted block is up to 1.5 times max_block_size, so this is the largest that fits in one.
+DATABEND = {"max_block_size": 690_000, "max_block_bytes": GIB}
 
 
 def polars_tuned(probe, table: str) -> None:
@@ -134,46 +131,6 @@ def polars_tuned(probe, table: str) -> None:
             row_group_size=GROUP_ROWS,
         )
     )
-
-
-def pyiceberg_default(probe, table: str) -> None:
-    source = probe.catalog.load_table(SOURCE)
-    target = probe.catalog.create_table((NAMESPACE, table), schema=source.schema())
-    target.append(source.scan().to_arrow_batch_reader())
-
-
-def key_ranges(keys) -> list[tuple]:
-    """(from, below) pairs of about GROUP_ROWS rows each over the sorted keys, open at both ends."""
-    cuts = sorted({keys[at].as_py() for at in range(GROUP_ROWS, len(keys), GROUP_ROWS)})
-    return list(zip([None, *cuts], [*cuts, None], strict=True))
-
-
-def pyiceberg_tuned(probe, table: str) -> None:
-    """Sorted with pyarrow, one range of dates at a time: the whole table is 8 GB in Arrow, and
-    sorting it in one piece took a 16 GB runner down (run 52837246700)."""
-    import pyarrow as pa
-    from pyiceberg.expressions import AlwaysTrue, And, GreaterThanOrEqual, IsNull, LessThan, Or
-
-    source = probe.catalog.load_table(SOURCE)
-    target = probe.catalog.create_table(
-        (NAMESPACE, table),
-        schema=source.schema(),
-        properties={k: str(v) for k, v in PYICEBERG.items()},
-    )
-    keys = source.scan(selected_fields=(KEY,)).to_arrow()[KEY].drop_null().sort()
-
-    def batches():
-        for low, below in key_ranges(keys):
-            start = AlwaysTrue() if low is None else GreaterThanOrEqual(KEY, low)
-            end = AlwaysTrue() if below is None else LessThan(KEY, below)
-            rows = And(start, end)
-            if below is None:
-                rows = Or(rows, IsNull(KEY))
-            part = source.scan(row_filter=rows).to_arrow().sort_by(KEY)
-            yield from part.to_batches(max_chunksize=500_000)
-
-    first = source.scan(limit=1).to_arrow()
-    target.append(pa.RecordBatchReader.from_batches(first.schema, batches()))
 
 
 RECIPES: dict[str, dict[str, Recipe]] = {
@@ -230,8 +187,8 @@ RECIPES: dict[str, dict[str, Recipe]] = {
         TUNED: Recipe(
             (
                 f"CREATE TABLE {{t}} ({{columns}}) USING iceberg TBLPROPERTIES ({options(SAIL)})",
-                # Sail deals the rows out to 4 writers after the ORDER BY. The table's own order is
-                # applied after that, so it sorts each file at least.
+                # CREATE TABLE ... AS SELECT ... ORDER BY lost the order (run 52837246700); the
+                # table's own order reaches the files.
                 f"ALTER TABLE {{t}} WRITE ORDERED BY {KEY}",
                 f"INSERT INTO {{t}} {ORDERED}",
             ),
@@ -270,14 +227,6 @@ RECIPES: dict[str, dict[str, Recipe]] = {
             polars_tuned,
             f"sort, then sink_iceberg(row_group_size={GROUP_ROWS})",
             {"groups": "row_group_size"},
-        ),
-    },
-    "pyiceberg": {
-        DEFAULT: Recipe(pyiceberg_default),
-        TUNED: Recipe(
-            pyiceberg_tuned,
-            f"sorted with pyarrow, a range of dates at a time; {said(PYICEBERG)}",
-            {"groups": "write.parquet.row-group-limit", "dictionary": DICT},
         ),
     },
 }
