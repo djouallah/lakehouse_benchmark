@@ -2,32 +2,32 @@
  "engines": {
   "duckdb_iceberg": {
    "version": "2.0.1",
-   "run": "52808271568",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
+   "run": "52811330780",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52811330780",
    "date": "2026-12-30"
   },
   "iceblood_iceberg": {
    "version": "0.4.2",
-   "run": "52808271568",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
+   "run": "52811330780",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52811330780",
    "date": "2026-12-30"
   },
   "pyspark_iceberg": {
    "version": "4.1.4",
-   "run": "52808271568",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
+   "run": "52811330780",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52811330780",
    "date": "2026-12-30"
   },
   "lakesail_iceberg": {
    "version": "0.8.0",
-   "run": "52808271568",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
+   "run": "52811330780",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52811330780",
    "date": "2026-12-30"
   },
   "polars_iceberg": {
    "version": "main fb0949a5fa",
-   "run": "52808271568",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52808271568",
+   "run": "52811330780",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52811330780",
    "date": "2026-12-30"
   }
  },
@@ -712,6 +712,162 @@
     "polars_iceberg": {
      "o": "workaround",
      "n": "weight adjacent readings by elapsed minutes for isolated NULLs. Not directly: FILL over each unit ordered by minute: unsupported function 'fill' SQL at line 3, column 17: LINE 3: SELECT unit, m, FILL(mw) OVER (PARTITION BY unit ORDER BY m) AS mw FROM readings ^ Resolved plan until failure: ---> FAILED HERE RESOLVING"
+    }
+   }
+  },
+  {
+   "group": "Transformations",
+   "label": "Pivot product categories into columns without listing them",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "DuckDB PIVOT discovers the categories"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "DuckDB PIVOT discovers the categories"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "build an ordered PIVOT list from the data and run it with EXECUTE IMMEDIATE. Not directly: DuckDB PIVOT discovers the categories: [PARSE_SYNTAX_ERROR] Syntax error at or near 'PIVOT'. SQLSTATE: 42601 (line 3, pos 0) == SQL == WITH sales AS (SELECT * FROM (VALUES ('A','tea',7),('A','coffee',2), ('A','coffee',3),('B','tea',4)) AS "
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "DuckDB PIVOT discovers the categories: invalid argument: found PIVOT at 129:134 expected ',', 'SELECT', 'TABLE', 'VALUES', '(', or 'INSERT' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something e"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "DuckDB PIVOT discovers the categories: sql parser error: Expected: SELECT, VALUES, or a subquery in the query body, found: PIVOT at Line: 3, Column: 1"
+    }
+   }
+  },
+  {
+   "group": "Transformations",
+   "label": "Unpivot every month column without listing the months",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "UNPIVOT with COLUMNS excluding the key"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "UNPIVOT with COLUMNS excluding the key"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "convert the row to a map, explode it and exclude the key. Not directly: UNPIVOT with COLUMNS excluding the key: [PARSE_SYNTAX_ERROR] Syntax error at or near 'UNPIVOT'. SQLSTATE: 42601 (line 2, pos 0) == SQL == WITH sales AS (SELECT * FROM (VALUES ('A',1,2),('B',0,4)) AS t(shop,jan,feb)) UNPIVOT sales ON COLUMNS"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "convert the row to a map, explode it and exclude the key. Not directly: UNPIVOT with COLUMNS excluding the key: invalid argument: found UNPIVOT at 78:85 expected ',', 'SELECT', 'TABLE', 'VALUES', '(', or 'INSERT' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something e"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "UNPIVOT with COLUMNS excluding the key: sql parser error: Expected: SELECT, VALUES, or a subquery in the query body, found: UNPIVOT at Line: 2, Column: 1"
+    }
+   }
+  },
+  {
+   "group": "Transformations",
+   "label": "Unpivot quantity and revenue together, keeping each month's pair",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "multi-value UNPIVOT"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "multi-value UNPIVOT"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "multi-value UNPIVOT"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "UNION ALL one projection per month. Not directly: multi-value UNPIVOT: invalid argument: found UNPIVOT at 119:126 expected 'NATURAL', 'INNER', 'CROSS', 'OUTER', 'SEMI', 'ANTI', 'LEFT', 'RIGHT', 'FULL', 'JOIN', ',', 'LATERAL', 'WHERE', 'GROUP', 'HAVING', 'INTERSECT', 'UNI"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "UNION ALL one projection per month. Not directly: multi-value UNPIVOT: UNPIVOT supports a single value column, found `(qty, revenue)` In the SQL statement: SELECT shop, mon, qty, revenue FROM (VALUES ('A',2,30,0,0),('B',3,45,1,20)) AS t(shop,jan_qty,jan_re..."
+    }
+   }
+  },
+  {
+   "group": "Transformations",
+   "label": "Stack extracts by column name when fields move or appear",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "UNION ALL BY NAME aligns fields and pads absent ones"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "UNION ALL BY NAME aligns fields and pads absent ones"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "reorder the second extract and pad the first with NULL. Not directly: UNION ALL BY NAME aligns fields and pads absent ones: [PARSE_SYNTAX_ERROR] Syntax error at or near 'BY'. SQLSTATE: 42601 (line 2, pos 10) == SQL == SELECT * FROM (VALUES (1,10),(1,10)) AS t(id,amount) UNION ALL BY NAME SELECT 20 AS amount, 2 AS id, 3 AS "
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "reorder the second extract and pad the first with NULL. Not directly: UNION ALL BY NAME aligns fields and pads absent ones: invalid argument: found BY at 63:65 expected 'SELECT', 'TABLE', 'VALUES', or '(' | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement,"
+    },
+    "polars_iceberg": {
+     "o": "supported",
+     "n": "UNION ALL BY NAME aligns fields and pads absent ones"
+    }
+   }
+  },
+  {
+   "group": "Transformations",
+   "label": "Find the price in effect at each sale, keeping unmatched sales",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "ASOF LEFT JOIN on product and time"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "ASOF LEFT JOIN on product and time"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "rank eligible prices newest first per sale. Not directly: ASOF LEFT JOIN on product and time: [PARSE_SYNTAX_ERROR] Syntax error at or near 'ASOF'. SQLSTATE: 42601 (line 4, pos 34) == SQL == WITH sales AS (SELECT * FROM (VALUES (1,'A',1),(2,'A',2),(3,'A',4),(4,'A',6),(5,'B',4)) AS t(id,sku,sold"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "rank eligible prices newest first per sale. Not directly: ASOF LEFT JOIN on product and time: invalid argument: found ASOF at 235:239 expected '(', 'NATURAL', 'INNER', 'CROSS', 'OUTER', 'SEMI', 'ANTI', 'LEFT', 'RIGHT', 'FULL', 'JOIN', ',', 'LATERAL', 'WHERE', 'GROUP', 'HAVING', 'INTERSECT', 'U"
+    },
+    "polars_iceberg": {
+     "o": "supported",
+     "n": "Snowflake ASOF JOIN with MATCH_CONDITION"
+    }
+   }
+  },
+  {
+   "group": "Transformations",
+   "label": "Group clicks into sessions after 30 minutes of inactivity",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "mark breaks with LAG and number sessions with a running sum. Not directly: Spark SESSION_WINDOW extends the session after each click: Catalog Error: Scalar Function with name session_window does not exist! Did you mean \"session_user\"? LINE 4: GROUP BY visitor, session_window(timestamp_seconds(m*60), '30 minutes') ^^^^^^^^^^^^^^^^^^^"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "mark breaks with LAG and number sessions with a running sum. Not directly: Spark SESSION_WINDOW extends the session after each click: 4:34: there is no function timestamp_seconds"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "Spark SESSION_WINDOW extends the session after each click"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "mark breaks with LAG and number sessions with a running sum. Not directly: Spark SESSION_WINDOW extends the session after each click: function: session_window | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE tbl_name = 'd"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "mark breaks with LAG and number sessions with a running sum. Not directly: Spark SESSION_WINDOW extends the session after each click: unsupported function 'session_window' SQL at line 4, column 19: LINE 4: GROUP BY visitor, session_window(timestamp_seconds(m*60), '30 minutes') ^ Resolved plan until failure: ---> FAILED HERE RESOLVIN"
     }
    }
   }
