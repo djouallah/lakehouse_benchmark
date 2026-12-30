@@ -1,0 +1,842 @@
+{
+ "engine": "iceblood",
+ "version": "0.4.2",
+ "rows": [
+  {
+   "key": "default_groups",
+   "group": "default",
+   "question": "Row groups of 1M to 16M rows",
+   "outcome": "no",
+   "detail": "125 row groups, 262,144 rows each (median)"
+  },
+  {
+   "key": "default_dictionary",
+   "group": "default",
+   "question": "Every column dictionary-encoded",
+   "outcome": "no",
+   "detail": "10 of 23 columns in every row group; not ss_item_sk (DELTA_BINARY_PACKED in 125 of 125), ss_ticket_number (DELTA_BINARY_PACKED in 125 of 125), ss_wholesale_cost (DELTA_BINARY_PACKED in 125 of 125)"
+  },
+  {
+   "key": "default_declared",
+   "group": "default",
+   "question": "Dictionaries declared in the footer",
+   "outcome": "supported",
+   "detail": "encoding_stats on 2875 of 2875 chunks"
+  },
+  {
+   "key": "tuned_groups",
+   "group": "tuned",
+   "question": "Row groups of 1M to 16M rows",
+   "outcome": "no-op",
+   "detail": "112 row groups, 257,138 rows each (median); write.parquet.row-group-size-bytes changed nothing. Settings: write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false"
+  },
+  {
+   "key": "tuned_dictionary",
+   "group": "tuned",
+   "question": "Every column dictionary-encoded",
+   "outcome": "no",
+   "detail": "12 of 23 columns in every row group; not ss_ext_sales_price (PLAIN in 112 of 112), ss_ext_wholesale_cost (PLAIN in 112 of 112), ss_ext_list_price (PLAIN in 112 of 112). Settings: write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false"
+  },
+  {
+   "key": "tuned_declared",
+   "group": "tuned",
+   "question": "Dictionaries declared in the footer",
+   "outcome": "supported",
+   "detail": "encoding_stats on 2576 of 2576 chunks. Settings: write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false"
+  },
+  {
+   "key": "tuned_sorted",
+   "group": "tuned",
+   "question": "ORDER BY reaches the files",
+   "outcome": "supported",
+   "detail": "0 of 112 row groups overlap the next one in ss_sold_date_sk. Settings: write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false"
+  }
+ ],
+ "writes": {
+  "default": {
+   "how": "",
+   "error": "",
+   "seconds": 10.7,
+   "layout": {
+    "bytes": 1024444122,
+    "files": 2,
+    "groups": [
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     151730,
+     151731,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     151499,
+     151500,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     151297,
+     151298,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     150611,
+     150612,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     151335,
+     151336,
+     262144,
+     262144,
+     262144,
+     262144,
+     226496,
+     260928,
+     262144,
+     262144,
+     170527,
+     170528,
+     262144,
+     262144,
+     262144,
+     262144,
+     226496,
+     260928,
+     262144,
+     262144,
+     170297,
+     170298,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     150643,
+     150644,
+     8192,
+     262144,
+     262144,
+     262144,
+     262144,
+     135168,
+     20480,
+     262144,
+     165888,
+     165888,
+     262144,
+     165710,
+     165711,
+     262144,
+     262144,
+     262144,
+     262144,
+     135168,
+     139264,
+     139264,
+     8192,
+     262144,
+     204800,
+     262144,
+     200388,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     151852,
+     151853,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     262144,
+     151883,
+     151884
+    ],
+    "columns": {
+     "ss_sold_date_sk": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_sold_time_sk": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_item_sk": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_customer_sk": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_cdemo_sk": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_hdemo_sk": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_addr_sk": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_store_sk": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_promo_sk": {
+      "chunks": 125,
+      "other": 2,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_ticket_number": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_quantity": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_wholesale_cost": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_list_price": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_sales_price": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_ext_discount_amt": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_ext_sales_price": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_ext_wholesale_cost": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_ext_list_price": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_ext_tax": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_coupon_amt": {
+      "chunks": 125,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_net_paid": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_net_paid_inc_tax": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     },
+     "ss_net_profit": {
+      "chunks": 125,
+      "other": 125,
+      "undeclared": 0,
+      "as": [
+       "DELTA_BINARY_PACKED"
+      ]
+     }
+    },
+    "overlaps": 124,
+    "unranged": 0,
+    "descents": 1198432
+   }
+  },
+  "tuned": {
+   "how": "write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false",
+   "error": "",
+   "seconds": 14.3,
+   "layout": {
+    "bytes": 1284435115,
+    "files": 2,
+    "groups": [
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254579,
+     254576,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261223,
+     261220,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257138,
+     257125,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254892,
+     254889,
+     259236,
+     259236,
+     259236,
+     259236,
+     259233
+    ],
+    "columns": {
+     "ss_sold_date_sk": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_sold_time_sk": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_item_sk": {
+      "chunks": 112,
+      "other": 5,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_customer_sk": {
+      "chunks": 112,
+      "other": 5,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_cdemo_sk": {
+      "chunks": 112,
+      "other": 5,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_hdemo_sk": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_addr_sk": {
+      "chunks": 112,
+      "other": 5,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_store_sk": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_promo_sk": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_ticket_number": {
+      "chunks": 112,
+      "other": 5,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_quantity": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_wholesale_cost": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_list_price": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_sales_price": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_ext_discount_amt": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_ext_sales_price": {
+      "chunks": 112,
+      "other": 112,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_ext_wholesale_cost": {
+      "chunks": 112,
+      "other": 112,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_ext_list_price": {
+      "chunks": 112,
+      "other": 112,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_ext_tax": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_coupon_amt": {
+      "chunks": 112,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_net_paid": {
+      "chunks": 112,
+      "other": 112,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_net_paid_inc_tax": {
+      "chunks": 112,
+      "other": 112,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_net_profit": {
+      "chunks": 112,
+      "other": 112,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     }
+    },
+    "overlaps": 0,
+    "unranged": 0,
+    "descents": 0
+   }
+  },
+  "detour": {
+   "how": "COPY with ROW_GROUP_SIZE 5000000, then add_files",
+   "error": "",
+   "seconds": 22.8,
+   "layout": {
+    "bytes": 1258523165,
+    "files": 2,
+    "groups": [
+     5000000,
+     5000000,
+     4423424,
+     5000000,
+     5000000,
+     3081390,
+     1296177
+    ],
+    "columns": {
+     "ss_sold_date_sk": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_sold_time_sk": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_item_sk": {
+      "chunks": 7,
+      "other": 4,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_customer_sk": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_cdemo_sk": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_hdemo_sk": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_addr_sk": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_store_sk": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_promo_sk": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_ticket_number": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_quantity": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_wholesale_cost": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_list_price": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_sales_price": {
+      "chunks": 7,
+      "other": 0,
+      "undeclared": 0,
+      "as": []
+     },
+     "ss_ext_discount_amt": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_ext_sales_price": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_ext_wholesale_cost": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_ext_list_price": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_ext_tax": {
+      "chunks": 7,
+      "other": 6,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_coupon_amt": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_net_paid": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_net_paid_inc_tax": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     },
+     "ss_net_profit": {
+      "chunks": 7,
+      "other": 7,
+      "undeclared": 0,
+      "as": [
+       "PLAIN"
+      ]
+     }
+    },
+    "overlaps": 0,
+    "unranged": 0,
+    "descents": 0
+   }
+  }
+ },
+ "run": "52845630926",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52845630926",
+ "date": "2026-12-30"
+}

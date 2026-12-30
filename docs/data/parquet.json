@@ -1,0 +1,290 @@
+{
+ "engines": {
+  "pyspark_iceberg": {
+   "version": "4.1.4 + iceberg Apache Iceberg 1.12.0 (commit 212aa894e919ff9fdf89160da4aadcbe6858ac01)",
+   "run": "52845630926",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52845630926",
+   "date": "2026-12-30"
+  },
+  "lakesail_iceberg": {
+   "version": "0.8.0",
+   "run": "52845630926",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52845630926",
+   "date": "2026-12-30"
+  },
+  "chdb_iceberg": {
+   "version": "4.6.0",
+   "run": "52845630926",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52845630926",
+   "date": "2026-12-30"
+  },
+  "duckdb_iceberg": {
+   "version": "v2.0.1",
+   "run": "52845630926",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52845630926",
+   "date": "2026-12-30"
+  },
+  "databend_iceberg": {
+   "version": "8.0.90-v1.2.979-9e52bfd1e2(rust-1.101.0-nightly-2026-12-20T22:12:16.489467076Z) (datafuselabs/databend:v1.2.979-nightly)",
+   "run": "52845630926",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52845630926",
+   "date": "2026-12-30"
+  },
+  "iceblood_iceberg": {
+   "version": "0.4.2",
+   "run": "52845630926",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52845630926",
+   "date": "2026-12-30"
+  },
+  "polars_iceberg": {
+   "version": "main fb0949a5fa",
+   "run": "52845630926",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52845630926",
+   "date": "2026-12-30"
+  }
+ },
+ "groups": [
+  "Default settings",
+  "Tuned for Power BI"
+ ],
+ "rows": [
+  {
+   "group": "Default settings",
+   "label": "Row groups of 1M to 16M rows",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "12 row groups, 2.4M rows each (median)"
+    },
+    "lakesail_iceberg": {
+     "o": "no",
+     "n": "28 row groups, 1.0M rows each (median)"
+    },
+    "chdb_iceberg": {
+     "o": "supported",
+     "n": "29 row groups, 1.0M rows each (median)"
+    },
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "22 row groups, 1.4M rows each (median)"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "444 row groups, 65,536 rows each (median)"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "125 row groups, 262,144 rows each (median)"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "238 row groups, 122,880 rows each (median)"
+    }
+   }
+  },
+  {
+   "group": "Default settings",
+   "label": "Every column dictionary-encoded",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "no",
+     "n": "15 of 23 columns in every row group; not ss_item_sk (PLAIN in 12 of 12), ss_list_price (PLAIN in 12 of 12), ss_ext_sales_price (PLAIN in 12 of 12)"
+    },
+    "lakesail_iceberg": {
+     "o": "supported",
+     "n": "23 of 23 columns in every row group"
+    },
+    "chdb_iceberg": {
+     "o": "no",
+     "n": "17 of 23 columns in every row group; not ss_ext_list_price (PLAIN in 28 of 29), ss_net_paid_inc_tax (PLAIN in 28 of 29), ss_net_profit (PLAIN in 28 of 29)"
+    },
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "16 of 23 columns in every row group; not ss_ext_sales_price (PLAIN in 22 of 22), ss_ext_wholesale_cost (PLAIN in 22 of 22), ss_ext_list_price (PLAIN in 22 of 22)"
+    },
+    "databend_iceberg": {
+     "o": "supported",
+     "n": "23 of 23 columns in every row group"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "10 of 23 columns in every row group; not ss_item_sk (DELTA_BINARY_PACKED in 125 of 125), ss_ticket_number (DELTA_BINARY_PACKED in 125 of 125), ss_wholesale_cost (DELTA_BINARY_PACKED in 125 of 125)"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "10 of 23 columns in every row group; not ss_wholesale_cost (PLAIN in 238 of 238), ss_list_price (PLAIN in 238 of 238), ss_sales_price (PLAIN in 238 of 238)"
+    }
+   }
+  },
+  {
+   "group": "Default settings",
+   "label": "Dictionaries declared in the footer",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 276 of 276 chunks"
+    },
+    "lakesail_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 644 of 644 chunks"
+    },
+    "chdb_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 667 of 667 chunks"
+    },
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 506 of 506 chunks"
+    },
+    "databend_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 10212 of 10212 chunks"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 2875 of 2875 chunks"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "encoding_stats on 0 of 5474 chunks"
+    }
+   }
+  },
+  {
+   "group": "Tuned for Power BI",
+   "label": "Row groups of 1M to 16M rows",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "8 row groups, 3.6M rows each (median). Settings: spark.sql.adaptive.enabled = false, spark.sql.shuffle.partitions = 8, write.parquet.row-group-size-bytes = 1073741824, write.parquet.dict-size-bytes = 67108864, write.parquet.page-size-bytes = 67108864, write.parquet.page-row-limit = 16000000, write.target-file-size-bytes = 1073741824"
+    },
+    "lakesail_iceberg": {
+     "o": "supported",
+     "n": "29 row groups, 1.0M rows each (median). Settings: WRITE ORDERED BY ss_sold_date_sk, write.parquet.row-group-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, write.target-file-size-bytes = 1073741824"
+    },
+    "chdb_iceberg": {
+     "o": "supported",
+     "n": "8 row groups, 4.6M rows each (median). Settings: output_format_parquet_row_group_size = 5000000, output_format_parquet_row_group_size_bytes = 2147483648, output_format_parquet_max_dictionary_size = 33554432"
+    },
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "6 row groups, 5.0M rows each (median). Settings: threads = 1, write.parquet.row-group-size = 5000000, write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.page-size-bytes = 1048576"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "53 row groups, 691,192 rows each (median). Settings: max_block_size = 690000, max_block_bytes = 1073741824 (no Parquet setting for Iceberg writes)"
+    },
+    "iceblood_iceberg": {
+     "o": "no-op",
+     "n": "112 row groups, 257,138 rows each (median); write.parquet.row-group-size-bytes changed nothing. Settings: write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false"
+    },
+    "polars_iceberg": {
+     "o": "supported",
+     "n": "7 row groups, 3.9M rows each (median). Settings: sort, then sink_iceberg(row_group_size=5000000)"
+    }
+   }
+  },
+  {
+   "group": "Tuned for Power BI",
+   "label": "Every column dictionary-encoded",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "23 of 23 columns in every row group. Settings: spark.sql.adaptive.enabled = false, spark.sql.shuffle.partitions = 8, write.parquet.row-group-size-bytes = 1073741824, write.parquet.dict-size-bytes = 67108864, write.parquet.page-size-bytes = 67108864, write.parquet.page-row-limit = 16000000, write.target-file-size-bytes = 1073741824"
+    },
+    "lakesail_iceberg": {
+     "o": "supported",
+     "n": "23 of 23 columns in every row group. Settings: WRITE ORDERED BY ss_sold_date_sk, write.parquet.row-group-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, write.target-file-size-bytes = 1073741824"
+    },
+    "chdb_iceberg": {
+     "o": "supported",
+     "n": "23 of 23 columns in every row group. Settings: output_format_parquet_row_group_size = 5000000, output_format_parquet_row_group_size_bytes = 2147483648, output_format_parquet_max_dictionary_size = 33554432"
+    },
+    "duckdb_iceberg": {
+     "o": "no",
+     "n": "22 of 23 columns in every row group; not ss_ticket_number (PLAIN in 1 of 6). Settings: threads = 1, write.parquet.row-group-size = 5000000, write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.page-size-bytes = 1048576"
+    },
+    "databend_iceberg": {
+     "o": "no",
+     "n": "14 of 23 columns in every row group; not ss_ext_list_price (PLAIN in 29 of 53), ss_ext_wholesale_cost (PLAIN in 28 of 53), ss_net_paid_inc_tax (PLAIN in 28 of 53). Settings: max_block_size = 690000, max_block_bytes = 1073741824 (no Parquet setting for Iceberg writes)"
+    },
+    "iceblood_iceberg": {
+     "o": "no",
+     "n": "12 of 23 columns in every row group; not ss_ext_sales_price (PLAIN in 112 of 112), ss_ext_wholesale_cost (PLAIN in 112 of 112), ss_ext_list_price (PLAIN in 112 of 112). Settings: write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "11 of 23 columns in every row group; not ss_wholesale_cost (PLAIN in 7 of 7), ss_list_price (PLAIN in 7 of 7), ss_sales_price (PLAIN in 7 of 7). Settings: sort, then sink_iceberg(row_group_size=5000000)"
+    }
+   }
+  },
+  {
+   "group": "Tuned for Power BI",
+   "label": "Dictionaries declared in the footer",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 184 of 184 chunks. Settings: spark.sql.adaptive.enabled = false, spark.sql.shuffle.partitions = 8, write.parquet.row-group-size-bytes = 1073741824, write.parquet.dict-size-bytes = 67108864, write.parquet.page-size-bytes = 67108864, write.parquet.page-row-limit = 16000000, write.target-file-size-bytes = 1073741824"
+    },
+    "lakesail_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 667 of 667 chunks. Settings: WRITE ORDERED BY ss_sold_date_sk, write.parquet.row-group-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, write.target-file-size-bytes = 1073741824"
+    },
+    "chdb_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 184 of 184 chunks. Settings: output_format_parquet_row_group_size = 5000000, output_format_parquet_row_group_size_bytes = 2147483648, output_format_parquet_max_dictionary_size = 33554432"
+    },
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 138 of 138 chunks. Settings: threads = 1, write.parquet.row-group-size = 5000000, write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.page-size-bytes = 1048576"
+    },
+    "databend_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 1219 of 1219 chunks. Settings: max_block_size = 690000, max_block_bytes = 1073741824 (no Parquet setting for Iceberg writes)"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "encoding_stats on 2576 of 2576 chunks. Settings: write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false"
+    },
+    "polars_iceberg": {
+     "o": "no",
+     "n": "encoding_stats on 0 of 161 chunks. Settings: sort, then sink_iceberg(row_group_size=5000000)"
+    }
+   }
+  },
+  {
+   "group": "Tuned for Power BI",
+   "label": "ORDER BY reaches the files",
+   "cells": {
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "0 of 8 row groups overlap the next one in ss_sold_date_sk. Settings: spark.sql.adaptive.enabled = false, spark.sql.shuffle.partitions = 8, write.parquet.row-group-size-bytes = 1073741824, write.parquet.dict-size-bytes = 67108864, write.parquet.page-size-bytes = 67108864, write.parquet.page-row-limit = 16000000, write.target-file-size-bytes = 1073741824"
+    },
+    "lakesail_iceberg": {
+     "o": "supported",
+     "n": "0 of 29 row groups overlap the next one in ss_sold_date_sk. Settings: WRITE ORDERED BY ss_sold_date_sk, write.parquet.row-group-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, write.target-file-size-bytes = 1073741824"
+    },
+    "chdb_iceberg": {
+     "o": "supported",
+     "n": "0 of 8 row groups overlap the next one in ss_sold_date_sk. Settings: output_format_parquet_row_group_size = 5000000, output_format_parquet_row_group_size_bytes = 2147483648, output_format_parquet_max_dictionary_size = 33554432"
+    },
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "0 of 6 row groups overlap the next one in ss_sold_date_sk. Settings: threads = 1, write.parquet.row-group-size = 5000000, write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.page-size-bytes = 1048576"
+    },
+    "databend_iceberg": {
+     "o": "supported",
+     "n": "0 of 53 row groups overlap the next one in ss_sold_date_sk. Settings: max_block_size = 690000, max_block_bytes = 1073741824 (no Parquet setting for Iceberg writes)"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "0 of 112 row groups overlap the next one in ss_sold_date_sk. Settings: write.parquet.row-group-size-bytes = 1073741824, write.target-file-size-bytes = 1073741824, write.parquet.dict-size-bytes = 33554432, iceblood.parquet.delta-encodings = false"
+    },
+    "polars_iceberg": {
+     "o": "supported",
+     "n": "0 of 7 row groups overlap the next one in ss_sold_date_sk. Settings: sort, then sink_iceberg(row_group_size=5000000)"
+    }
+   }
+  }
+ ]
+}
