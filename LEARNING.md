@@ -902,10 +902,11 @@ file naming the partition's files. The other answer is a table of paths, such as
   Iceblood reads it on OneLake since main f667643a6c (run 52607357136), in 0.4.2: before, a bare folder was
   read as one empty file ([iceblood#1742](https://github.com/nicosuave/iceblood/issues/1742)). A filter
   on `dt` still fails when a CSV of another day is corrupt, so it opens files of other days.
-- **Iceblood main 7902e12e9f takes OneLake's folders for orphan files**, the same confusion.
-  `remove_orphan_files` lists the table's `/data` and `/metadata` folders once they are three days
-  old, and fails with a 409 because OneLake does not delete a folder that is not empty (run
-  52477272103). The orphan file staged for run 52472813166 was gone after that run, 409 included.
+- **Iceblood main 7902e12e9f took OneLake's folders for orphan files**, the same confusion; 0.4.2 does
+  not. `remove_orphan_files` listed the table's `/data` and `/metadata` folders once they were three days
+  old, and failed with a 409 because OneLake does not delete a folder that is not empty (run
+  52477272103). Listings leave folders out since [iceblood#1767](https://github.com/nicosuave/iceblood/pull/1767):
+  on 0.4.2 the call succeeds and the orphan file is gone (run 52779229747).
 - **A filter on the file name skips the other files' rows, not the files.** Iceblood (0.3.0 and main)
   and DuckDB 2.0.1 open every listed file to detect its CSV format first, so one that is not valid CSV
   fails the query even when the filter leaves it out (run 52475000193). Their yes in the Hive grid was
