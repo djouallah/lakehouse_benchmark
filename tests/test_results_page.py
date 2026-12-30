@@ -50,7 +50,7 @@ def test_the_lakehouse_is_the_first_tab_and_the_landing_page():
 def test_the_real_workload_tab_reads_the_measured_workload():
     """The In production tab draws the latest run: a card per leg and dbt's own DAG."""
     assert (
-        'const REAL_WORKLOAD = { id: "workload", title: "In production", '
+        'const REAL_WORKLOAD = { id: "workload", title: "Workload", '
         'json: "data/workload.json" };' in PAGE
     )
     assert "const { W, H, NW, NH, pos } = dagLayout(w.dag);" in PAGE
@@ -138,14 +138,15 @@ def test_file_pruning_and_query_plans_are_under_lakehouse():
     assert 'id: "work"' not in rows("GROUPS")
 
 
-def test_complex_read_write_orchestration_then_in_production_are_the_last_top_tabs():
-    """The simple write, then dbt (Orchestration), the way writes run in practice, then results."""
+def test_complex_read_write_then_in_production_are_the_last_top_tabs():
+    """Complex reads and writes lead to In production, with the workload and dbt pages together."""
     bar = [line.strip() for line in rows("GROUPS").split("\n") if "bar: false" not in line]
-    assert bar[-4].startswith('{ id: "read", title: "Complex read", subs: [READ] },')
-    assert bar[-3].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
-    orchestration = '{ id: "orchestration", title: "Orchestration", subs: [PROJECT, DBT] },'
-    assert bar[-2].startswith(orchestration)
-    assert bar[-1].startswith('{ id: "summary", title: "In production", subs: [REAL_WORKLOAD] },')
+    assert bar[-3].startswith('{ id: "read", title: "Complex read", subs: [READ] },')
+    assert bar[-2].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
+    assert bar[-1].startswith(
+        '{ id: "summary", title: "In production", subs: [REAL_WORKLOAD, PROJECT, DBT] },'
+    )
+    assert 'if (h === "orchestration") h = PROJECT.id;' in PAGE
 
 
 def test_every_dbt_adapter_a_workload_leg_runs_has_a_link_and_its_strategies():
