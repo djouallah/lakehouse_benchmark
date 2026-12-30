@@ -2,44 +2,44 @@
  "engines": {
   "pyspark_iceberg": {
    "version": "4.2.1",
-   "run": "52801542582",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+   "run": "52804064215",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52804064215",
    "date": "2026-12-30"
   },
   "iceblood_iceberg": {
    "version": "0.4.2",
-   "run": "52801542582",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+   "run": "52804064215",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52804064215",
    "date": "2026-12-30"
   },
   "lakesail_iceberg": {
    "version": "0.8.0",
-   "run": "52801542582",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+   "run": "52804064215",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52804064215",
    "date": "2026-12-30"
   },
   "duckdb_iceberg": {
    "version": "v2.0.1",
-   "run": "52801542582",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+   "run": "52804064215",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52804064215",
    "date": "2026-12-30"
   },
   "polars_iceberg": {
    "version": "main fb0949a5fa",
-   "run": "52801542582",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+   "run": "52804064215",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52804064215",
    "date": "2026-12-30"
   },
   "chdb_iceberg": {
    "version": "4.6.0",
-   "run": "52801542582",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+   "run": "52804064215",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52804064215",
    "date": "2026-12-30"
   },
   "databend_iceberg": {
    "version": "8.0.90-v1.2.968-17bcab8090(rust-1.101.0-nightly-2026-11-22T22:10:45.893685054Z) (datafuselabs/databend:v1.2.968-nightly)",
-   "run": "52801542582",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+   "run": "52804064215",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52804064215",
    "date": "2026-12-30"
   }
  },
@@ -582,16 +582,16 @@
    "label": "Parquet list: skip a missing path, reject corruption",
    "cells": {
     "pyspark_iceberg": {
-     "o": "no",
-     "n": "default (intact): AnalysisException: AnalysisException: [UNABLE_TO_INFER_SCHEMA] Unable to infer schema for Parquet. It must be specified manually. SQLSTATE: 42KD9; ignoreMissingFiles (intact): AnalysisException: Analys…"
+     "o": "supported",
+     "n": "default with brace glob: missing input omitted, both valid rows returned; corrupt input rejected: Py4JJavaError: Py4JJavaError: An error occurred while calling o98.collectToPython. : org.apache.spark.SparkException: […"
     },
     "iceblood_iceberg": {
      "o": "supported",
      "n": "default (missing) failed; allow_empty: missing input omitted, both valid rows returned; corrupt input rejected: OperationalError: OperationalError: ScanError.Parquet { url: …/extra.parquet, error: Error.Truncated }"
     },
     "lakesail_iceberg": {
-     "o": "no",
-     "n": "default (intact): IllegalArgumentException: IllegalArgumentException: invalid argument: the data source path must be specified for CREATE TEMPORARY VIEW ... USING; ignoreMissingFiles (intact): IllegalArgumentException: …"
+     "o": "supported",
+     "n": "default with brace glob: missing input omitted, both valid rows returned; corrupt input rejected: QueryExecutionException: QueryExecutionException: Parquet error: Parquet files are at least 8 bytes long, but file leng…"
     },
     "duckdb_iceberg": {
      "o": "supported",
@@ -599,7 +599,7 @@
     },
     "polars_iceberg": {
      "o": "no",
-     "n": "default (missing): FileNotFoundError: FileNotFoundError: object-store error: Object at location ***REDACTED***/Files/_bench_hive/polars_52801542582_1/parquet_missing_missing/extra.parquet not found: Error performing HEA…"
+     "n": "default (missing): TimeoutError: TimeoutError: object-store error: Generic MicrosoftAzure error: Error performing HEAD …/extra.parquet in 16.252616823s, after 8 retries, max_retries: 8, retry_timeout: 30s - HTTP error: …"
     },
     "chdb_iceberg": {
      "o": "no",
@@ -616,16 +616,16 @@
    "label": "Parquet globs: skip an empty match, reject corruption",
    "cells": {
     "pyspark_iceberg": {
-     "o": "no",
-     "n": "default (intact): AnalysisException: AnalysisException: [UNABLE_TO_INFER_SCHEMA] Unable to infer schema for Parquet. It must be specified manually. SQLSTATE: 42KD9; ignoreMissingFiles (intact): AnalysisException: Analys…"
+     "o": "supported",
+     "n": "default with brace glob: missing input omitted, both valid rows returned; corrupt input rejected: Py4JJavaError: Py4JJavaError: An error occurred while calling o113.collectToPython. : org.apache.spark.SparkException: …"
     },
     "iceblood_iceberg": {
      "o": "supported",
      "n": "default (missing) failed; allow_empty: missing input omitted, both valid rows returned; corrupt input rejected: OperationalError: OperationalError: ScanError.Parquet { url: …/extra.parquet, error: Error.Truncated }"
     },
     "lakesail_iceberg": {
-     "o": "no",
-     "n": "default (intact): IllegalArgumentException: IllegalArgumentException: invalid argument: the data source path must be specified for CREATE TEMPORARY VIEW ... USING; ignoreMissingFiles (intact): IllegalArgumentException: …"
+     "o": "supported",
+     "n": "default with brace glob: missing input omitted, both valid rows returned; corrupt input rejected: QueryExecutionException: QueryExecutionException: Parquet error: Parquet files are at least 8 bytes long, but file leng…"
     },
     "duckdb_iceberg": {
      "o": "supported",
@@ -662,8 +662,8 @@
      "n": "USING xml: AnalysisException: AnalysisException: No data source found for: xml"
     },
     "duckdb_iceberg": {
-     "o": "no",
-     "n": "read_xml: RuntimeError: RuntimeError: Catalog Error: Table Function with name read_xml does not exist! Did you mean \"read_blob\"? LINE 1: SELECT id, v FROM read_xml('… ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…"
+     "o": "supported",
+     "n": "webbed community extension: read_xml: 2 rows, the right ones"
     },
     "polars_iceberg": {
      "o": "no",
@@ -730,8 +730,8 @@
      "n": "USING excel: AnalysisException: AnalysisException: No data source found for: excel"
     },
     "duckdb_iceberg": {
-     "o": "no-op",
-     "n": "Excel extension: read_xlsx: unexpected values [('1.0', '12.0'), ('2.0', '-5.0')]: invalid literal for int() with base 10: '1.0'"
+     "o": "supported",
+     "n": "Excel extension: read_xlsx: 2 rows, the right ones"
     },
     "polars_iceberg": {
      "o": "no",
