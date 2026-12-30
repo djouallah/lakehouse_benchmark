@@ -1,0 +1,49 @@
+name: tmp iceblood parquet limits
+
+# A repro for the Iceblood reports on row groups and dictionaries, on local files: no OneLake.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install "iceblood==0.4.2"
+      - shell: python
+        run: |
+          import iceblood
+          c = iceblood.connect("warehouse")
+
+          def run(sql):
+              print(">", sql)
+              try:
+                  for row in c.sql(sql).fetchall():
+                      print("  ", row)
+              except Exception as exc:
+                  print("  ", type(exc).__name__, exc)
+
+          rows = ("SELECT CAST(i AS BIGINT) AS id, CAST(hash(i % 100000) % 1000000000 AS INTEGER) AS k "
+                  "FROM range(3000000) r(i)")
+          run("SELECT version()")
+          run("CREATE TABLE t WITH ('write.parquet.row-group-size-bytes' = '1073741824', "
+              "'write.parquet.dict-size-bytes' = '33554432', "
+              "'iceblood.parquet.delta-encodings' = 'false') AS " + rows)
+          t = "parquet_metadata('warehouse/t/data/*.parquet')"
+          run(f"SELECT count(DISTINCT row_group_id), max(row_group_num_rows) FROM {t}")
+          run(f"SELECT path_in_schema, encodings, count(*) FROM {t} GROUP BY ALL ORDER BY ALL")
+          run("SELECT count(*), count(DISTINCT k) FROM t")
+          for n in (60000, 70000):
+              few = rows.replace("100000", str(n))
+              run(f"COPY ({few}) TO 'k{n}.parquet' (FORMAT parquet, ROW_GROUP_SIZE 3000000, "
+                  "DICTIONARY_SIZE_LIMIT 3000000, STRING_DICTIONARY_PAGE_SIZE_LIMIT 33554432)")
+              run("SELECT row_group_id, row_group_num_rows, path_in_schema, encodings, "
+                  f"total_uncompressed_size FROM parquet_metadata('k{n}.parquet') "
+                  "WHERE path_in_schema = 'k'")
