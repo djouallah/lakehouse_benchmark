@@ -2,32 +2,32 @@
  "engines": {
   "duckdb_iceberg": {
    "version": "2.0.1",
-   "run": "52782728427",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427",
+   "run": "52801542591",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
    "date": "2026-12-30"
   },
   "iceblood_iceberg": {
    "version": "0.4.2",
-   "run": "52782728427",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427",
+   "run": "52801542591",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
    "date": "2026-12-30"
   },
   "pyspark_iceberg": {
    "version": "4.1.4",
-   "run": "52782728427",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427",
+   "run": "52801542591",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
    "date": "2026-12-30"
   },
   "lakesail_iceberg": {
    "version": "0.8.0",
-   "run": "52782728427",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427",
+   "run": "52801542591",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
    "date": "2026-12-30"
   },
   "polars_iceberg": {
    "version": "main fb0949a5fa",
-   "run": "52782728427",
-   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427",
+   "run": "52801542591",
+   "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542591",
    "date": "2026-12-30"
   }
  },
@@ -35,7 +35,8 @@
   "Names from a variable",
   "Functions",
   "Columns as data",
-  "Control"
+  "Control",
+  "Transformations"
  ],
  "rows": [
   {
@@ -659,6 +660,58 @@
     "polars_iceberg": {
      "o": "supported",
      "n": "error()"
+    }
+   }
+  },
+  {
+   "group": "Transformations",
+   "label": "Infer typed columns from JSON text, including a later key",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "supported",
+     "n": "infer the combined structure, then unpack it"
+    },
+    "iceblood_iceberg": {
+     "o": "supported",
+     "n": "infer the combined structure, then unpack it"
+    },
+    "pyspark_iceberg": {
+     "o": "supported",
+     "n": "infer a struct across all records with schema_of_json"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "supply the structure explicitly. Not directly: infer a struct across all records with schema_of_json: invalid argument: found DECLARE at 0:7 expected something else, ';', statement, or end of input | setup `DECLARE VARIABLE env = 'dev'`: invalid argument: found DECLARE at 0:7 expected something else, "
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "extract and type each known field. Not directly: decode JSON and expand the struct: unsupported function 'json_decode' SQL at line 2, column 28: LINE 2: SELECT item.* FROM (SELECT json_decode(payload) AS item FROM events) AS decoded ^"
+    }
+   }
+  },
+  {
+   "group": "Transformations",
+   "label": "Fill missing five-minute slots per unit with NULL",
+   "cells": {
+    "duckdb_iceberg": {
+     "o": "workaround",
+     "n": "generate each unit's minute offsets and left join. Not directly: generate each unit's minute offsets and left join: returned [('A', 0, 0), ('A', 10, 9), ('B', 5, 4), ('B', 15, 6), ('A', 5, None), ('B', 10, None)]"
+    },
+    "iceblood_iceberg": {
+     "o": "workaround",
+     "n": "generate each unit's minute offsets and left join. Not directly: generate each unit's minute offsets and left join: returned [('A', 0, 0), ('A', 5, None), ('A', 10, 9), ('B', 5, 4), ('B', 10, None), ('B', 15, 6)]"
+    },
+    "pyspark_iceberg": {
+     "o": "workaround",
+     "n": "generate each unit's minute offsets and left join. Not directly: generate each unit's minute offsets and left join: returned [('A', 0, 0), ('A', 5, None), ('A', 10, 9), ('B', 5, 4), ('B', 10, None), ('B', 15, 6)]"
+    },
+    "lakesail_iceberg": {
+     "o": "workaround",
+     "n": "generate each unit's minute offsets and left join. Not directly: generate each unit's minute offsets and left join: returned [('A', 0, 0), ('A', 10, 9), ('A', 5, None), ('B', 5, 4), ('B', 15, 6), ('B', 10, None)]"
+    },
+    "polars_iceberg": {
+     "o": "workaround",
+     "n": "generate each unit's minute offsets and left join. Not directly: generate each unit's minute offsets and left join: returned [('A', 0, 0), ('A', 5, None), ('A', 10, 9), ('B', 5, 4), ('B', 10, None), ('B', 15, 6)]"
     }
    }
   }
