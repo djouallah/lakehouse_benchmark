@@ -15,7 +15,7 @@ The In production tab is not a benchmark. It simulates a data engineer's job: on
 
 Speed is not everything: [24 small probes](SQL_LEARNING.md) of what each engine can express in SQL alone, on OneLake (the SQL tab).
 
-The [SQLBI tab](https://djouallah.github.io/lakehouse_benchmark/#sqlbi) compares 50 [dax-sql](https://djouallah.github.io/dax-sql/#benchmark) queries on SQLBI's Contoso V2 10M: full-result agreement with DuckDB and execution time relative to Iceblood.
+[OSSIE](https://djouallah.github.io/lakehouse_benchmark/#sqlbi), beside TPC-H and TPC-DS under [Complex read](https://djouallah.github.io/lakehouse_benchmark/#read), compares 50 [dax-sql](https://djouallah.github.io/dax-sql/#benchmark) queries on SQLBI's Contoso V2 10M.
 
 ## Adding an engine
 

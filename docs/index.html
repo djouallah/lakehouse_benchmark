@@ -324,6 +324,7 @@ main .tiles > a { color: inherit; }
 .tiles b { flex: none; font-size: clamp(24px, 3vw, 30px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .tiles span { color: var(--ink-2); font-size: 13px; }
 /* Complex read: one table, an engine per row, a scale factor per column; each bar against its column's slowest. */
+.chart:has(table.sf) { overflow-x: auto; }
 .chart table.sf { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .chart .sf th { text-align: left; font-weight: 600; color: var(--ink-3); font-size: 12px; padding: 0 12px 6px 0; border-bottom: 1px solid var(--grid); }
 .chart .sf td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--track); white-space: nowrap; vertical-align: middle; }
@@ -331,7 +332,7 @@ main .tiles > a { color: inherit; }
 .chart .sf .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 8px; }
 .chart .sf td.v { cursor: pointer; }
 .chart .sf td.v:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.chart .sf .track { display: inline-block; width: 220px; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 8px; }
+.chart .sf .track { display: inline-block; width: clamp(40px, 15vw, 220px); height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 8px; }
 .chart .sf .track i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
 .chart .sf .fail { color: var(--ink-3); }
 .rw table.stack { width: 100%; border-collapse: collapse; margin: 14px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -597,8 +598,7 @@ const SUITES = [
   { id: "tpch", title: "TPC-H-like", csv: "data/tpch_results.csv", queries: 22, sfs: [100],
     drop: new Set(["trino_iceberg", "starrocks_iceberg", "pyspark_iceberg"]) },
 ];
-// The Complex read tab: both query suites at SF100, one table, a column each.
-const READ = { id: "read", title: "Complex read", sf: 100, columns: [SUITES[2], SUITES[1]] };
+const READ = { id: "read", title: "Overview", sf: 100, columns: [SUITES[2], SUITES[1]] };
 function parseCSV(text) {
   const rows = []; let row = [], field = "", quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -693,7 +693,7 @@ const MAINTENANCE = { json: "data/maintenance.json" };  // table_maintenance.yml
 const PRUNING = { id: "pruning", title: "File pruning" };
 const PROJECT = { id: "project", title: "dbt project" };  // the project's DAG, from workload.json
 const REPORTS = { id: "reports", title: "Bug reports", json: "data/reports.json" };
-const SQLBI = { id: "sqlbi", title: "SQLBI", json: "data/sqlbi.json" };
+const SQLBI = { id: "sqlbi", title: "OSSIE", json: "data/sqlbi.json" };
 const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, DELTA, HIVE, SQL, SQLBI, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
 // The top tabs and their pill sub-tabs, in the order of the story: the premise (any engine, one catalog) and how
 // a lake table works and how an engine does less work, what it supports; then the complex reads, the writes (CSVs
@@ -703,8 +703,8 @@ const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNIN
 const GROUPS = [
   { id: "lakehouse", title: "Lakehouse", subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },  // the state is in the catalog; skip files, then a good join order
   { id: "features", title: "Table format support", subs: [CAPABILITY, DELTA, HIVE] },  // one grid per format, same groups
-  { id: "language", title: "SQL", subs: [SQL, SQLBI] },
-  { id: "read", title: "Complex read", subs: [READ] },  // TPC-H-like and TPC-DS-like at SF100
+  { id: "language", title: "SQL", subs: [SQL] },
+  { id: "read", title: "Complex read", subs: [READ, SQLBI] },
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
   { id: "summary", title: "In production", subs: [PROJECT, REAL_WORKLOAD] },  // the dbt project, then each engine's adapter and run
   { id: "about", title: "About", subs: [ABOUT], bar: false },  // a header link, not a tab
@@ -827,8 +827,13 @@ function ranOn(items) {
 function renderRead() {
   const { columns, sf } = READ, chart = $("chart");
   const runs = columns.map(s => data[s.id]?.[sf] ?? []);
-  $("caption").textContent = `Cold seconds at SF${sf}, ranked by TPC-H-like, then TPC-DS-like. Bars are relative to the slowest engine in each column. ` +
+  $("caption").textContent = `Cold seconds at SF${sf} for TPC-H-like and TPC-DS-like, ranked in that order. OSSIE: Contoso V2 10M, after table counts. Only full 50-query runs get a bar. Bars are relative to the slowest engine in each column. ` +
     columns.map((s, i) => runs[i].length ? `${s.title}: ${ranOn(runs[i])}.` : "").filter(Boolean).join(" ");
+  runs.push(Object.entries(data.sqlbi?.summary ?? {}).map(([key, s]) => ({
+    engine: key === "spark" ? "pyspark_iceberg" : `${key}_iceberg`,
+    seconds: s.total / 1000, failed: s.count !== 50, count: s.count,
+    version: data.sqlbi.versions[key], url: `https://github.com/djouallah/lakehouse_benchmark/actions/runs/${data.sqlbi.run}`,
+  })));
   if (!runs.some(r => r.length)) { chart.innerHTML = `<div class="empty">Could not load the results.</div>`; return; }
   const cell = {};
   runs.forEach((items, i) => { for (const item of items) (cell[item.engine] ??= [])[i] = item; });
@@ -840,11 +845,11 @@ function renderRead() {
     }
     return 0;
   });
-  chart.innerHTML = `<table class="sf"><thead><tr><th>Engine</th>${columns.map(s => `<th>${s.title} SF${sf}, ${s.queries} queries</th>`).join("")}</tr></thead>
-    <tbody>${engines.map(e => `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</td>${columns.map((s, i) => {
+  chart.innerHTML = `<table class="sf"><thead><tr><th>Engine</th>${columns.map(s => `<th>${s.title} SF${sf}, ${s.queries} queries</th>`).join("")}<th><a href="#sqlbi">OSSIE 10M, 50 queries</a></th></tr></thead>
+    <tbody>${engines.map(e => `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</td>${runs.map((_, i) => {
       const it = cell[e][i];
       if (!it) return `<td class="fail">–</td>`;
-      if (it.failed) return `<td class="v fail" tabindex="0" data-e="${e}" data-i="${i}">failed</td>`;
+      if (it.failed) return `<td class="v fail" tabindex="0" data-e="${e}" data-i="${i}">${it.count == null ? "failed" : `${it.count}/50`}</td>`;
       return `<td class="v" tabindex="0" data-e="${e}" data-i="${i}"><span class="track"><i style="width: ${(100 * it.seconds / top[i]).toFixed(1)}%"></i></span>${fmt(it.seconds)}</td>`;
     }).join("")}</tr>`).join("")}</tbody></table>`;
   for (const td of chart.querySelectorAll("td.v")) {
@@ -858,7 +863,7 @@ function renderRead() {
 
 function renderSqlbi() {
   const target = $("sqlbi"), report = data.sqlbi;
-  target.innerHTML = `<h2>SQLBI DAX Patterns</h2>
+  target.innerHTML = `<h2>OSSIE &middot; SQLBI DAX Patterns</h2>
     <p>50 queries compiled by <a href="https://djouallah.github.io/dax-sql/#benchmark">dax-sql</a>
     against Contoso V2 10M in OneLake. Five engines run sequentially on one GitHub runner.</p>`;
   if (!report) {
@@ -2032,7 +2037,7 @@ function showTip(item, lane) {
   const when = item.started ? new Date(item.started).toISOString().slice(0, 10) : "";
   tip.innerHTML = `<div class="t"><span class="sw"></span>${LABEL[item.engine] ?? item.engine}</div>` +
     (item.failed ? `<div>Latest run failed or incomplete.</div>` : `<div><b>${fmt(item.seconds)}</b></div>`) +
-    `<div class="k">latest ${when}</div>` +
+    (item.count == null ? `<div class="k">latest ${when}</div>` : `<div class="k">OSSIE: ${item.count}/50 queries</div>`) +
     `<div class="k">version ${item.version || "?"}</div>` +
     (item.where ? `<div class="k">${esc(item.where)}</div>` : "") +  // the runner: runs before 2026-12-30 did not record it
     `<div class="k">click to open the run</div>`;
@@ -2513,6 +2518,7 @@ function fromHash() {
   if (h === "dbt") h = REAL_WORKLOAD.id;  // the dbt adapters page was merged into it
   if (h === "interop") h = CAPABILITY.id;  // the Interop page was dropped
   if (h === "catalogs") h = OVERVIEW.id;  // the Lakehouse tab's old name
+  if (h === "ossie") h = SQLBI.id;
   if (h === "work") h = PRUNING.id;  // the Less work tab, now under Lakehouse
   if (h === "tpcds" || h === "tpch") h = READ.id;  // the two Complex read tabs, now one
   if (h === "performance") h = "etl";  // the Benchmarks tab, split into Simple write and Complex read
