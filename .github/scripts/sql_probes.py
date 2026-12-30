@@ -181,7 +181,7 @@ class DuckDB:
     def __init__(self, cfg):
         self.cfg = cfg
 
-    def fresh(self, params: dict):
+    def fresh(self, params: dict, *, namespace: str | None = None):
         from types import SimpleNamespace
 
         import duckdb
@@ -193,7 +193,7 @@ class DuckDB:
             self.con.close()
         self.con = con = duckdb.connect()
         attach(SimpleNamespace(sql=con.execute), self.cfg, auth.onelake_token())
-        con.execute(f"USE onelake.{prefix('duckdb')}prod")
+        con.execute(f"USE onelake.{namespace or prefix('duckdb') + 'prod'}")
         return lambda sql: con.execute(sql).fetchall()
 
 
@@ -204,7 +204,7 @@ class Iceblood:
     def __init__(self, cfg):
         self.cfg = cfg
 
-    def fresh(self, params: dict):
+    def fresh(self, params: dict, *, namespace: str | None = None):
         from bench import auth
         from bench.config import ICEBERG_ENDPOINT
         from bench.tpch.engines.iceblood_iceberg import connect
@@ -216,7 +216,7 @@ class Iceblood:
             f"ATTACH '{self.cfg.warehouse}' AS onelake (TYPE iceberg, URI '{ICEBERG_ENDPOINT}', "
             "TOKEN getenv('AZURE_STORAGE_TOKEN'), STAGE_CREATE_TABLES false)"
         )
-        con.execute(f"USE onelake.{prefix('iceblood')}prod")
+        con.execute(f"USE onelake.{namespace or prefix('iceblood') + 'prod'}")
         return lambda sql: con.execute(sql).fetchall()
 
 

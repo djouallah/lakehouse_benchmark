@@ -1,0 +1,115 @@
+name: SQLBI
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the complete five-engine report to the SQLBI tab
+        type: boolean
+        default: false
+
+concurrency:
+  group: onelake
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DAX_SHA: b476809dec8bbce0b2f783f0e31e2fa4b3e1abc7
+      PYTHONPATH: ${{ github.workspace }}
+      PYTHONUNBUFFERED: "1"
+      SPARK_DRIVER_MEMORY: 11g
+      AZURE_TRANSPORT_OPTION_TYPE: curl
+      CURL_CA_INFO: /etc/ssl/certs/ca-certificates.crt
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: djouallah/dax-sql
+          ref: ${{ env.DAX_SHA }}
+          path: dax-sql
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Compile SQLBI DAX Patterns
+        working-directory: dax-sql
+        run: |
+          mkdir "$RUNNER_TEMP/sqlbi"
+          node ../.github/scripts/sqlbi.mjs compile "$RUNNER_TEMP/sqlbi"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Read existing Contoso tables, DuckDB first
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          FABRIC_WORKSPACE_ID: ${{ vars.SQLBI_WORKSPACE_ID }}
+          LAKEHOUSE: ${{ vars.SQLBI_LAKEHOUSE }}
+        run: |
+          set -euo pipefail
+          : "${FABRIC_WORKSPACE_ID:?Set SQLBI_WORKSPACE_ID}" "${LAKEHOUSE:?Set SQLBI_LAKEHOUSE}"
+          id=$(az rest --resource https://api.fabric.microsoft.com \
+            --url "https://api.fabric.microsoft.com/v1/workspaces/$FABRIC_WORKSPACE_ID/lakehouses" \
+            | jq -er --arg name "$LAKEHOUSE" '.value[] | select(.displayName == $name) | .id') \
+            || { echo "::error::Contoso lakehouse not visible to the benchmark identity"; exit 1; }
+          echo "::add-mask::$id"
+          export FABRIC_LAKEHOUSE_ID="$id"
+          for engine in duckdb iceblood polars lakesail spark; do
+            echo "::group::$engine"
+            python -m venv "$RUNNER_TEMP/$engine"
+            py="$RUNNER_TEMP/$engine/bin/python"
+            "$py" -m pip install -q -r "requirements/capability_${engine/lakesail/sail}.txt"
+            if [[ $engine == duckdb ]]; then
+              "$py" -m pip install -q -r requirements/sql_probes_duckdb.txt
+              "$py" -c "import duckdb; duckdb.sql('FORCE INSTALL iceberg FROM core_nightly')"
+            fi
+            "$py" .github/scripts/sqlbi.py "$RUNNER_TEMP/sqlbi" "$engine"
+            echo "::endgroup::"
+          done
+      - name: Compare full results and export timings only
+        working-directory: dax-sql
+        run: node ../.github/scripts/sqlbi.mjs report "$RUNNER_TEMP/sqlbi" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sqlbi
+          path: ${{ runner.temp }}/sqlbi/sqlbi.json
+          if-no-files-found: error
+
+  publish:
+    needs: benchmark
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/download-artifact@v6
+        with:
+          name: sqlbi
+          path: docs/data
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/sqlbi.json
+          git commit -m "SQLBI: results for run $GITHUB_RUN_ID"
+          git push

@@ -1,0 +1,135 @@
+"""Read the existing Contoso V2 10M tables. Only the final report leaves the runner."""
+
+import json
+import multiprocessing as mp
+import os
+import signal
+import sys
+import time
+from datetime import date, datetime
+from decimal import Decimal
+from importlib.metadata import version
+from pathlib import Path
+
+from bench import auth, scrub
+from bench.config import Config
+from sql_probes import CLIENTS
+
+
+def snapshots(folder):
+    catalog = auth.catalog(Config.from_env())
+    seen = {}
+    for name, columns in json.loads((folder / "tables.json").read_text()).items():
+        identifier = f"daxconf.sqlbi_10m_iceberg_{name}"
+        table = catalog.load_table(identifier)
+        missing = set(columns) - {field.name for field in table.schema().fields}
+        snapshot = table.current_snapshot()
+        if missing or snapshot is None:
+            raise ValueError(f"{identifier}: missing columns {missing} or no snapshot")
+        seen[name] = snapshot.snapshot_id
+    path = folder / "snapshots.json"
+    if path.exists() and seen != json.loads(path.read_text()):
+        raise ValueError("Contoso snapshots changed during the run")
+    path.write_text(json.dumps(seen))
+    return seen
+
+
+def cell(value):
+    if isinstance(value, datetime):
+        return (
+            value.date().isoformat()
+            if value.time() == datetime.min.time()
+            else value.isoformat(" ")
+        )
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
+    return value
+
+
+def worker(pipe, engine, tables):
+    os.setsid()
+    try:
+        client = CLIENTS[engine](Config.from_env())
+        options = {"namespace": "daxconf"} if engine in ("duckdb", "iceblood") else {}
+        execute = client.fresh({}, **options)
+        catalog = "lake" if engine == "polars" else "onelake"
+        counts = {}
+        for name in tables:
+            table = f"{catalog}.daxconf.sqlbi_10m_iceberg_{name}"
+            counts[name] = execute(f"SELECT count(*) FROM {table}")[0][0]
+        pipe.send(counts)
+        while (query := pipe.recv()) is not None:
+            try:
+                start = time.perf_counter()
+                rows = execute(query)
+                ms = round((time.perf_counter() - start) * 1000, 3)
+            except Exception as exc:  # noqa: BLE001 - a refused query is a benchmark outcome
+                pipe.send({"status": "error", "reason": scrub.scrub_exc(exc, 240)})
+                continue
+            pipe.send({"status": "ok", "ms": ms, "data": [[cell(v) for v in r] for r in rows]})
+        if hasattr(client, "engine"):
+            client.engine.close()
+    except Exception as exc:
+        print(scrub.scrub_exc(exc), file=sys.stderr, flush=True)
+        os._exit(1)
+    os._exit(0)  # Sail's server threads can outlive the session.
+
+
+def run(folder, engine):
+    tables = snapshots(folder)
+    build = version(CLIENTS[engine].packages[0])
+    if engine == "iceblood":
+        from bench.tpch.engines.iceblood_iceberg import iceblood_version
+
+        build = iceblood_version()
+    if engine == "polars":
+        from bench.polars_build import polars_version
+
+        build = polars_version()
+    results = []
+    process = None
+    for job in json.loads((folder / f"{engine}.jobs.json").read_text()):
+        if "sql" not in job:
+            results.append(job)
+            continue
+        if process is None:
+            pipe, child = mp.Pipe()
+            process = mp.Process(target=worker, args=(child, engine, tables), daemon=True)
+            process.start()
+            child.close()
+            counts = pipe.recv()
+            baseline = folder / "counts.json"
+            if not 9_000_000 <= counts["sales"] <= 11_000_000 or min(counts.values()) < 1:
+                raise ValueError(f"Unexpected Contoso 10M table counts: {counts}")
+            if baseline.exists() and counts != json.loads(baseline.read_text()):
+                raise ValueError(f"{engine}: table counts differ from DuckDB")
+            baseline.write_text(json.dumps(counts))
+        pipe.send(job["sql"])
+        if pipe.poll(120):
+            result = pipe.recv()
+        else:
+            # Kill the session including any JVM; restart and warm up before the next query.
+            os.killpg(process.pid, signal.SIGKILL)
+            process.join()
+            pipe.close()
+            process = None
+            result = {"status": "timeout"}
+        print(engine, job["id"], result["status"], result.pop("reason", result.get("ms")))
+        results.append({"id": job["id"], **result})
+    if process is not None:
+        pipe.send(None)
+        process.join(30)
+        if process.exitcode != 0:
+            raise RuntimeError(f"{engine} worker failed to close")
+    snapshots(folder)
+    output = json.dumps({"version": build, "results": results}, allow_nan=False)
+    (folder / f"{engine}.json").write_text(output)
+
+
+if __name__ == "__main__":
+    try:
+        run(Path(sys.argv[1]), sys.argv[2])
+    except Exception as exc:
+        sys.exit(scrub.scrub_exc(exc))
