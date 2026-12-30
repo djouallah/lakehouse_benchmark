@@ -1,0 +1,187 @@
+name: parquet for power bi
+
+# DO AN ENGINE'S ICEBERG FILES SUIT POWER BI, by default and at its best settings: the site's Power BI
+# tab (.github/scripts/capability/parquet_layout.py).
+#
+#   plan  ->  write (one job per client)  ->  measure  ->  clean, publish
+#
+# Every client writes DS0010.store_sales twice into _bench_parquet, and DuckDB reads the footers of
+# all of them. By default a run is a check, read from the measure job's summary. `publish` commits
+# the clients it asked; the others keep their last reading.
+
+on:
+  workflow_dispatch:
+    inputs:
+      clients:
+        description: Comma-separated clients.
+        type: string
+        default: duckdb,iceblood,spark,sail,chdb,databend,polars,pyiceberg
+      publish:
+        description: Commit results/parquet/<client>.json and the site's grid.
+        type: boolean
+        default: false
+
+concurrency:
+  group: onelake
+  cancel-in-progress: false
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+  PYTHONUNBUFFERED: "1"
+  FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+  FABRIC_LAKEHOUSE_ID: ${{ secrets.FABRIC_LAKEHOUSE_ID }}
+  AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  SPARK_DRIVER_MEMORY: 11g
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      clients: ${{ steps.plan.outputs.clients }}
+    steps:
+      - id: plan
+        env:
+          CLIENTS: ${{ inputs.clients }}
+        run: |
+          LIST=$(printf '%s' "$CLIENTS" | tr -d ' ' | jq -Rc 'split(",") | map(select(length > 0)) | unique')
+          echo "clients=$LIST" >> "$GITHUB_OUTPUT"
+
+  write:
+    needs: plan
+    name: ${{ matrix.client }} writes
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions: &onelake_permissions
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      # Nothing here is timed, so the writers may share OneLake.
+      max-parallel: 4
+      matrix:
+        client: ${{ fromJSON(needs.plan.outputs.clients) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r "requirements/capability_${{ matrix.client }}.txt"
+      - uses: actions/setup-java@v5
+        if: matrix.client == 'spark'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        if: matrix.client == 'spark'
+        with:
+          path: |
+            ~/.ivy2
+            ~/.ivy2.5.2
+            ~/.m2/repository
+          key: ivy-spark41-iceberg112-azure-v1
+      - name: Pull the Databend image
+        if: matrix.client == 'databend'
+        run: docker pull "$(python -c 'from bench.databend import IMAGE; print(IMAGE)')"
+      - name: DuckDB CLI
+        if: matrix.client == 'duckdb'
+        uses: ./.github/actions/duckdb-cli
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: ${{ matrix.client }}
+        run: python .github/scripts/capability/parquet_layout.py write "${{ matrix.client }}" parts
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: parquet-write-${{ matrix.client }}
+          path: parts/write_${{ matrix.client }}.json
+          if-no-files-found: warn
+
+  measure:
+    # A writer that failed leaves the others' tables to read.
+    needs: [plan, write]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: *onelake_permissions
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/capability_duckdb.txt
+      - uses: ./.github/actions/duckdb-cli
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: parquet-write-*
+          merge-multiple: true
+          path: parts
+      - name: Read the footers
+        run: python .github/scripts/capability/parquet_layout.py measure parts readings
+      - uses: actions/upload-artifact@v6
+        with:
+          name: parquet-readings
+          path: readings/*.json
+
+  clean:
+    needs: [write, measure]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: *onelake_permissions
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/capability_pyiceberg.txt
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: parquet-write-*
+          merge-multiple: true
+          path: parts
+      - run: python .github/scripts/capability/parquet_layout.py clean parts
+
+  publish:
+    needs: measure
+    if: ${{ !cancelled() && needs.measure.result == 'success' && inputs.publish && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/catalog.txt
+      - uses: actions/download-artifact@v6
+        with:
+          name: parquet-readings
+          path: /tmp/readings
+      - name: Commit the readings and the grid
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p results/parquet
+            cp /tmp/readings/*.json results/parquet/
+            python .github/scripts/capability/render_parquet.py
+            python .github/scripts/capability_publish.py docs/data/parquet.json
+            git add results/parquet docs/data/parquet.json
+            git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+            git commit -q -m "parquet for power bi: readings from run ${{ github.run_id }}"
+            git push -q && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1

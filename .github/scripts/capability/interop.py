@@ -308,14 +308,14 @@ class PyicebergClient:
         return [tuple(row[c] for c in columns) for row in found.to_pylist()]
 
 
-def connect(client: str):
-    """The client's session on NAMESPACE, and its version."""
+def connect(client: str, namespace: str = NAMESPACE):
+    """The client's session on `namespace`, and its version."""
     module = importlib.import_module(f"catalog_capability_{client}")
     probe = getattr(module, CLIENTS[client])(Config.from_env())
-    probe.ns = NAMESPACE
+    probe.ns = namespace
     run = f"{os.environ.get('GITHUB_RUN_ID', 'local')}_{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}"
     probe.name = lambda what: f"{client}_{run}_{what}"
-    auth.catalog(probe.cfg).create_namespace_if_not_exists(NAMESPACE)
+    auth.catalog(probe.cfg).create_namespace_if_not_exists(namespace)
     scrub.safe_print(f"{client}: {probe.session()}")
     kind = PyicebergClient if client == "pyiceberg" else SqlClient
     return kind(client, probe), str(probe.version)
@@ -483,12 +483,12 @@ def load(parts: Path, phase: str) -> dict[str, dict]:
     return found
 
 
-def clean(parts: Path) -> int:
+def clean(parts: Path, namespace: str = NAMESPACE) -> int:
     catalog = auth.catalog(Config.from_env())
     for part in load(parts, "write").values():
         for table in part["created"]:
             try:
-                catalog.purge_table((NAMESPACE, table))
+                catalog.purge_table((namespace, table))
                 scrub.safe_print(f"dropped {table}")
             except Exception as exc:  # noqa: BLE001 - teardown is best effort
                 scrub.safe_print(f"left {table}: {one_line(scrub.scrub_exc(exc), 160)}")
@@ -549,15 +549,19 @@ def grid(written: dict[str, dict], read_: dict[str, dict], run: dict) -> dict:
     }
 
 
-def publish(parts: Path, write_: bool) -> int:
-    written, read_ = load(parts, "write"), load(parts, "read")
+def this_run() -> dict:
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
     server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
-    run = {
+    return {
         "run": run_id,
         "url": f"{server}/{os.environ.get('GITHUB_REPOSITORY', 'local')}/actions/runs/{run_id}",
         "date": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d"),
     }
+
+
+def publish(parts: Path, write_: bool) -> int:
+    written, read_ = load(parts, "write"), load(parts, "read")
+    run = this_run()
     out = grid(written, read_, run)
     mark = {SUPPORTED: "yes", REFUSED: "**no**", SKIPPED: "—", BROKEN: "?"}
     names = {**LABEL, **API_LABEL}
@@ -583,7 +587,7 @@ def publish(parts: Path, write_: bool) -> int:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
             handle.write(text)
     if write_:
-        save(RESULTS / f"{run_id}.json", {**run, "written": written, "read": read_})
+        save(RESULTS / f"{run['run']}.json", {**run, "written": written, "read": read_})
         save(PAGE_DATA, out)
     return 0
 
