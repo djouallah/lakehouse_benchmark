@@ -185,8 +185,6 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 #workload .wrap { overflow-x: auto; }
 #workload .stack td.w { white-space: normal; min-width: 170px; }
 #workload .d { color: var(--ink-3); font-size: 12px; margin: 10px 0 0; }
-#workload tbody.ref th { text-align: left; padding: 16px 0 4px; font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
-#workload tbody.ref th a { text-transform: none; letter-spacing: 0; }
 .rows thead th { text-align: left; padding: 0 12px 8px 0; font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
 .rows td { padding: 9px 12px 9px 0; vertical-align: top; font-size: 14px; border-top: 1px solid var(--track); }
 .rows td.e { font-weight: 700; white-space: nowrap; }
@@ -1073,18 +1071,6 @@ const DBT_STRATEGIES = {
   "dbt-polars": ["append", "merge", "delete+insert", "microbatch"],
   "dbt-spark": ["append", "merge", "insert_overwrite", "microbatch"],
 };
-// Microsoft's official Fabric adapters: not run in the bench (no leg), listed for reference. They write Delta in a
-// Fabric Warehouse and a Fabric Lakehouse; djouallah/fabric-medallion-dbt runs the same AEMO models on both. Version:
-// the latest release, checked 2026-11-28. Strategies from its source at that tag: dbt-fabric fabric_adapter.py
-// valid_incremental_strategies, dbt-fabricspark validate.sql (merge, delete+insert, insert_overwrite and microbatch
-// on Delta only).
-const DBT_FABRIC = [
-  { pkg: "dbt-fabric", url: "https://github.com/microsoft/dbt-fabric", version: "1.12.0", engine: "Fabric Warehouse",
-    strategies: ["append", "merge", "delete+insert", "microbatch"] },
-  { pkg: "dbt-fabricspark", url: "https://github.com/microsoft/dbt-fabricspark", version: "1.13.14", engine: "Fabric Spark",
-    strategies: ["append", "merge", "delete+insert", "insert_overwrite", "microbatch"] },
-];
-const DBT_MEDALLION = "https://github.com/djouallah/fabric-medallion-dbt";
 // PyPI downloads of each adapter over the last month (pypistats.org), written to data/downloads.json by pages.yml at
 // each deploy (not committed), so the In production table shows how widely each adapter is used, not just
 // that it exists. Every adapter is a pip package, so the numbers compare like with like.
@@ -1414,7 +1400,6 @@ function renderRealWorkload() {
     const used = new Set(Object.values(l.model_config ?? {}).map(m => m.strategy).filter(Boolean));
     return (DBT_STRATEGIES[pkg] ?? [...used]).map(s => used.has(s) ? `<b>${esc(s)}</b>` : esc(s)).join(", ");
   };
-  const cols = 9 + DBT_FEATURE_COLS.length;
   const table = `<div class="wrap"><table class="stack"><thead><tr><th>Engine</th><th>Engine version</th><th>dbt adapter</th><th>Downloads/month</th>
     <th>Incremental strategies</th>${DBT_FEATURE_COLS.map(c => `<th>${c.title}</th>`).join("")}
     <th>Files a run</th><th>Peak memory</th><th>Files processed</th><th>Agent friendly</th></tr></thead><tbody>${engines.map(e => {
@@ -1425,11 +1410,7 @@ function renderRealWorkload() {
       <td class="w">${esc(engineVersion(e, l.versions))}</td><td>${adapter(l)}</td><td>${downloads((l.adapter ?? "").split(" ")[0])}</td>
       <td class="w">${strategies(l)}</td>${DBT_FEATURE_COLS.map(c => `<td>${dbtFeature([e], c)}</td>`).join("")}
       <td>${batch(l)}</td><td>${mem}</td><td>${files}</td><td>${agent(e)}</td></tr>`;
-  }).join("")}</tbody>
-    <tbody class="ref"><tr><th colspan="${cols}">Not in the bench: Microsoft's Fabric adapters, on Delta, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
-    <tr style="--c: var(--ink-3)"><td class="nm"><i class="sw"></i>${esc(r.engine)}</td><td></td>
-      <td><a href="${r.url}">${esc(r.pkg)}</a> ${esc(r.version)}</td><td>${downloads(r.pkg)}</td>
-      <td class="w">${r.strategies.map(esc).join(", ")}</td><td colspan="${cols - 5}"></td></tr>`).join("")}</tbody></table></div>`;
+  }).join("")}</tbody></table></div>`;
 
   sec.innerHTML = `
     <p class="intro">The same dbt project runs on every engine, and every leg writes <b>Iceberg</b>. dbt does not write: it turns each model

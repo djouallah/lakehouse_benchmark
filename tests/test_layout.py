@@ -110,6 +110,14 @@ def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
     assert "TPC-DS-like: run on 2026-12-29, on different runners" in caption
 
 
+def test_production_table_only_lists_benchmarked_engines(page, base):
+    page.goto(f"{base}#workload")
+    page.wait_for_function(LOADED)
+    legs = page.evaluate("Object.keys(data.workload.legs).length")
+    assert legs > 0
+    assert page.locator("#workload table tbody tr").count() == legs
+
+
 def settle(page):
     """Wait for the data, then put a Query plans race at its end: its tallest state."""
     page.wait_for_load_state("networkidle")
