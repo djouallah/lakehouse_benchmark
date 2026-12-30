@@ -861,6 +861,98 @@ Spark, Polars, Sail, chDB, Iceblood and pyiceberg read all 16. The 10 failures a
 - **DuckDB refuses chDB's table partitioned by a DATE** (1): `Unimplemented type for cast (INTEGER ->
   DATE)` on the manifest. Six other readers take it.
 
+## Parquet for Power BI: every writer's defaults, and its best settings
+
+Direct Lake loads each Parquet row group as one segment, and
+[prefers 1M to 16M rows](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-understand-storage)
+in each. It maps a Parquet dictionary straight to its own, where plain values are encoded again at load.
+`parquet_layout.py` has seven engines write TPC-DS `store_sales` at SF10 (28.8M rows, 23 columns) with
+their defaults and with their best settings, sorted by date, and grades the footers (run 52845630926,
+Databend run 52847924605, 2026-12-30). The rules come from
+[direct-lake-parquet-layout](https://djouallah.github.io/direct-lake-parquet-layout/writers.html).
+
+| Engine | Default: row groups | Columns with a dictionary | Tuned: row groups | Columns with a dictionary | What is left |
+|---|---|---|---|---|---|
+| Spark | 12 of 2.4M | 15 of 23 | 8 of 3.6M | 23 | nothing |
+| LakeSail | 28 of 1.0M | 23 | 29 of 1.0M | 23 | no way past 1,048,576 rows |
+| chDB | 29 of 1.0M | 17 | 8 of 4.6M | 23 | nothing |
+| DuckDB | 22 of 1.4M | 16 | 6 of 5.0M | 22 | its limit on distinct values is not a table property |
+| Databend | 444 of 65,536 | 23 | 513 of 71,000 | 23 | no Parquet settings: one file per block |
+| Polars | 238 of 122,880 | 10 | 7 of 3.9M | 11 | decimals stay plain, no `encoding_stats` |
+| Iceblood | 125 of 262,144 | 10 | 112 of 258,000 | 12 | both limits are fixed |
+
+A column counts when every row group has it as a dictionary. No default passes every check.
+**What this does not show:** no Power BI query was run. The files have the right shape; how fast they
+load was measured in the other repository, not here.
+
+- **A dictionary needs a declaration.** Direct Lake trusts `encoding_stats` in the footer, not the pages.
+  Every engine writes it except Polars, so Polars' dictionaries go unproven.
+- **`ORDER BY` in the statement is not always in the files.** DuckDB's threads each wrote a sorted share
+  of the whole range of dates, so all 8 row groups overlapped (`SET threads = 1` fixes it). LakeSail's
+  `CREATE TABLE AS ... ORDER BY` lost the order; `WRITE ORDERED BY` on the table keeps it (run 52837246700).
+- **Spark's adaptive execution splits the sort.** It wrote 50 files of 0.5M rows. Set the number of
+  shuffle partitions to rows / 4M instead.
+- **Spark needs more than a larger dictionary.** parquet-java gives a dictionary up if it hasn't paid off
+  on the first page, so the recipe raises the page size and its row limit too. All 23 columns keep theirs
+  with it; the settings were not tried one by one.
+- **Databend cannot trade its way out.** `max_block_size = 690000` gives 53 row groups but costs 9 columns
+  their dictionary. Larger blocks fail on OneLake: a file with a second row group is a second write, and
+  `OneShotWriter doesn't support multiple write` (run 52843310073).
+- **Iceblood:** row groups end at 262,144 rows whatever `write.parquet.row-group-size-bytes` says
+  ([iceblood#1908](https://github.com/nicosuave/iceblood/issues/1908)), and a column with more than 65,536
+  distinct values gets no dictionary ([iceblood#1909](https://github.com/nicosuave/iceblood/issues/1909)).
+  `COPY` with `ROW_GROUP_SIZE 5000000`, then `add_files`, gets 7 row groups, but only 9 columns with a
+  dictionary: larger groups have more distinct values.
+- **Polars'** plain decimals are [polars#28467](https://github.com/pola-rs/polars/issues/28467).
+
+The recipes. `dt` is the column that reports filter on.
+
+```sql
+-- Spark. Partitions = rows / 4M.
+SET spark.sql.adaptive.enabled = false;
+SET spark.sql.shuffle.partitions = 8;
+CREATE TABLE t (...) USING iceberg TBLPROPERTIES (
+  'write.parquet.row-group-size-bytes' = '1073741824', 'write.target-file-size-bytes' = '1073741824',
+  'write.parquet.dict-size-bytes' = '67108864', 'write.parquet.page-size-bytes' = '67108864',
+  'write.parquet.page-row-limit' = '16000000');
+INSERT INTO t SELECT * FROM src ORDER BY dt;
+
+-- LakeSail
+CREATE TABLE t (...) USING iceberg TBLPROPERTIES (
+  'write.parquet.row-group-size-bytes' = '1073741824', 'write.target-file-size-bytes' = '1073741824',
+  'write.parquet.dict-size-bytes' = '33554432');
+ALTER TABLE t WRITE ORDERED BY dt;
+INSERT INTO t SELECT * FROM src ORDER BY dt;
+
+-- chDB
+SET output_format_parquet_row_group_size = 5000000;
+SET output_format_parquet_row_group_size_bytes = 2147483648;
+SET output_format_parquet_max_dictionary_size = 33554432;
+CREATE TABLE t AS SELECT * FROM src ORDER BY dt;
+
+-- DuckDB
+SET threads = 1;
+CREATE TABLE t WITH (
+  'write.parquet.row-group-size' = '5000000', 'write.parquet.row-group-size-bytes' = '1073741824',
+  'write.target-file-size-bytes' = '1073741824', 'write.parquet.page-size-bytes' = '1048576')
+AS SELECT * FROM src ORDER BY dt;
+
+-- Iceblood, as far as it goes
+CREATE TABLE t WITH (
+  'write.target-file-size-bytes' = '1073741824', 'write.parquet.dict-size-bytes' = '33554432',
+  'iceblood.parquet.delta-encodings' = 'false')
+AS SELECT * FROM src ORDER BY dt;
+
+-- Databend
+CREATE TABLE t ENGINE = ICEBERG AS SELECT * FROM src ORDER BY dt;
+```
+
+```python
+# Polars
+pl.scan_iceberg(src).sort("dt").sink_iceberg(
+    "ns.t", mode="append", create_if_not_exists=True, catalog=catalog, row_group_size=5_000_000)
+```
+
 ## Raw CSVs from a file list: Hive's symlink manifest, or a log of paths
 
 A folder of raw CSVs is usually read with a glob, which lists the folder whatever the filter is.

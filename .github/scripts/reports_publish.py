@@ -31,7 +31,7 @@ REPORTER = "djouallah"  # the bench's own reports; issues by others that it link
 UPSTREAM = [
     ("Iceblood", "nicosuave/iceblood", (
         1292, 1321, 1324, 1326, 1613, 1616, 1617, 1618, 1700, 1701, 1702,
-        1742, 1743, 1744, 1745, 1809, 1862, 1863, 1864, 1866, 1867, 1868,
+        1742, 1743, 1744, 1745, 1809, 1862, 1863, 1864, 1866, 1867, 1868, 1908, 1909,
     ), (1648,)),
     ("Iceblood", "ethan-tyler/delta-blood", (2, 3), ()),
     ("Polars", "pola-rs/polars", (

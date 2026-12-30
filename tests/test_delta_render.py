@@ -176,7 +176,7 @@ def test_sail_is_sent_sparks_sql_byte_for_byte():
 
 
 def test_the_delta_support_tab_is_on_the_page():
-    assert "subs: [CAPABILITY, DELTA, HIVE]" in PAGE
+    assert "subs: [CAPABILITY, DELTA, HIVE, POWERBI]" in PAGE
     assert "INTEROP" not in PAGE
     assert '<section class="cap" id="delta" hidden></section>' in PAGE
     assert 'json: "data/delta.json"' in PAGE

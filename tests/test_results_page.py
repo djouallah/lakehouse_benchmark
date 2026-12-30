@@ -63,9 +63,8 @@ def test_issue_links_that_left_the_dbt_rows_are_still_on_the_page():
 def test_one_table_format_tab_with_iceberg_and_delta():
     import json
 
-    assert (
-        '{ id: "features", title: "Table format support", subs: [CAPABILITY, DELTA, HIVE] }' in PAGE
-    )
+    subs = "[CAPABILITY, DELTA, HIVE, POWERBI]"
+    assert f'{{ id: "features", title: "Table format support", subs: {subs} }}' in PAGE
     cap_path = Path(__file__).parent.parent / "docs" / "data" / "capability.json"
     cap = json.loads(cap_path.read_text(encoding="utf-8"))
     maintenance = [r["label"] for r in cap["rows"] if r["group"] == "Maintenance"]

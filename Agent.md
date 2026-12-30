@@ -37,6 +37,7 @@ each engine against it from GitHub-hosted runners, with no secret that can leak.
    - `Files/csv` plus `T10`/`T100`/`T1000` for the ETL
    - `_bench_probe` for the auth smoke test
    - `_bench_interop` for the interop tables, and `dbtf_<engine>` for the dbt features project
+   - `_bench_parquet` for the files graded for Power BI, emptied after each run
    - `_bench_capability` for the Iceberg support probes
      (`capability.yml`, `clients=spark` or `duckdb`, `probes=read_geography`, `publish=false`
      runs only the opt-in Iceberg v3 geography preflight. It creates and purges a dedicated
@@ -100,6 +101,7 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | `capability.yml` (iceberg support) | `clients` spark/polars/duckdb/sail/chdb/databend/pyiceberg/duckdb_isolation (all), `keep` (false), `probes` (all), `publish` (false) |
 | `hive_capability.yml` (hive support) | `clients` spark/duckdb/polars/sail/chdb/databend/iceblood (all), `keep` (false), `probes` (all), `publish` (false). CSV tables, manifests and file lists. For just the raw file checks use `probes=calendar_date,calendar_prune,parquet_missing,parquet_glob,read_xml,read_fixed,read_excel` |
 | `interop.yml` | `clients` (all 8), `publish` (false; needs all 8). Every client writes, every client reads it back |
+| `parquet_layout.yml` | `clients` (all 7 engines), `publish` (false). Do an engine's Iceberg files suit Power BI, by default and at its best settings. Needs `DS0010`. [Results and recipes](LEARNING.md#parquet-for-power-bi-every-writers-defaults-and-its-best-settings) |
 | `dbt_features.yml` | `engines` (all 5), `publish` (false). Snapshots, microbatch and `on_schema_change` per dbt adapter |
 | `auth_smoke.yml` | none |
 | `sql_probes.yml` | `engines` (all 5), `publish` (false; needs all 5). What each engine's SQL can express on OneLake ([`SQL_LEARNING.md`](SQL_LEARNING.md)), in its own `sqlprobe_<engine>_*` namespaces |
@@ -137,6 +139,8 @@ could not finish. Do not rerun a benchmark for speed unless performance is expli
   probe first, or the grid keeps saying no.
 - **Hive support** (`hive_capability.yml`): run only the bumped client and check the relevant probe
   outcomes in the artifact before publishing.
+- **Files for Power BI** (`parquet_layout.yml`): run the bumped engine if its Parquet or Iceberg writer changed.
+  If it gained a setting, add it to `RECIPES` first.
 - **TPC-DS** (`tpcds.yml`): run only a scale the engine currently fails, and only when something in
   the new version or the bench's settings could fix that failure. The last error is in
   `docs/data/tpcds_results.csv`. Use `publish=false` until it passes 99/99.
@@ -240,6 +244,8 @@ Then wire it in. Engine lists are cross-checked by `tests/test_config.py`, `test
 - For the Hive support grid: `.github/scripts/capability/hive_capability_<client>.py` (a `HiveProbe`
   subclass in `hive_probe.py`), the `clients` options in `hive_capability.yml`, and `ENGINES` in
   `.github/scripts/capability/render_hive.py`.
+- For the Power BI grid: its default and best write in `RECIPES`
+  (`.github/scripts/capability/parquet_layout.py`), and the `clients` default in `parquet_layout.yml`.
 
 Set its catalog cache from `CATALOG_CACHE_SECONDS` rather than a literal. Then run `smoke.yml`
 before `tpcds.yml`.
