@@ -361,10 +361,10 @@ Largest scale each engine completes, cold, every statement answered:
   chdb-core main build (chdb-io/chdb-core@6b4015b6b0, engine 26.9.2.1) runs 93/99 at SF=1, 92 of
   them checked over OneLake too, with the same row counts as DuckDB (runs 38040069896,
   38040272246, 38041411988). The 6 failures are known ClickHouse behaviour:
-  - Q36, Q66: an aggregate with its column's name as alias (`sum(x) AS x`), ClickHouse#9715.
+  - Q36, Q66: an aggregate with its column's name as alias (`sum(x) AS x`), [ClickHouse#9715](https://github.com/ClickHouse/ClickHouse/issues/9715).
   - Q47, Q57: with three or more tables in FROM, `v1.a` keeps the name `v1.a`, so the outer query
-    can't find `a`. Two tables work. ClickHouse#34697.
-  - Q75: `SUM` over a `CASE` mixing Decimal and Float64, ClickHouse#106707
+    can't find `a`. Two tables work. [ClickHouse#34697](https://github.com/ClickHouse/ClickHouse/issues/34697).
+  - Q75: `SUM` over a `CASE` mixing Decimal and Float64, [ClickHouse#106707](https://github.com/ClickHouse/ClickHouse/issues/106707)
     (`allow_lossy_numeric_supertype` avoids it).
   - Q18: `CAST(NULL AS decimal(12, 2))` is an error, not NULL (`cast_keep_nullable = 1` avoids it).
   - Since 2026-12-07 the bench sets `cast_keep_nullable` and `allow_lossy_numeric_supertype`: Q18 and

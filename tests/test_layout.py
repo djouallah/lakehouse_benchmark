@@ -69,7 +69,7 @@ def test_latest_run_replaces_older_time_even_on_failure(page, base, suite, phase
             const suite = {id, queries: id === 'tpcds' ? 1 : undefined};
             const row = (date, dur, status) => ({
                 test: id, phase, engine: 'duckdb_iceberg', sf: '10', run_type: 'cold',
-                run_id: date, run_started_at: date, run_url: date, dur, status
+                run_id: date, run_started_at: date, run_url: date, query: '1', dur, status
             });
             const rows = [row('2026-12-02', '12', 'ok'), row('2026-12-01', '30', 'ok')];
             const latest = summarize(rows, suite)[10][0];
@@ -83,6 +83,37 @@ def test_latest_run_replaces_older_time_even_on_failure(page, base, suite, phase
     assert failed["failed"] and failed["seconds"] is None and failed["url"] == "2026-12-03"
 
 
+def test_read_totals_require_one_timing_per_expected_query(page, base):
+    page.goto(base)
+    totals = page.evaluate("""() => {
+        const total = ids => summarize(ids.map(query => ({
+            test: 'test', engine: 'a', sf: '1', run_id: '1', run_started_at: '2026-12-01',
+            run_type: 'cold', phase: 'query', status: 'ok', dur: '2', query,
+        })), {id: 'test', queries: 2})[1][0];
+        return [[2, 1], [1, 1], [1, 3], [1, 2, 1], [1]].map(total);
+    }""")
+    assert [r["seconds"] for r in totals] == [4, None, None, None, None]
+    assert [r["ok"] for r in totals] == [2, 1, 1, 2, 1]
+
+
+def test_read_landing_and_runner_provenance(page, base):
+    page.goto(base)
+    page.wait_for_selector("#read-intro")
+    assert page.evaluate("state.suite") == "read"
+    assert page.evaluate("""() => {
+        const a = {started: '2026-12-01', machine: 'm'};
+        const b = {started: '2026-12-02', machine: 'm'};
+        return [ranOn([b, a]), ranOn([a, {...b, machine: ''}])];
+    }""") == [
+        "all on one runner, runs from 2026-12-01 to 2026-12-02",
+        "runs from 2026-12-01 to 2026-12-02, runner identity unknown",
+    ]
+    page.click('#read-intro a[href="#timeline"]')
+    page.wait_for_selector("#timeline")
+    page.go_back()
+    page.wait_for_selector("#read-intro")
+
+
 def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
     page.goto(f"{base}#tpcds")
     page.wait_for_function(LOADED)
@@ -90,7 +121,8 @@ def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
     caption = page.evaluate("""() => {
         const entry = (engine, seconds, machine) => ({
             engine, seconds, machine, failed: seconds == null,
-            started: '2026-12-29', where: 'azure eastus'});
+            started: '2026-12-29', where: 'azure eastus', version: '1.2',
+            ok: 11, error: true, failedQuery: 12, url: 'https://example.org/run'});
         data.tpch = {100: [entry('a', 9, 'm'), entry('b', 5, 'm'), entry('c', null, 'm')]};
         data.tpcds = {100: [entry('c', 7, 'm'), entry('d', 3, 'n'), entry('a', 8, 'm')]};
         data.sqlbi = {versions: {}, summary: {
@@ -106,10 +138,20 @@ def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
         "TPC-DS-like SF100, 99 queries",
         "OSSIE 10M, 50 queries",
     ]
-    last = page.locator("#chart .sf tbody tr").nth(3).locator("td").all_text_contents()
-    assert last == ["c", "failed", "7.0s", "–"]
+    last = page.locator("#chart .sf tbody tr").nth(3)
+    assert last.locator("td").all_inner_texts() == [
+        "c",
+        "11/22 completed · error",
+        "7.0s",
+        "No run",
+    ]
+    last.locator("summary").first.press("Enter")
+    details = last.locator(".run").first
+    assert "First error: Q12" in details.inner_text()
+    assert "Version 1.2" in details.inner_text()
+    assert details.locator("a").get_attribute("href") == "https://example.org/run"
     ossie = page.locator("#chart .sf tbody td:last-child")
-    assert ossie.all_text_contents()[-2:] == ["12.3s", "49/50"]
+    assert ossie.all_inner_texts()[-2:] == ["12.3s", "49/50"]
     assert ossie.locator(".track").count() == 1
     # Only a column whose engines share one machine says so.
     assert "TPC-H-like: all on one runner (azure eastus)" in caption

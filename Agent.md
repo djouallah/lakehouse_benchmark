@@ -203,8 +203,16 @@ PYTHONPATH=. python .github/scripts/smoke_sql.py duckdb_iceberg   # BENCH_SUITE=
 
 ## Adding an engine
 
-Gate it first with `candidate_engine.yml`, which checks the three criteria in the README. Then
-wire it in. Engine lists are cross-checked by `tests/test_config.py`, `tests/test_etl.py`,
+Run [candidate_engine.yml](.github/workflows/candidate_engine.yml) first. A query engine must:
+
+1. Run the TPC-H suite as SQL.
+2. Read OneLake Iceberg tables through the REST catalog and raw files in the lakehouse Files section.
+3. Create and populate an Iceberg table through the same catalog.
+
+TPC-DS completion and additional Iceberg operations are bonuses, not entry requirements.
+Daft and pandas are ETL-only exceptions, not query candidates that passed the gate.
+
+Then wire it in. Engine lists are cross-checked by `tests/test_config.py`, `tests/test_etl.py`,
 `tests/test_store.py` and `tests/test_results_page.py`.
 
 - `requirements/<engine>.txt`, plus `etl_<engine>.txt` if it joins the ETL.
@@ -217,7 +225,7 @@ wire it in. Engine lists are cross-checked by `tests/test_config.py`, `tests/tes
 - `ADAPTERS` in `.github/scripts/smoke_sql.py`.
 - The engine lists and display names in the workflows, and its `bench-engine` step in `tpch.yml` and `tpcds.yml`, fastest first.
 - In [`docs/index.html`](docs/index.html): the `--<engine>` colours (light and dark), `LABEL`, and
-  a row in `ENGINE_ROWS` (Engines, with Install, Runs as, Scheduling and Execution), `DBT_ROWS` (the Real workload dbt 1 column) and `WORKLOAD_ROWS` (Real workload).
+  a row in `ENGINE_ROWS` (Engines, with Install, Runs as, Scheduling and Execution).
 - Its local file cache, enabled before the first published run.
 - For the Iceberg support grid: `.github/scripts/capability/catalog_capability_<client>.py`,
   `requirements/capability_<client>.txt`, the `clients` options in `capability.yml`, and `ENGINES`
@@ -233,14 +241,31 @@ wire it in. Engine lists are cross-checked by `tests/test_config.py`, `tests/tes
 Set its catalog cache from `CATALOG_CACHE_SECONDS` rather than a literal. Then run `smoke.yml`
 before `tpcds.yml`.
 
-## Engines tried and left out
+## Engine coverage and exceptions
+
+- **Iceblood** runs SQL and ETL. Earlier probes found a concurrent writer on a fresh
+  `CREATE OR REPLACE TABLE AS` ([#1291](https://github.com/nicosuave/iceblood/issues/1291))
+  and no `delta_scan` or `read_delta` in [0.1.4](https://github.com/djouallah/lakehouse_benchmark/actions/runs/51909834205).
+- **Databend** uses a [nightly](bench/databend.py) for [Azure reads](https://github.com/databendlabs/databend/pull/20590),
+  [decimal precision](https://github.com/databendlabs/databend/issues/20588) ([fix](https://github.com/databendlabs/databend/pull/20594))
+  and [UNION ALL](https://github.com/databendlabs/databend/issues/20732) fixes. It passed TPC-DS 99/99 at SF10 and SF30.
+  Its Azure reader uses a SAS rather than workload identity; long runs hit a [cached SAS issue](https://github.com/databendlabs/databend/issues/21264).
+- **chDB** is outside the [default TPC-DS list](bench/tpcds/config.py). With SQL and settings adjustments,
+  4.5.1 passed SF10 and SF30 but stopped at [Q67 at SF100](LEARNING.md#chdb).
+- **pandas** has no SQL engine. See the [ETL findings](LEARNING.md#pandas-in-the-etl-only).
+
+### Candidates outside the query suites
 
 | Engine | Why | Revisit when |
 |---|---|---|
 | Daft | Runs 16/22 TPC-H queries. It stops at decimal precision 38, and `l_extendedprice * (1 - l_discount)` needs more. It runs in the ETL only, like pandas. | [Eventual-Inc/Daft#7532](https://github.com/Eventual-Inc/Daft/issues/7532), split into [#7601](https://github.com/Eventual-Inc/Daft/issues/7601) (decimals) and [#7602](https://github.com/Eventual-Inc/Daft/issues/7602) (`CASE`) |
 | DataFusion Comet | Its native Iceberg scan declines `abfss://` (`builtin_storage_schemes` in `native/core/src/execution/operators/iceberg_common.rs`, which `CometScanRule.scala` loads since PR #6065), so OneLake scans run on the JVM anyway. It would also bypass `WorkloadIdentityTokenProvider`. | `abfss` appears in the native read list ([#6058](https://github.com/apache/datafusion-comet/issues/6058)) |
+| Apache Doris | Iceberg works, but raw file functions reject `abfss://`. | [Raw file support](LEARNING.md#apache-doris-iceberg-yes-raw-abfss-files-no) |
+| Firebolt Core | The catalog attaches, but `abfss://` is unsupported and `azure://` cannot take an Azure token. | [firebolt-core#90](https://github.com/firebolt-db/firebolt-core/issues/90) |
+| DataFusion | The Python package lacks an Iceberg catalog, scans and writes. | [Python bindings for the Rust provider](LEARNING.md#datafusion-no-iceberg-in-python) |
+| pg_lake | 3.5.3 reloads metadata per statement, taking 4-5 seconds even for the 25-row `nation` table. | Catalog caching for read-only tables |
 
-TPC-DS runs seven engines, all of TPC-H's but chDB. Why it and plain Spark are out is in the comment above
+Why chDB and plain Spark are out of default TPC-DS runs is in the comment above
 `ENGINES` in [`bench/tpcds/config.py`](bench/tpcds/config.py). What broke each engine, at
 what scale, and how it was fixed, is in [LEARNING.md](LEARNING.md), with one section per engine.
 

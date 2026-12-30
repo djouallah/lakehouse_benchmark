@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Small Data Benchmark</title>
-<meta name="description" content="Iceberg engines on small compute: light ETL, TPC-DS-like and TPC-H-like against OneLake, fastest first.">
+<meta name="description" content="Which engines finish on 4 vCPU and 16 GB? Compare OneLake query runs, Iceberg writes, table support and daily dbt workloads.">
 <style>
 /* Engine colours are bench/charts.py's LIGHT / DARK (tests/test_results_page.py holds them equal),
    so an engine is the same colour on every tab. */
@@ -335,8 +335,14 @@ main .tiles > a { color: inherit; }
 .chart .sf td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--track); white-space: nowrap; vertical-align: middle; }
 .chart .sf td.nm { font-weight: 700; }
 .chart .sf .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 8px; }
-.chart .sf td.v { cursor: pointer; }
-.chart .sf td.v:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.chart .sf summary { cursor: pointer; padding: 5px 0; }
+.chart .sf .run { white-space: normal; overflow-wrap: anywhere; max-width: 24ch; font-size: 13px; color: var(--ink-2); }
+.chart .sf .run a { display: block; padding: 6px 0; }
+.chart .sf a, #read-intro a { color: var(--accent); }
+.chart .sf .fail summary { white-space: normal; min-width: 15ch; }
+.chart .sf .nm, .chart .sf th:first-child { position: sticky; left: 0; background: var(--surface); }
+#read-intro h2 { margin: 12px 0 4px; font-size: clamp(20px, 3vw, 26px); }
+#read-intro p { margin: 0 0 10px; }
 .chart .sf .track { display: inline-block; width: clamp(40px, 15vw, 220px); height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; vertical-align: middle; margin-right: 8px; }
 .chart .sf .track i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
 .chart .sf .fail { color: var(--ink-3); }
@@ -522,6 +528,11 @@ main .tiles > a { color: inherit; }
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="chips" id="subtabs"></div>
   <div class="chips" id="chips"></div>
+  <section id="read-intro" hidden>
+    <h2>Which engines finish on 4 vCPU and 16 GB?</h2>
+    <p>Latest runs against Iceberg tables on OneLake. Expand a result for the version, runner and job log.</p>
+    <p class="caption"><a href="#timeline">Lakehouse story</a> · <a href="#plans">Query plans</a> · <a href="#iceberg">Table support</a> · <a href="#etl">Write performance</a> · <a href="#workload">Daily dbt simulation</a> · <a href="#reports">Bug reports</a></p>
+  </section>
   <p class="caption" id="caption"></p>
   <div class="chart" id="chart"><div class="empty">Loading results…</div></div>
   <section class="pl" id="timeline" hidden></section>
@@ -637,7 +648,21 @@ function groupRuns(rows, suite) {
     if (!run) runs.set(key, run = { engine: r.engine, sf, started: "", dur: 0, ok: 0, load: null, error: false });
     if (r.run_started_at > run.started) { run.started = r.run_started_at; run.version = r.engine_version; run.url = r.run_url; run.where = [r.region, r.cpu_model].filter(Boolean).join(" · "); run.machine = r.machine; }
     if (suite.queries) {
-      if (r.run_type === "cold" && r.phase === "query") { run.dur += +r.dur || 0; run.ok += r.status === "ok"; }
+      if (r.run_type !== "cold") continue;
+      if (r.status === "error") run.error = true;
+      if (r.phase !== "query") continue;
+      const q = Number(r.query), seconds = Number(r.dur);
+      if (!Number.isInteger(q) || q < 1 || q > suite.queries) { run.invalid = true; continue; }
+      if (r.status !== "ok") {
+        if (r.status === "error") run.failedQuery ??= q;
+        run.incomplete = true;
+        continue;
+      }
+      run.completed ??= new Set();
+      if (run.completed.has(q) || !String(r.dur ?? "").trim() || !Number.isFinite(seconds) || seconds < 0) run.invalid = true;
+      run.completed.add(q);
+      run.ok = run.completed.size;
+      run.dur += seconds;
     } else if (r.phase === "load") {
       if (r.status === "ok" && r.dur) run.load = +r.dur; else if (r.status === "error") run.error = true;
     }
@@ -656,8 +681,9 @@ function summarize(rows, suite) {
   const out = {};
   for (const [sf, engines] of Object.entries(by)) {
     out[sf] = Object.values(engines).map(run => {
-      const failed = suite.queries ? run.ok !== suite.queries : run.error;
-      return { ...run, failed, seconds: failed ? null : (suite.queries ? run.dur : run.load) };
+      const failed = run.error || !!run.invalid || !!run.incomplete || (!!suite.queries && run.ok !== suite.queries);
+      const { completed, ...result } = run;
+      return { ...result, failed, seconds: failed ? null : (suite.queries ? run.dur : run.load) };
     }).sort((a, b) => (a.seconds ?? Infinity) - (b.seconds ?? Infinity));
   }
   return out;
@@ -700,23 +726,20 @@ const PROJECT = { id: "project", title: "dbt project" };  // the project's DAG, 
 const REPORTS = { id: "reports", title: "Bug reports", json: "data/reports.json" };
 const SQLBI = { id: "sqlbi", title: "OSSIE", json: "data/sqlbi.json" };
 const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, DELTA, HIVE, SQL, SQLBI, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
-// The top tabs and their pill sub-tabs, in the order of the story: the premise (any engine, one catalog) and how
-// a lake table works and how an engine does less work, what it supports; then the complex reads, the writes (CSVs
-// into one table, then dbt, the way it is done in practice) and the real write (the dbt workload). Bug reports and
-// About are header links.
+// Lead with measured results. Bug reports and About are header links.
 // state.suite is always a sub (a suite or a page); a group with one sub has no pills.
 const GROUPS = [
+  { id: "read", title: "Complex read", subs: [READ, SQLBI] },
   { id: "lakehouse", title: "Lakehouse", subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },  // the state is in the catalog; skip files, then a good join order
   { id: "features", title: "Table format support", subs: [CAPABILITY, DELTA, HIVE] },  // one grid per format, same groups
   { id: "language", title: "SQL", subs: [SQL] },
-  { id: "read", title: "Complex read", subs: [READ, SQLBI] },
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
   { id: "summary", title: "In production", subs: [PROJECT, REAL_WORKLOAD] },  // the dbt project, then each engine's adapter and run
   { id: "about", title: "About", subs: [ABOUT], bar: false },  // a header link, not a tab
   { id: "bugs", title: "Bug reports", subs: [REPORTS], bar: false },  // a header link, next to About
 ];
 const groupOf = id => GROUPS.find(g => g.subs.some(s => s.id === id));
-const state = { suite: TIMELINE.id, sf: {}, group: {}, last: {} };
+const state = { suite: READ.id, sf: {}, group: {}, last: {} };
 const data = {};
 
 function go(id) { state.suite = id; history.replaceState(null, "", `#${id}`); render(); }
@@ -747,6 +770,7 @@ function renderTabs() {
 
 function render() {
   renderTabs();
+  $("read-intro").hidden = state.suite !== READ.id;
   const page = PAGES.find(p => p.id === state.suite);
   for (const id of ["chips", "caption", "chart"]) $(id).hidden = !!page;
   for (const p of PAGES) $(p.id).hidden = p !== page;
@@ -821,18 +845,39 @@ function render() {
   if (!items.length) chart.innerHTML = `<div class="empty">No runs at this scale yet.</div>`;
 }
 
-// "one runner (azure eastus, <cpu>)" when every engine of the column ran on the same machine, else their dates.
 function ranOn(items) {
-  const machines = new Set(items.map(i => i.machine || "")), days = items.map(i => i.started.slice(0, 10)).sort();
-  if (machines.size === 1 && items[0].machine) return `all on one runner (${items[0].where}), ${days[0]}`;
-  return `${days[0] === days.at(-1) ? `run on ${days[0]}` : `runs from ${days[0]} to ${days.at(-1)}`}, on different runners`;
+  const machines = new Set(items.map(i => i.machine).filter(Boolean));
+  const days = items.map(i => i.started.slice(0, 10)).sort();
+  const dates = days[0] === days.at(-1) ? `run on ${days[0]}` : `runs from ${days[0]} to ${days.at(-1)}`;
+  if (machines.size > 1) return `${dates}, on different runners`;
+  if (items.some(i => !i.machine)) return `${dates}, runner identity unknown`;
+  return `all on one runner${items[0].where ? ` (${items[0].where})` : ""}, ${dates}`;
+}
+
+function readCell(it, suite, top) {
+  if (!it) return `<td class="fail">${data[suite?.id ?? "sqlbi"] ? "No run" : "Unavailable"}</td>`;
+  let value;
+  if (!it.failed) {
+    value = `<span class="track"><i style="width: ${(100 * it.seconds / top).toFixed(1)}%"></i></span>${fmt(it.seconds)}`;
+  } else if (suite) {
+    const reason = it.error ? "error" : it.invalid ? "invalid timing data" : "incomplete";
+    value = `${it.ok}/${suite.queries} completed · ${reason}`;
+  } else {
+    value = `${it.count}/50`;
+  }
+  const details = [
+    it.failedQuery && `First error: Q${it.failedQuery}`,
+    it.started?.slice(0, 10), `Version ${it.version || "unknown"}`, it.where,
+  ].filter(Boolean).map(esc).join("<br>");
+  const link = it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">Open run ↗</a>` : "";
+  return `<td class="v${it.failed ? " fail" : ""}"><details><summary>${value}</summary><div class="run">${details}${link}</div></details></td>`;
 }
 
 // Ranked by the first column, then the next. A failed run ranks after every time.
 function renderRead() {
   const { columns, sf } = READ, chart = $("chart");
   const runs = columns.map(s => data[s.id]?.[sf] ?? []);
-  $("caption").textContent = `Cold seconds at SF${sf} for TPC-H-like and TPC-DS-like, ranked in that order. OSSIE: Contoso V2 10M, after table counts. Only full 50-query runs get a bar. Bars are relative to the slowest engine in each column. ` +
+  $("caption").textContent = `Sorted by TPC-H-like, then TPC-DS-like. Cold query seconds exclude setup. Completion does not verify answers. OSSIE counts agreement with DuckDB after table counts. Only full runs get bars, scaled separately per column. ` +
     columns.map((s, i) => runs[i].length ? `${s.title}: ${ranOn(runs[i])}.` : "").filter(Boolean).join(" ");
   runs.push(Object.entries(data.sqlbi?.summary ?? {}).map(([key, s]) => ({
     engine: key === "gluten" ? GLUTEN : key === "spark" ? "pyspark_iceberg" : `${key}_iceberg`,
@@ -851,19 +896,8 @@ function renderRead() {
     return 0;
   });
   chart.innerHTML = `<table class="sf"><thead><tr><th>Engine</th>${columns.map(s => `<th>${s.title} SF${sf}, ${s.queries} queries</th>`).join("")}<th><a href="#sqlbi">OSSIE 10M, 50 queries</a></th></tr></thead>
-    <tbody>${engines.map(e => `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</td>${runs.map((_, i) => {
-      const it = cell[e][i];
-      if (!it) return `<td class="fail">–</td>`;
-      if (it.failed) return `<td class="v fail" tabindex="0" data-e="${e}" data-i="${i}">${it.count == null ? "failed" : `${it.count}/50`}</td>`;
-      return `<td class="v" tabindex="0" data-e="${e}" data-i="${i}"><span class="track"><i style="width: ${(100 * it.seconds / top[i]).toFixed(1)}%"></i></span>${fmt(it.seconds)}</td>`;
-    }).join("")}</tr>`).join("")}</tbody></table>`;
-  for (const td of chart.querySelectorAll("td.v")) {
-    const it = cell[td.dataset.e][td.dataset.i];
-    td.onmouseenter = td.onfocus = () => showTip(it, td);
-    td.onmousemove = ev => moveTip(ev.clientX, ev.clientY);
-    td.onmouseleave = td.onblur = hideTip;
-    td.onclick = () => it.url && window.open(it.url, "_blank", "noopener");
-  }
+    <tbody>${engines.map(e => `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(LABEL[e] ?? e)}</td>${runs.map((_, i) =>
+      readCell(cell[e][i], columns[i], top[i])).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
 function renderSqlbi() {
@@ -2513,6 +2547,7 @@ for (const li of $("issues").querySelectorAll("li")) {
 // or one engine in that list (#datafusion).
 function fromHash() {
   let h = decodeURIComponent(location.hash.slice(1));
+  if (!h) h = READ.id;
   if (h === "details" || h === "tried") h = "issues";  // the Issues tab's old names
   if (h === "capability") h = CAPABILITY.id;  // the Iceberg support tab's old name
   if (h === "architecture") h = ARCH.id;  // the Concurrency tab's old name

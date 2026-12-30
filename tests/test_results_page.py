@@ -33,18 +33,9 @@ def test_every_engine_has_an_engines_row():
         assert 'machines: "Cluster"' in row or 'machines: "One"' in row, engine
 
 
-def test_the_lakehouse_is_the_first_tab_and_the_landing_page():
-    """The premise first: any engine, one catalog; then how a commit works."""
-    assert (
-        rows("GROUPS")
-        .split("\n")[1]
-        .strip()
-        .startswith(
-            '{ id: "lakehouse", title: "Lakehouse", '
-            "subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },"
-        )
-    )
-    assert "const state = { suite: TIMELINE.id," in PAGE
+def test_complex_read_is_the_first_tab():
+    first = rows("GROUPS").splitlines()[1].strip()
+    assert first.startswith('{ id: "read", title: "Complex read", subs: [READ, SQLBI] },')
 
 
 def test_the_real_workload_tab_reads_the_measured_workload():
@@ -137,10 +128,8 @@ def test_file_pruning_and_query_plans_are_under_lakehouse():
     assert 'id: "work"' not in rows("GROUPS")
 
 
-def test_complex_read_write_then_in_production_are_the_last_top_tabs():
-    """Complex reads and writes lead to In production: the dbt project, then the engines."""
+def test_write_then_in_production_are_the_last_top_tabs():
     bar = [line.strip() for line in rows("GROUPS").split("\n") if "bar: false" not in line]
-    assert bar[-3].startswith('{ id: "read", title: "Complex read", subs: [READ, SQLBI] },')
     assert bar[-2].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
     assert bar[-1].startswith(
         '{ id: "summary", title: "In production", subs: [PROJECT, REAL_WORKLOAD] },'
