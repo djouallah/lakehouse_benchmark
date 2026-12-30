@@ -1,0 +1,52 @@
+name: Iceblood main wheel
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full nicosuave/iceblood commit SHA to build.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Validate the requested SHA
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Specify a full Iceblood commit SHA"
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+        with:
+          repository: nicosuave/iceblood
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/blood
+      - name: Build and verify the wheel
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SHA"
+          pkg/version/stamp.sh blood build iceblood.main --release -o build/iceblood
+          version=$(sed -n 's/^pub const NUMBER: str = "\(.*\)"/\1/p' pkg/version/version.blood)
+          test "$(build/iceblood --version)" = "iceblood $version (${SHA:0:8})"
+          python/build.sh build/iceblood wheel
+          python -m pip install wheel/iceblood-*.whl
+          cd "$RUNNER_TEMP"
+          python -c 'import iceblood; conn = iceblood.connect(init=False); assert conn.sql("SELECT 42").fetchall() == [(42,)]; conn.close()'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: iceblood-linux-x86_64
+          path: wheel/iceblood-*.whl
+          if-no-files-found: error
