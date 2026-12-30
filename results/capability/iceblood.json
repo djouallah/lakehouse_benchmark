@@ -1,6 +1,6 @@
 {
  "engine": "iceblood",
- "version": "main f667643a6c",
+ "version": "0.4.2",
  "rows": [
   {
    "key": "session",
@@ -14,7 +14,7 @@
    "group": "create",
    "question": "CREATE TABLE (unstaged)",
    "outcome": "supported",
-   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/ib_52607787925_1_base`"
+   "detail": "field ids [1, 2], format-version 2, at the catalog's location `\u2026/Tables/_bench_capability/ib_52779229747_1_base`"
   },
   {
    "key": "create_if_not_exists",
@@ -363,15 +363,15 @@
    "key": "remove_orphan_files",
    "group": "maintenance",
    "question": "CALL system.remove_orphan_files",
-   "outcome": "skipped",
-   "detail": "the unreferenced file in aged_orphans_iceblood is 13.1 h old; this engine removes only files older than 24 h, so it is asked by a run 24 h after the staging one"
+   "outcome": "supported",
+   "detail": "the unreferenced file is gone from storage: pyiceberg reads [(1, 10), (2, 20), (3, 30)]; Iceblood agrees"
   },
   {
    "key": "namespace_create",
    "group": "catalog",
    "question": "CREATE SCHEMA (namespace)",
    "outcome": "supported",
-   "detail": "`ib_52607787925_1_ns` created; pyiceberg lists it"
+   "detail": "`ib_52779229747_1_ns` created; pyiceberg lists it"
   },
   {
    "key": "namespace_drop",
@@ -437,7 +437,7 @@
    "detail": "retried: final [(1, 10), (2, 20), (3, 30), (4, 41), (5, 50)]; commits [409, 200]"
   }
  ],
- "run": "52607787925",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52607787925",
- "date": "2026-12-29"
+ "run": "52779229747",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52779229747",
+ "date": "2026-12-30"
 }
