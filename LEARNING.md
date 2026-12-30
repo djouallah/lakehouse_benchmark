@@ -950,7 +950,8 @@ CREATE TABLE t ENGINE = ICEBERG AS SELECT * FROM src ORDER BY dt;
 ```python
 # Polars
 pl.scan_iceberg(src).sort("dt").sink_iceberg(
-    "ns.t", mode="append", create_if_not_exists=True, catalog=catalog, row_group_size=5_000_000)
+    "ns.t", mode="append", create_if_not_exists=True, catalog=catalog, row_group_size=5_000_000
+)
 ```
 
 ## Raw CSVs from a file list: Hive's symlink manifest, or a log of paths
