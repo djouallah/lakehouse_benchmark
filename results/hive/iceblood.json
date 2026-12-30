@@ -1,41 +1,41 @@
 {
  "engine": "iceblood",
- "version": "main f667643a6c",
+ "version": "main 814433c0cd",
  "rows": [
   {
    "key": "session",
    "group": "setup",
    "question": "the engine starts and reads one CSV from OneLake",
    "outcome": "supported",
-   "detail": "main f667643a6c; one CSV read, read_csv over a list: 2 rows, the right ones"
+   "detail": "main 814433c0cd; one CSV read, read_csv over a list: 2 rows, the right ones"
   },
   {
    "key": "manifest_read",
    "group": "manifest",
    "question": "read a table through its symlink manifests",
-   "outcome": "no",
-   "detail": "Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... WITH (input_format = 'symlink'): 12 rows, the right ones"
   },
   {
    "key": "manifest_partition",
    "group": "manifest",
    "question": "the partition column, from the manifest's folder",
-   "outcome": "no",
-   "detail": "Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... WITH (input_format = 'symlink'): 12 rows, the right ones"
   },
   {
    "key": "manifest_prune",
    "group": "manifest",
    "question": "a partition filter opens only its files",
-   "outcome": "no",
-   "detail": "Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... WITH (input_format = 'symlink'): WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120), (221, 2210), (222, 2220)] with the other files corrupted; a full scan fails, as it should"
   },
   {
    "key": "manifest_update",
    "group": "manifest",
    "question": "a file added to the manifest is read by the next query",
-   "outcome": "no",
-   "detail": "Hive DDL: ProgrammingError: ProgrammingError: 1:8: found `external` where TABLE, VIEW, TRIGGER, INDEX, SCHEMA or MACRO should be"
+   "outcome": "supported",
+   "detail": "CREATE TABLE ... WITH (input_format = 'symlink'): part-2026-01-02-3.csv added to the manifest, read by the next query"
   },
   {
    "key": "list_read",
@@ -115,7 +115,7 @@
    "detail": "CREATE TABLE ... WITH (format, location): dropped, the folder's 6 files still there"
   }
  ],
- "run": "52607357136",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52607357136",
- "date": "2026-12-29"
+ "run": "52730075071",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52730075071",
+ "date": "2026-12-30"
 }
