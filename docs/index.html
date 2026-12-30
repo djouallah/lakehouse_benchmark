@@ -115,6 +115,10 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .cap .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--ink-2); margin: 0 0 12px; }
 .cap .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .cap .wrap { overflow-x: auto; }
+#sqlbi td, #sqlbi th { padding: 7px 10px; text-align: right; white-space: nowrap; }
+#sqlbi tr > :first-child { text-align: left; padding-left: 0; }
+#sqlbi tbody tr:nth-child(odd) { background: color-mix(in srgb, var(--ink-3) 6%, transparent); }
+#sqlbi small { color: var(--ink-3); }
 .cap table { border-collapse: collapse; width: 100%; min-width: 440px; font-variant-numeric: tabular-nums; }
 .cap th, .cap td { padding: 0; }
 .cap thead th { vertical-align: bottom; padding-bottom: 8px; }
@@ -550,6 +554,7 @@ main .tiles > a { color: inherit; }
 <section class="cap" id="delta" hidden></section>
   <section class="cap" id="hive" hidden></section>
   <section class="cap" id="sql" hidden></section>
+  <section class="cap" id="sqlbi" hidden></section>
   <section class="pl" id="plans" hidden></section>
   <section class="details" id="about" hidden>
     <p>This is not a benchmark. It is a way to find bugs in open-source engines and get them fixed.</p>
@@ -688,7 +693,8 @@ const MAINTENANCE = { json: "data/maintenance.json" };  // table_maintenance.yml
 const PRUNING = { id: "pruning", title: "File pruning" };
 const PROJECT = { id: "project", title: "dbt project" };  // the project's DAG, from workload.json
 const REPORTS = { id: "reports", title: "Bug reports", json: "data/reports.json" };
-const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, DELTA, HIVE, SQL, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
+const SQLBI = { id: "sqlbi", title: "SQLBI", json: "data/sqlbi.json" };
+const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, DELTA, HIVE, SQL, SQLBI, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
 // The top tabs and their pill sub-tabs, in the order of the story: the premise (any engine, one catalog) and how
 // a lake table works and how an engine does less work, what it supports; then the complex reads, the writes (CSVs
 // into one table, then dbt, the way it is done in practice) and the real write (the dbt workload). Bug reports and
@@ -697,7 +703,7 @@ const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNIN
 const GROUPS = [
   { id: "lakehouse", title: "Lakehouse", subs: [TIMELINE, OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] },  // the state is in the catalog; skip files, then a good join order
   { id: "features", title: "Table format support", subs: [CAPABILITY, DELTA, HIVE] },  // one grid per format, same groups
-  { id: "language", title: "SQL", subs: [SQL] },  // what the SQL itself can express
+  { id: "language", title: "SQL", subs: [SQL, SQLBI] },
   { id: "read", title: "Complex read", subs: [READ] },  // TPC-H-like and TPC-DS-like at SF100
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
   { id: "summary", title: "In production", subs: [PROJECT, REAL_WORKLOAD] },  // the dbt project, then each engine's adapter and run
@@ -760,6 +766,7 @@ function render() {
     return;
   }
   if (page === PLANS) { renderPlans(); return; }
+  if (page === SQLBI) { renderSqlbi(); return; }
   if (page === CAPABILITY || page === DELTA || page === HIVE || page === SQL) { renderCapability(page); return; }
   if (page) { $(page.id).querySelector("li:target")?.scrollIntoView({ block: "center" }); return; }
   if (state.suite === READ.id) { $("chips").innerHTML = ""; renderRead(); return; }
@@ -847,6 +854,43 @@ function renderRead() {
     td.onmouseleave = td.onblur = hideTip;
     td.onclick = () => it.url && window.open(it.url, "_blank", "noopener");
   }
+}
+
+function renderSqlbi() {
+  const target = $("sqlbi"), report = data.sqlbi;
+  target.innerHTML = `<h2>SQLBI DAX Patterns</h2>
+    <p>50 queries compiled by <a href="https://djouallah.github.io/dax-sql/#benchmark">dax-sql</a>
+    against Contoso V2 10M in OneLake. Five engines run sequentially on one GitHub runner.</p>`;
+  if (!report) {
+    target.innerHTML += `<p>${esc(data.sqlbiError || "No results published yet.")}</p>`;
+    return;
+  }
+  const names = { duckdb: "DuckDB", iceblood: "Iceblood", polars: "Polars", lakesail: "LakeSail", spark: "Spark" };
+  const engines = Object.keys(names);
+  const table = (headers, rows) => `<div class="wrap"><table><thead><tr>${headers.map(h =>
+    `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(row =>
+    `<tr>${row.map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const repo = "https://github.com/djouallah/lakehouse_benchmark";
+  target.innerHTML += `<p>Full results compared with DuckDB, not independently verified against Power BI.
+    Timings cover execution and fetching every row. Totals and percentiles use agreeing queries only
+    (successful queries for DuckDB). Ratios compare elapsed time on the shared set; lower is faster.</p>` +
+    table(["Engine", "Agreement", "Total (s)", "p50 (ms)", "p90", "p99", "vs Iceblood", "Shared"],
+      engines.map(key => {
+        const s = report.summary[key];
+        return [`${names[key]} <small>${esc(report.versions[key])}</small>`,
+          `${s.count}/50${key === "duckdb" ? " ref." : ""}`, (s.total / 1000).toFixed(2),
+          ...[s.p50, s.p90, s.p99].map(ms => ms.toFixed(1)), s.ratio == null ? "-" : `${s.ratio.toFixed(2)}x`, s.shared];
+      })) +
+    `<p><a href="${repo}/actions/runs/${esc(report.run)}">Run ${esc(report.run)}</a> &middot;
+    <a href="${repo}/commit/${esc(report.revision)}">Runner ${esc(report.revision.slice(0, 8))}</a> &middot;
+    <a href="https://github.com/djouallah/dax-sql/tree/${esc(report.compiler)}">Compiler ${esc(report.compiler.slice(0, 8))}</a></p>
+    <h3>Per query (ms)</h3><p>Numbers alone indicate agreement or the DuckDB reference.</p>` +
+    table(["Query", ...Object.values(names)], report.rows.map(({id, group, cells}) =>
+      [`${esc(id)}<br><small>${esc(group)}</small>`, ...engines.map(key => {
+        const {status, ms} = cells[key];
+        const time = ms == null ? "" : ms.toFixed(1);
+        return status === "reference" || status === "agree" ? time : `<b>${esc(status)}</b> ${time}`;
+      })]));
 }
 
 // THE ICEBERG SUPPORT TAB: data/capability.json, written by .github/scripts/capability/render_readme.py
@@ -2509,6 +2553,10 @@ Promise.all([
     .then(j => { data.hive = j; }).catch(() => {}),
   fetch(SQL.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.sql = j; }).catch(() => {}),
+  fetch(SQLBI.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(j => { data.sqlbi = j; }).catch(status => {
+      if (status !== 404) data.sqlbiError = `Could not load SQLBI results: ${status}`;
+    }),
   fetch(REPORTS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.reports = j; }).catch(() => {}),
   fetch(REAL_WORKLOAD.json).then(r => r.ok ? r.json() : Promise.reject(r.status))

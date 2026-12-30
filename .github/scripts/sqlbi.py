@@ -15,6 +15,16 @@ from bench import auth, scrub
 from bench.config import Config
 from sql_probes import CLIENTS
 
+# Contoso V2 10M, verified against djouallah/dax-sql/actions/runs/52146864167.
+COUNTS = {
+    "sales": 23_719_935,
+    "product": 2_517,
+    "customer": 1_679_846,
+    "store": 74,
+    "date": 4_018,
+    "currencyexchange": 100_450,
+}
+
 
 def snapshots(folder):
     catalog = auth.catalog(Config.from_env())
@@ -100,12 +110,8 @@ def run(folder, engine):
             process.start()
             child.close()
             counts = pipe.recv()
-            baseline = folder / "counts.json"
-            if not 9_000_000 <= counts["sales"] <= 11_000_000 or min(counts.values()) < 1:
+            if counts != COUNTS:
                 raise ValueError(f"Unexpected Contoso 10M table counts: {counts}")
-            if baseline.exists() and counts != json.loads(baseline.read_text()):
-                raise ValueError(f"{engine}: table counts differ from DuckDB")
-            baseline.write_text(json.dumps(counts))
         pipe.send(job["sql"])
         if pipe.poll(120):
             result = pipe.recv()

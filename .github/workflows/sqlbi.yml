@@ -42,6 +42,7 @@ jobs:
       - name: Compile SQLBI DAX Patterns
         working-directory: dax-sql
         run: |
+          node --test ../tests/sqlbi.test.mjs
           mkdir "$RUNNER_TEMP/sqlbi"
           node ../.github/scripts/sqlbi.mjs compile "$RUNNER_TEMP/sqlbi"
       - uses: actions/setup-python@v6
