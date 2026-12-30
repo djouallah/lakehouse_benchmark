@@ -47,6 +47,20 @@ def test_every_not_fixed_override_is_linked_on_the_page():
     assert set(reports_publish.NOT_FIXED) <= ids
 
 
+def test_catalog_merges_examples_and_additional_reports_once(monkeypatch):
+    monkeypatch.setattr(
+        reports_publish,
+        "UPSTREAM",
+        [("Other", "Pola-rs/polars", (29449, 99999), (99998,))],
+    )
+    catalog = reports_publish.catalog(PAGE)
+    by_id = {item["id"].lower(): item for item in catalog}
+    assert len(by_id) == len(catalog)
+    assert by_id["pola-rs/polars#29449"]["engine"] == "Polars"
+    assert by_id["pola-rs/polars#99999"]["kind"] == "issue"
+    assert by_id["pola-rs/polars#99998"]["kind"] == "pr"
+
+
 def test_the_published_file_is_the_shape_the_bug_reports_tab_draws():
     data = json.loads((_ROOT / "docs" / "data" / "reports.json").read_text(encoding="utf-8"))
     assert data["reporter"] == reports_publish.REPORTER

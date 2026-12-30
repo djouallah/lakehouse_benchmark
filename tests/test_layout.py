@@ -177,6 +177,23 @@ def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
     assert "TPC-DS-like: run on 2026-12-29, on different runners" in caption
 
 
+def test_reports_link_every_filed_issue_and_keep_ossie_routes_separate(page, base):
+    page.goto(f"{base}#reports")
+    page.wait_for_selector("#reports .dot")
+    assert page.evaluate("""() => {
+        const mine = data.reports.items.filter(i => i.author === data.reports.reporter);
+        const dots = [...document.querySelectorAll('#reports .dot')].map(a => a.href);
+        const links = new Set([...document.querySelectorAll('#issues a')].map(a => a.href));
+        return mine.every(i => links.has(i.url))
+            && new Set(dots).size === dots.length
+            && dots.length === mine.filter(i => i.kind === 'issue').length;
+    }""")
+    page.click('#reports a[href="#ossie-reports"]')
+    page.wait_for_selector("#ossie-reports .more-reports a")
+    page.goto(f"{base}#ossie")
+    page.wait_for_selector("#sqlbi")
+
+
 def test_production_table_only_lists_benchmarked_engines(page, base):
     page.goto(f"{base}#workload")
     page.wait_for_function(LOADED)

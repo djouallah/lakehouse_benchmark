@@ -1,15 +1,15 @@
 name: bug reports
 
 # THE BUG REPORTS TAB: docs/data/reports.json, what GitHub knows about every issue and pull request
-# linked on the site's Issues tab (.github/scripts/reports_publish.py). No Azure, no OneLake: it reads
-# the public GitHub API with the workflow's own token. Daily, and whenever the Issues tab changes.
+# in the annotated examples and upstream catalog. No Azure, no OneLake: it reads
+# the public GitHub API with the workflow's own token. Daily, and whenever the catalog changes.
 
 on:
   schedule:
     - cron: "41 5 * * *"
   push:
     branches: [main]
-    paths: [docs/index.html]
+    paths: [docs/index.html, .github/scripts/reports_publish.py]
   workflow_dispatch:
 
 permissions:

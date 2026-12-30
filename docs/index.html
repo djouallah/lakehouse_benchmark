@@ -99,7 +99,9 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .details a.perm { color: var(--ink); text-decoration: none; }
 .details a.perm:hover { text-decoration: underline; }
 .details .copied { color: var(--ink-3); font-size: 12px; margin-left: 6px; }
-#issues ul { columns: 3 380px; column-gap: 32px; font-size: 13px; line-height: 1.45; }
+#issues ul { columns: 4 300px; column-gap: 32px; font-size: 13px; line-height: 1.45; }
+#issues li:not(.open):not(:target) .more-reports { display: none; }
+#issues .more-reports a { display: block; margin-top: 6px; }
 /* Entries may flow into the next column: with `avoid`, the longest entry (Databend) set a column's
    height and the tab outgrew a 1080p page (1011px > 930px). */
 #issues li { margin: 0 0 4px; }
@@ -394,13 +396,14 @@ main .tiles > a { color: inherit; }
 .rp .fixed i, .rp .dot.fixed { background: var(--yes); }
 .rp .open i, .rp .dot.open { border: 2px solid var(--ink-3); }
 .rp .closed i, .rp .dot.closed { background: var(--no); }
-.rp .ln2 { display: grid; grid-template-columns: 140px 1fr auto; gap: 12px; align-items: center; padding: 4px 0; border-top: 1px solid var(--track); }
+.rp .strip { columns: 2 510px; column-gap: 36px; }
+.rp .ln2 { display: grid; grid-template-columns: 140px 1fr auto; gap: 10px; align-items: center; break-inside: avoid; padding: 2px 0; border-top: 1px solid var(--track); }
 .rp .nm { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp .nm a { color: inherit; text-decoration: none; }
 .rp .nm a:hover { text-decoration: underline; }
 .rp .nm .sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--c); margin-right: 6px; }
-.rp .dots { display: flex; flex-wrap: wrap; gap: 6px; }
-.rp .dot { width: 16px; height: 16px; transition: transform .15s; }
+.rp .dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.rp .dot { transition: transform .15s; }
 .rp .dot:hover, .rp .dot:focus-visible { transform: scale(1.3); }
 .rp .ct { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp .land { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
@@ -565,8 +568,12 @@ main .tiles > a { color: inherit; }
       <li><b>chDB</b>: not in default TPC-DS-like runs; 6 of 99 queries originally failed on ClickHouse issues: Q36 and Q66, an alias with the column's name (<a href="https://github.com/ClickHouse/ClickHouse/issues/9715">#9715</a>, open); Q47 and Q57, column names with three or more tables in FROM (<a href="https://github.com/ClickHouse/ClickHouse/issues/34697">#34697</a>, open); Q75, <code>SUM</code> over mixed Decimal and Float (<a href="https://github.com/ClickHouse/ClickHouse/issues/106707">#106707</a>); Q18, <code>CAST(NULL AS decimal)</code> is an error, not NULL (<a href="https://github.com/ClickHouse/ClickHouse/issues/126628">#126628</a>, closed: expected behavior, <code>cast_keep_nullable = 1</code> is the opt-in). With <code>cast_keep_nullable = 1</code>, <code>allow_lossy_numeric_supertype = 1</code>, and the <code>sql/tpcds.sql</code> alias/column adjustments, chDB 4.5.1 (chdb-core 26.11.1) passes 99/99 at SF=10 and SF=30 and fails Q67 at SF=100. Iceberg features missing on a REST catalog: <a href="https://github.com/ClickHouse/ClickHouse/issues/126630">#126630</a> MERGE; <a href="https://github.com/ClickHouse/ClickHouse/issues/126631">#126631</a> whole-table overwrite; <a href="https://github.com/ClickHouse/ClickHouse/issues/126632">#126632</a> TRUNCATE (works since chDB 4.6.0); <a href="https://github.com/ClickHouse/ClickHouse/issues/126633">#126633</a> compaction on catalog tables (closed: kept in ClickHouse Cloud only); <a href="https://github.com/ClickHouse/ClickHouse/issues/126634">#126634</a> partition evolution; <a href="https://github.com/ClickHouse/ClickHouse/issues/126635">#126635</a> sort order evolution; <a href="https://github.com/ClickHouse/ClickHouse/issues/126636">#126636</a> branches and tags; <a href="https://github.com/ClickHouse/ClickHouse/issues/126637">#126637</a> namespace DDL (the others open). DROP TABLE on Iceberg sent <code>purgeRequested=False</code> (<a href="https://github.com/ClickHouse/ClickHouse/issues/125410">#125410</a>, fixed by <a href="https://github.com/ClickHouse/ClickHouse/pull/125469">PR #125469</a>); fixed in the bench since chdb-core 26.10.0.dev2610180851, the nightly after the ClickHouse master sync, which also made CREATE TABLE and CTAS work. <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#chdb">Details</a></li>
       <li><b>Databend</b>: added 2026-10-17. It runs the v1.2.979-nightly image; the first nightly with <a href="https://github.com/databendlabs/databend/pull/21073">#21073</a> (Iceberg CTAS, decimal and nested columns, partition transforms) was v1.2.965. Filed: <a href="https://github.com/databendlabs/databend/issues/20588">#20588</a> (fixed by <a href="https://github.com/databendlabs/databend/pull/20594">PR #20594</a>, in v1.2.953-nightly) decimals failed, TPC-H-like 5/22. Azure reads (<a href="https://github.com/databendlabs/databend/pull/20590">PR #20590</a>) are in the nightlies, not in a stable release. Iceberg reads take a SAS: the workload identity does not reach its Azure reader. Filed: <a href="https://github.com/databendlabs/databend/issues/20732">#20732</a> (fixed in v1.2.970) <code>UNION ALL</code> over two tables applied one table's schema to the other's file, so TPC-DS-like stopped at Q5; it now passes SF=10 and SF=30 99/99. <a href="https://github.com/databendlabs/databend/issues/20733">#20733</a> (fixed in v1.2.970) TPC-H-like SF=100 Q4 built its semi join on 379M lineitem rows and ran out of memory instead of spilling; it now passes in 16 s. Filed: <a href="https://github.com/databendlabs/databend/issues/21623">#21623</a> (open) a table another engine added a column to can't be read. Filed: <a href="https://github.com/databendlabs/databend/issues/21264">#21264</a> (open) a catalog recreated with a new <code>adls.sas-token</code> keeps reading with the first one, so a run longer than the SAS's one hour fails. Iceberg writes, from the Table format support tab (Iceberg), closed by #21073 (v1.2.965-nightly): <a href="https://github.com/databendlabs/databend/issues/20735">#20735</a> CTAS panics; <a href="https://github.com/databendlabs/databend/issues/20736">#20736</a> DECIMAL columns; <a href="https://github.com/databendlabs/databend/issues/20737">#20737</a> nested columns; <a href="https://github.com/databendlabs/databend/issues/20738">#20738</a> TRUNCATE does nothing; <a href="https://github.com/databendlabs/databend/issues/20739">#20739</a> INSERT OVERWRITE appends; <a href="https://github.com/databendlabs/databend/issues/20740">#20740</a> ADD/DROP COLUMN do nothing; <a href="https://github.com/databendlabs/databend/issues/20741">#20741</a> time travel reads the current snapshot; <a href="https://github.com/databendlabs/databend/issues/20742">#20742</a> INSERT into a bucket-partitioned table panics. Iceberg features not implemented: <a href="https://github.com/databendlabs/databend/issues/20757">#20757</a> DELETE; <a href="https://github.com/databendlabs/databend/issues/20758">#20758</a> UPDATE; <a href="https://github.com/databendlabs/databend/issues/20759">#20759</a> MERGE; <a href="https://github.com/databendlabs/databend/issues/20760">#20760</a> partition transforms; <a href="https://github.com/databendlabs/databend/issues/20761">#20761</a> RENAME COLUMN; <a href="https://github.com/databendlabs/databend/issues/20762">#20762</a> type promotion; <a href="https://github.com/databendlabs/databend/issues/20763">#20763</a> partition evolution; <a href="https://github.com/databendlabs/databend/issues/20764">#20764</a> table properties; <a href="https://github.com/databendlabs/databend/issues/20765">#20765</a> sort order; <a href="https://github.com/databendlabs/databend/issues/20766">#20766</a> branches and tags; <a href="https://github.com/databendlabs/databend/issues/20767">#20767</a> compaction; <a href="https://github.com/databendlabs/databend/issues/20768">#20768</a> rewrite manifests; <a href="https://github.com/databendlabs/databend/issues/20769">#20769</a> min/max from metadata (all open).</li>
     </ul>
-    <h3>Tried, not added</h3>
+    <h3>Related projects and other engines tested</h3>
     <ul>
+      <li><b>StarRocks</b>: TPC-DS, Iceberg maintenance and dbt merge.</li>
+      <li><b>Iceberg Go</b>: OneLake paths, manifests and orphan file cleanup.</li>
+      <li><b>Delta Kernel</b>: Azure reads and Delta compatibility.</li>
+      <li><b>OSSIE</b>: model semantics and conformance.</li>
       <li><b>Apache Doris</b>: reads and writes OneLake Iceberg on 4.1.4.1, but can't read the raw CSV files in the lakehouse: its file functions take no <code>abfss://</code> path. Filed: <a href="https://github.com/apache/doris/issues/68877">#68877</a> (open). <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#apache-doris-iceberg-yes-raw-abfss-files-no">Details</a></li>
       <li><b>Firebolt Core</b>: reads data only from <code>s3://</code>, <code>gs://</code> or <code>file://</code>; rejects OneLake's <code>abfss://</code> paths. Filed: <a href="https://github.com/firebolt-db/firebolt-core/issues/90">#90</a> (open).</li>
       <li><b>DataFusion Comet</b>: its native Iceberg scan has no <code>abfss://</code>, so OneLake scans fall back to the JVM. Filed: <a href="https://github.com/apache/datafusion-comet/issues/6058">#6058</a> (open). <a href="https://github.com/djouallah/lakehouse_benchmark/blob/main/LEARNING.md#datafusion-comet-rejected-on-abfss">Details</a></li>
@@ -1638,8 +1645,8 @@ addEventListener("click", closeModel);
 addEventListener("hashchange", closeModel);
 
 // THE BUG REPORTS TAB: docs/data/reports.json, written by .github/scripts/reports_publish.py (reports.yml, daily)
-// from every GitHub link in the list under it. A report is an issue the bench opened; fixed is what GitHub says:
-// closed as completed, or the pull request merged. Issues opened by others are linked as context, not counted.
+// from the annotated examples and the curated upstream catalog. Links by others are context only.
+const reportAnchor = name => name === "OSSIE" ? "ossie-reports" : slug(name);  // #ossie opens the SQL benchmark
 const ENGINE_OF = Object.fromEntries(Object.entries(LABEL).map(([k, v]) => [v, k]));
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const median = xs => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -1654,29 +1661,29 @@ function renderReports() {
   const groups = [...new Set(reports.map(i => i.engine))].map(name => ({ name, items: reports.filter(i => i.engine === name) }))
     .sort((a, b) => b.items.length - a.items.length);  // stable: the list's order on a tie
   const tiles = [
-    [reports.length, "bug reports filed upstream", "#issues"],
-    [fixed.length, "fixed"],
-    [fixed.length ? `${Math.round(median(fixed.map(i => daysBetween(i.opened, i.closed))))} days` : "–", "median, from report to fix"],  // whole days, as each report is counted
-    [prs.length, "pull requests from the bench"],
+    [reports.length, "upstream issues filed", "#issues"],
+    [fixed.length, "completed"],
+    [fixed.length ? `${Math.round(median(fixed.map(i => daysBetween(i.opened, i.closed))))} days` : "–", "median to completion"],
+    [prs.length, "pull requests submitted"],
   ];
   sec.innerHTML = `
-    <p class="intro">The best help for an engine is a bug report it can reproduce. No PR needed: the maintainers fix it, often within days.</p>
+    <p class="intro">Bugs and feature requests filed by ${esc(rep.reporter)} across lakehouse, SQL and OSSIE work, including earlier projects. Updated ${esc(rep.updated.slice(0, 10))}.</p>
     <div class="tiles">${tiles.map(([n, t, href]) => href ? `<a href="${href}" id="rp-count"><b>${n}</b><span>${t}</span></a>`
       : `<div><b>${n}</b><span>${t}</span></div>`).join("")}</div>
-    <div class="legend"><span class="fixed"><i></i>fixed</span><span class="open"><i></i>open</span><span class="closed"><i></i>closed, not fixed</span>
+    <div class="legend"><span class="fixed"><i></i>completed</span><span class="open"><i></i>open</span><span class="closed"><i></i>closed without completion</span>
       <span>one dot per report, oldest first</span></div>
     <div class="strip">${groups.map(g => `
       <div class="ln2" style="--c: var(--${ENGINE_OF[g.name]}, var(--ink-3))">
-        <div class="nm"><i class="sw"></i><a href="#${slug(g.name)}">${esc(g.name)}</a></div>
+        <div class="nm"><i class="sw"></i><a href="#${reportAnchor(g.name)}">${esc(g.name)}</a></div>
         <div class="dots">${g.items.map(i => `<a class="dot ${i.state}" href="${esc(i.url)}" target="_blank" rel="noopener" data-id="${esc(i.id)}"
-          aria-label="${esc(i.id)}: ${esc(i.title)}, ${i.state}"></a>`).join("")}</div>
-        <div class="ct">${g.items.filter(i => i.state === "fixed").length} of ${g.items.length} fixed</div>
+          aria-label="${esc(i.id)}: ${esc(i.title)}, ${i.state === "fixed" ? "completed" : i.state}"></a>`).join("")}</div>
+        <div class="ct">${g.items.filter(i => i.state === "fixed").length} of ${g.items.length} completed</div>
       </div>`).join("")}</div>
     <p class="land"><b>What makes a report land:</b> one script on a clean machine · the smallest case · expected and actual
       · the version, and main · one bug per issue (Daft <a href="https://github.com/Eventual-Inc/Daft/issues/7532">#7532</a> became
       <a href="https://github.com/Eventual-Inc/Daft/issues/7601">#7601</a> and <a href="https://github.com/Eventual-Inc/Daft/issues/7602">#7602</a>).</p>`;
   noteTip($("rp-count"), "Where the numbers come from", `<div>GitHub API, ${esc(rep.updated.slice(0, 10))}: the issues and PRs
-    in the list below the bench opened; fixed means closed as completed.</div>
+    in the curated list by ${esc(rep.reporter)}. Completion uses GitHub's resolution with documented exceptions, not a verified release.</div>
     <div class="k">${others} issues opened by others are not counted. Click for the list.</div>`);
   const byId = Object.fromEntries(reports.map(i => [i.id, i]));
   for (const dot of sec.querySelectorAll(".dot")) {
@@ -1684,8 +1691,8 @@ function renderReports() {
     dot.onmouseenter = dot.onfocus = () => {
       tip.style.setProperty("--c", `var(--${ENGINE_OF[i.engine]}, var(--ink-3))`);
       tip.innerHTML = `<div class="t"><span class="sw"></span>${esc(i.id)}</div><div>${esc(i.title)}</div>
-        <div class="k">opened ${esc(i.opened)}${i.state === "fixed" ? ` · fixed in ${daysBetween(i.opened, i.closed)} days`
-          : i.state === "closed" ? ` · ${esc(i.note || "closed, not fixed")}` : " · open"}</div>`;
+        <div class="k">opened ${esc(i.opened)}${i.state === "fixed" ? ` · completed in ${daysBetween(i.opened, i.closed)} days`
+          : i.state === "closed" ? ` · ${esc(i.note || "closed without completion")}` : " · open"}</div>`;
       const r = dot.getBoundingClientRect();
       moveTip(r.left + r.width / 2, r.top);
       tip.classList.add("on");
@@ -2533,12 +2540,28 @@ function drawPruning() {
   $("pr-say").innerHTML = `<b>${t + 1}/${PR_LAST + 1}</b> ${pruningSay(t)}`;
 }
 
+function addReportLinks(rep) {
+  for (const row of $("issues").querySelectorAll("li")) {
+    const linked = new Set([...row.querySelectorAll("a")].map(a => a.href));
+    const more = document.createElement("span");
+    more.className = "more-reports";
+    for (const item of rep.items) {
+      if (item.author !== rep.reporter || reportAnchor(item.engine) !== row.id || linked.has(item.url)) continue;
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.textContent = `${item.kind === "pr" ? "PR " : ""}${item.id}: ${item.title}`;
+      more.append(link);
+    }
+    row.append(more);
+  }
+}
+
 // Every engine in the list under Bug reports gets an id from its name; clicking the name links to it and copies the URL,
 // clicking anywhere else in the entry opens or closes it.
 for (const li of $("issues").querySelectorAll("li")) {
   li.onclick = ev => { if (!ev.target.closest("a")) li.classList.toggle("open"); };
   const b = li.querySelector("b");
-  li.id = b.textContent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  li.id = reportAnchor(b.textContent);
   const a = document.createElement("a");
   a.className = "perm"; a.href = `#${li.id}`; a.title = "Copy link";
   b.replaceWith(a); a.append(b);
@@ -2613,7 +2636,8 @@ Promise.all([
       if (status !== 404) data.sqlbiError = `Could not load SQLBI results: ${status}`;
     }),
   fetch(REPORTS.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(j => { data.reports = j; }).catch(() => {}),
+    .then(j => { addReportLinks(j); data.reports = j; })
+    .catch(error => { console.error("Could not load upstream reports", error); }),
   fetch(REAL_WORKLOAD.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(j => { data.workload = j; }).catch(() => {}),
   fetch(MAINTENANCE.json).then(r => r.ok ? r.json() : Promise.reject(r.status))
