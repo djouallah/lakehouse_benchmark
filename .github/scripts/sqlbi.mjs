@@ -24,12 +24,13 @@ async function compile() {
   }
   write('tables.json', tables);
   for (const dialect of new Set(Object.values(engines))) {
+    const catalog = dialect === 'polars' ? 'lake' : 'onelake';
     const tableSource = t => {
       const name = (t.source?.entity ?? t.name).toLowerCase();
       if (!Object.hasOwn(tables, name)) throw Error(`Unknown table ${name}`);
-      return `onelake.daxconf.sqlbi_10m_iceberg_${name}`;
+      return `${catalog}.daxconf.sqlbi_10m_iceberg_${name}`;
     };
-    const compiler = createCompiler(model, dialect === 'polars' ? { dialect } : { dialect, tableSource });
+    const compiler = createCompiler(model, { dialect, tableSource });
     const jobs = QUERIES.map(({ id, dax }) => {
       try {
         const { sql } = compiler.planSql(dax, { unnest: true });

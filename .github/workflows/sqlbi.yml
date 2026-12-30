@@ -76,17 +76,11 @@ jobs:
             echo "::group::$engine"
             python -m venv "$RUNNER_TEMP/$engine"
             py="$RUNNER_TEMP/$engine/bin/python"
-            case "$engine" in
-              gluten) "$py" -m pip install -q -r requirements/capability_catalog.txt -r requirements/pyspark_gluten_iceberg.txt ;;
-              polars)
-                ref=$(head -c 10 dax-sql/conformance/engines/dax-sql-polars/polars.ref)
-                GH_TOKEN=${{ github.token }} gh release view "polars-main-$ref" --json assets \
-                  --jq '.assets[].url' > "$RUNNER_TEMP/polars.txt"
-                test "$(wc -l < "$RUNNER_TEMP/polars.txt")" -eq 2
-                "$py" -m pip install -q -r requirements/capability_catalog.txt -r "$RUNNER_TEMP/polars.txt"
-                ;;
-              *) "$py" -m pip install -q -r "requirements/capability_${engine/lakesail/sail}.txt" ;;
-            esac
+            if [[ $engine == gluten ]]; then
+              "$py" -m pip install -q -r requirements/capability_catalog.txt -r requirements/pyspark_gluten_iceberg.txt
+            else
+              "$py" -m pip install -q -r "requirements/capability_${engine/lakesail/sail}.txt"
+            fi
             if [[ $engine == duckdb ]]; then
               "$py" -m pip install -q -r requirements/sql_probes_duckdb.txt
               "$py" -c "import duckdb; duckdb.sql('FORCE INSTALL iceberg FROM core_nightly')"

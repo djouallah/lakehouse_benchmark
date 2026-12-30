@@ -58,26 +58,6 @@ def cell(value):
     return value
 
 
-def polars_sql(cfg, tables):
-    """Match dax-sql's SQLBI host: bind the lazy Iceberg scans, not collected frames."""
-    import polars as pl
-
-    ctx = pl.SQLContext()
-    catalog = auth.catalog(cfg)
-    storage = {"bearer_token": auth.onelake_token()}
-    for name in tables:
-        scan = pl.scan_iceberg(
-            f"daxconf.sqlbi_10m_iceberg_{name}", catalog=catalog, storage_options=storage
-        )
-        casts = [
-            pl.col(col).cast(pl.Datetime("us"))
-            for col, dtype in scan.collect_schema().items()
-            if dtype == pl.Date
-        ]
-        ctx.register(name, scan.with_columns(casts) if casts else scan)
-    return lambda sql: ctx.execute(sql, eager=True).rows()
-
-
 def worker(pipe, engine, tables):
     os.setsid()
     try:
@@ -92,16 +72,15 @@ def worker(pipe, engine, tables):
             if plugins != "org.apache.gluten.GlutenPlugin":
                 raise RuntimeError("Gluten plugin not configured")
             execute = spark_sql(session.session, {})
-        elif engine == "polars":
-            execute = polars_sql(cfg, tables)
         else:
             client = CLIENTS[engine](cfg)
             options = {"namespace": "daxconf"} if engine in ("duckdb", "iceblood") else {}
             execute = client.fresh({}, **options)
             session = getattr(client, "engine", None)
+        catalog = "lake" if engine == "polars" else "onelake"
         counts = {}
         for name in tables:
-            table = name if engine == "polars" else f"onelake.daxconf.sqlbi_10m_iceberg_{name}"
+            table = f"{catalog}.daxconf.sqlbi_10m_iceberg_{name}"
             counts[name] = execute(f"SELECT count(*) FROM {table}")[0][0]
         pipe.send(counts)
         while (query := pipe.recv()) is not None:
