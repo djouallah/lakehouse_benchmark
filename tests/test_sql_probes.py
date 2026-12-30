@@ -13,15 +13,15 @@ import sql_probes as probes  # noqa: E402
 
 def test_every_engine_is_asked_the_same_needs():
     needs = []
-    for engine in sorted(set(probes.ENGINES.values())):
-        spec = probes.parse((probes.PROBES / engine).read_text(encoding="utf-8"))
+    for engine in probes.ENGINES:
+        spec = probes.load_spec(engine)
         needs.append([(p["id"], p["need"]) for p in spec["probes"]])
         for probe in spec["probes"]:
             assert probe["tries"], (engine, probe["id"])
             for trial in probe["tries"]:
                 assert trial["expect"] is not None, (engine, probe["id"])
                 assert trial["statements"], (engine, probe["id"])
-    assert needs[0] == needs[1] == needs[2]
+    assert all(n == needs[0] for n in needs)
 
 
 def test_a_refused_setup_statement_is_quoted_only_when_the_try_fails():
@@ -38,7 +38,7 @@ def test_a_refused_setup_statement_is_quoted_only_when_the_try_fails():
 
 
 def test_page_data_has_a_cell_per_engine_and_a_group_per_probe():
-    spec = probes.parse((probes.PROBES / "duckdb.sql").read_text(encoding="utf-8"))
+    spec = probes.load_spec("duckdb")
     for probe in spec["probes"]:
         for trial in probe["tries"]:
             trial["passed"], trial["said"] = trial["grade"] == "workaround", "refused"

@@ -6,7 +6,8 @@
 Iceblood is asked DuckDB's file and LakeSail Spark's, unchanged: each speaks that dialect, so a
 difference between the two columns is a difference between the engines.
 
-Every table is an Iceberg table in OneLake, through the REST catalog and the bench's own
+The shared transformations.sql examples follow each dialect's file. Persistent tables are
+Iceberg tables in OneLake, through the REST catalog and the bench's own
 connections. `dev` and `prod` in the files are the namespaces sqlprobe_<engine>_dev and _prod.
 The tables are made once; after a TRY, the ones it changed (their metadata file moved) are made
 again.
@@ -57,7 +58,7 @@ GROUPS = {
     "Functions": (5, 6, 7),
     "Columns as data": (8, 9),
     "Control": (10, 11),
-    "Transformations": (12, 13),
+    "Transformations": (12, 13, 14, 15, 16, 17, 18, 19),
 }
 GRADES = ("native", "workaround")
 PEOPLE_CSV = "1,ann,1.5\n2,bob,2.5\n"
@@ -358,6 +359,14 @@ class Tables:
             self.catalog.drop_namespace(self.scratch)
 
 
+def load_spec(engine: str) -> dict:
+    text = "\n\n".join(
+        (PROBES / name).read_text(encoding="utf-8")
+        for name in (ENGINES[engine], "transformations.sql")
+    )
+    return parse(rename(text, engine))
+
+
 def run(engine: str, parts: Path) -> int:
     parts = parts.resolve()
     parts.mkdir(parents=True, exist_ok=True)
@@ -365,8 +374,7 @@ def run(engine: str, parts: Path) -> int:
     from bench.config import Config
 
     cfg = Config.from_env()
-    text = (PROBES / ENGINES[engine]).read_text(encoding="utf-8")
-    spec = parse(rename(text, engine))
+    spec = load_spec(engine)
     tables = Tables(auth.catalog(cfg), engine, spec["setup"])
     os.chdir(tempfile.mkdtemp())
     Path("people.csv").write_text(PEOPLE_CSV, encoding="utf-8")

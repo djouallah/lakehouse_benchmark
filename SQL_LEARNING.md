@@ -3,10 +3,26 @@
 Speed is one way to compare engines. This is another: how much of a data engineer's job can be
 written in SQL alone, before Python or Jinja has to write the SQL. The table below covers the original
 24 probes on Iceberg tables in OneLake ([run](https://github.com/djouallah/lakehouse_benchmark/actions/runs/52782728427), 2026-12-30).
-The live grid also tests two small inline inputs: infer typed fields from JSON text when a key
+The live grid also tests inline transformations: infer typed fields from JSON text when a key
 appears late (an explicit schema is a workaround), and linearly interpolate isolated NULL readings
 within each unit. `FILL` uses elapsed minutes, not row positions. The `LAG`/`LEAD` calculation is
 a workaround. Both must preserve all six original rows, including a measured zero, without adding rows.
+
+Six more [shared SQL examples](sql_probes/transformations.sql) run unchanged across dialects:
+
+- **Dynamic pivot and unpivot:** discover product categories or month columns without a fixed list.
+  Repeated sales must sum and an absent category stays NULL. A generated SQL statement is a
+  workaround, not a native dynamic pivot. Compare [DuckDB's `PIVOT`](https://duckdb.org/docs/stable/sql/statements/pivot)
+  with [Snowflake's `ANY`](https://docs.snowflake.com/en/sql-reference/constructs/pivot).
+- **Paired unpivot:** keep quantity and revenue together for each month, including zeroes,
+  as in [Spark's multi-value `UNPIVOT`](https://spark.apache.org/docs/latest/sql-ref-syntax-qry-select-unpivot.html).
+- **Union by name:** stack extracts with reordered columns and a new tax field. Keep duplicate
+  rows and pad missing fields with NULL.
+- **As-of join:** find the latest price at or before a sale for the same product. Keep sales before
+  the first price. Try both `ASOF LEFT JOIN` and [Snowflake's `MATCH_CONDITION`](https://docs.snowflake.com/en/sql-reference/constructs/asof-join).
+- **Click sessions:** [Spark's `session_window`](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.functions.session_window.html)
+  resets the inactivity clock after each click. Clicks at minutes 0, 20 and 40 form one session
+  with a 30-minute timeout, even though the session lasts longer than 30 minutes.
 
 The grid is the [SQL tab](https://djouallah.github.io/lakehouse_benchmark/#sql); hover a cell for how
 it is done, or for the engine's error.
