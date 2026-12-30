@@ -113,9 +113,58 @@
    "question": "DROP TABLE leaves the files",
    "outcome": "supported",
    "detail": "CREATE TABLE ... USING csv LOCATION: dropped, the folder's 6 files still there"
+  },
+  {
+   "key": "calendar_date",
+   "group": "calendar",
+   "question": "date from YYYY/MM/DD directories",
+   "outcome": "supported",
+   "detail": "date from input_file_name(): 6 rows, the right ones"
+  },
+  {
+   "key": "calendar_prune",
+   "group": "calendar",
+   "question": "date filter opens only matching directories",
+   "outcome": "no",
+   "detail": "date from input_file_name(): WHERE dt = '2026-01-02' fails with the other files corrupted, so it opens them: ParseException: ParseException: Error while parsing value 'not' as type 'Int64' for column 0 at line 0. Row data: '[not,numbers]'"
+  },
+  {
+   "key": "parquet_missing",
+   "group": "parquet",
+   "question": "skip a missing path, reject corruption",
+   "outcome": "no",
+   "detail": "default (intact): IllegalArgumentException: IllegalArgumentException: invalid argument: the data source path must be specified for CREATE TEMPORARY VIEW ... USING; ignoreMissingFiles (intact): IllegalArgumentException: IllegalArgumentException: invalid argument: the data source path must be specified for CREATE TEMPORARY VIEW ... USING"
+  },
+  {
+   "key": "parquet_glob",
+   "group": "parquet",
+   "question": "skip an empty glob, reject corruption",
+   "outcome": "no",
+   "detail": "default (intact): IllegalArgumentException: IllegalArgumentException: invalid argument: the data source path must be specified for CREATE TEMPORARY VIEW ... USING; ignoreMissingFiles (intact): IllegalArgumentException: IllegalArgumentException: invalid argument: the data source path must be specified for CREATE TEMPORARY VIEW ... USING"
+  },
+  {
+   "key": "read_xml",
+   "group": "imports",
+   "question": "read repeated XML records",
+   "outcome": "no",
+   "detail": "USING xml: AnalysisException: AnalysisException: No data source found for: xml"
+  },
+  {
+   "key": "read_fixed",
+   "group": "imports",
+   "question": "read fixed-width records",
+   "outcome": "supported",
+   "detail": "workaround: slice text: 2 rows, the right ones"
+  },
+  {
+   "key": "read_excel",
+   "group": "imports",
+   "question": "read a workbook with headers on row 8",
+   "outcome": "no",
+   "detail": "USING excel: AnalysisException: AnalysisException: No data source found for: excel"
   }
  ],
- "run": "52477940638",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477940638",
- "date": "2026-12-29"
+ "run": "52801542582",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+ "date": "2026-12-30"
 }

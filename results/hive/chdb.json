@@ -113,9 +113,58 @@
    "question": "DROP TABLE leaves the files",
    "outcome": "no-op",
    "detail": "ENGINE = URL: returns [], expected [(111, 1110), (112, 1120), (121, 1210), (122, 1220), (211, 2110), (212, 2120), (221, 2210), (222, 2220), (311, 3110), (312, 3120), (321, 3210), (322, 3220)]; CREATE TABLE ... WITH (format, location): ChdbError: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 46 (WITH): WITH (format = 'csv', location = '\u2026 Expected one of: storage definition, ENGINE, PARTITION BY, PRIMARY KEY, ORDER BY, UNIQUE KEY, SAMPLE BY, TTL, SETTINGS, EMPTY, CLONE, sql security, DEFINER, SQL SECURITY, C\u2026; CREATE EXTERNAL TABLE, Hive DDL: ChdbError: ChdbError: Code: 62. DB::Exception: Syntax error: failed at position 17 (TABLE): TABLE folder_42 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE LOCATION '\u2026 Expected one of: token, Comma, FROM, PREWHERE, WHERE, GROUP BY, WITH, HAVING, WINDOW, QUALIF\u2026"
+  },
+  {
+   "key": "calendar_date",
+   "group": "calendar",
+   "question": "date from YYYY/MM/DD directories",
+   "outcome": "no-op",
+   "detail": "date from _path: returns [], expected [(111, '2026-01-01'), (112, '2026-01-01'), (211, '2026-01-02'), (212, '2026-01-02'), (311, '2026-01-03'), (312, '2026-01-03')]"
+  },
+  {
+   "key": "calendar_prune",
+   "group": "calendar",
+   "question": "date filter opens only matching directories",
+   "outcome": "no-op",
+   "detail": "date from _path: returns [], expected [(211, 2110), (212, 2120)]"
+  },
+  {
+   "key": "parquet_missing",
+   "group": "parquet",
+   "question": "skip a missing path, reject corruption",
+   "outcome": "no",
+   "detail": "default (missing): ChdbError: ChdbError: Code: 117. DB::Exception: Parquet file too short: 0 bytes: (in file/uri \u2026/extra.parquet): While executing ParquetV3BlockInputFormat: While executing URL. (INCORRECT_DATA); skip 404 (missing): ChdbError: ChdbError: Code: 117. DB::Exception: Parquet file too short: 0 bytes: (in file/uri \u2026/extra.parquet): While executing ParquetV3BlockInputFormat: While executing URL. (INCORRECT_DATA)"
+  },
+  {
+   "key": "parquet_glob",
+   "group": "parquet",
+   "question": "skip an empty glob, reject corruption",
+   "outcome": "no-op",
+   "detail": "default (intact): returns [], expected [(1, 10), (2, 20), (3, 30)]; skip 404 (intact): returns [], expected [(1, 10), (2, 20), (3, 30)]"
+  },
+  {
+   "key": "read_xml",
+   "group": "imports",
+   "question": "read repeated XML records",
+   "outcome": "no",
+   "detail": "XML: ChdbError: ChdbError: Code: 85. DB::Exception: Format XML is not suitable for input: While executing URL. (FORMAT_IS_NOT_SUITABLE_FOR_INPUT)"
+  },
+  {
+   "key": "read_fixed",
+   "group": "imports",
+   "question": "read fixed-width records",
+   "outcome": "supported",
+   "detail": "workaround: slice lines: 2 rows, the right ones"
+  },
+  {
+   "key": "read_excel",
+   "group": "imports",
+   "question": "read a workbook with headers on row 8",
+   "outcome": "no",
+   "detail": "XLSX: ChdbError: ChdbError: Code: 632. DB::Exception: Unexpected data 'Opening ba' after parsed Number value '0': while reading the column 'id' (column 1 of the range) of row 1 of the range: (in file/uri \u2026/statement.xlsx): While executing XLSX: While executing URL. (UNEXPECTED_DATA_AFTER_PARSED_VALUE)"
   }
  ],
- "run": "52477940638",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477940638",
- "date": "2026-12-29"
+ "run": "52801542582",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+ "date": "2026-12-30"
 }

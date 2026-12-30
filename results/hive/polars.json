@@ -1,13 +1,13 @@
 {
  "engine": "polars",
- "version": "main 157999dfbc",
+ "version": "main fb0949a5fa",
  "rows": [
   {
    "key": "session",
    "group": "setup",
    "question": "the engine starts and reads one CSV from OneLake",
    "outcome": "supported",
-   "detail": "main 157999dfbc; one CSV read, read_csv over a list: 2 rows, the right ones"
+   "detail": "main fb0949a5fa; one CSV read, read_csv over a list: 2 rows, the right ones"
   },
   {
    "key": "manifest_read",
@@ -113,9 +113,58 @@
    "question": "DROP TABLE leaves the files",
    "outcome": "no",
    "detail": "CREATE TABLE ... WITH (format, location): SQLInterfaceError: SQLInterfaceError: table `WITH`/`OPTIONS` clauses are not supported In the SQL statement: CREATE TABLE folder_32 (id BIGINT, v BIGINT) WITH (format = 'csv', location = '\u2026; CREATE EXTERNAL TABLE, Hive DDL: SQLInterfaceError: SQLInterfaceError: `CREATE EXTERNAL TABLE` is not supported In the SQL statement: CREATE EXTERNAL TABLE folder_33 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' ..."
+  },
+  {
+   "key": "calendar_date",
+   "group": "calendar",
+   "question": "date from YYYY/MM/DD directories",
+   "outcome": "supported",
+   "detail": "date from filename: 6 rows, the right ones"
+  },
+  {
+   "key": "calendar_prune",
+   "group": "calendar",
+   "question": "date filter opens only matching directories",
+   "outcome": "supported",
+   "detail": "date from filename: WHERE dt = '2026-01-02' returns [(211, 2110), (212, 2120)] with the other files corrupted; a full scan fails, as it should"
+  },
+  {
+   "key": "parquet_missing",
+   "group": "parquet",
+   "question": "skip a missing path, reject corruption",
+   "outcome": "no",
+   "detail": "default (missing): FileNotFoundError: FileNotFoundError: object-store error: Object at location ***REDACTED***/Files/_bench_hive/polars_52801542582_1/parquet_missing_missing/extra.parquet not found: Error performing HEAD \u2026/extra.parquet in 1.655123708s, after 1 retries, max_retries: 8, retry_timeout: 30s - Server ret\u2026; allow_empty (intact): SQLInterfaceError: SQLInterfaceError: unknown `read_parquet` option 'allow_empty'; valid options are: schema, missing_columns, extra_columns, hive_partitioning, hive_schema, try_parse_hive_dates, include_file_paths SQL at line 1, column 608: LINE 1: ...194c/Files/_bench_hive/polars_52801542582_1/pa\u2026; ignore_missing (intact): SQLInterfaceError: SQLInterfaceError: unknown `read_parquet` option 'ignore_missing'; valid options are: schema, missing_columns, extra_columns, hive_partitioning, hive_schema, try_parse_hive_dates, include_file_paths SQL at line 1, column 608: LINE 1: ...c/Files/_bench_hive/polars_52801542582_1/pa\u2026"
+  },
+  {
+   "key": "parquet_glob",
+   "group": "parquet",
+   "question": "skip an empty glob, reject corruption",
+   "outcome": "supported",
+   "detail": "default: missing input omitted, both valid rows returned; corrupt input rejected: ComputeError: ComputeError: parquet: File out of specification: file size (3) is less than minimum size required to sto\u2026"
+  },
+  {
+   "key": "read_xml",
+   "group": "imports",
+   "question": "read repeated XML records",
+   "outcome": "no",
+   "detail": "read_xml: SQLInterfaceError: SQLInterfaceError: 'read_xml' is not a supported table function In the SQL statement: SELECT id, v FROM read_xml('\u2026"
+  },
+  {
+   "key": "read_fixed",
+   "group": "imports",
+   "question": "read fixed-width records",
+   "outcome": "supported",
+   "detail": "workaround: slice raw lines: 2 rows, the right ones"
+  },
+  {
+   "key": "read_excel",
+   "group": "imports",
+   "question": "read a workbook with headers on row 8",
+   "outcome": "no",
+   "detail": "read_xlsx: SQLInterfaceError: SQLInterfaceError: 'read_xlsx' is not a supported table function In the SQL statement: SELECT id, v FROM read_xlsx('\u2026"
   }
  ],
- "run": "52615413528",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52615413528",
- "date": "2026-12-29"
+ "run": "52801542582",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+ "date": "2026-12-30"
 }

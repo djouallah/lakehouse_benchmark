@@ -113,9 +113,58 @@
    "question": "DROP TABLE leaves the files",
    "outcome": "supported",
    "detail": "CREATE TABLE ... WITH (format, location): dropped, the folder's 6 files still there"
+  },
+  {
+   "key": "calendar_date",
+   "group": "calendar",
+   "question": "date from YYYY/MM/DD directories",
+   "outcome": "supported",
+   "detail": "date from filename: 6 rows, the right ones"
+  },
+  {
+   "key": "calendar_prune",
+   "group": "calendar",
+   "question": "date filter opens only matching directories",
+   "outcome": "no",
+   "detail": "date from filename: WHERE dt = '2026-01-02' fails with the other files corrupted, so it opens them: DataError: DataError: CSV in \u2026/data.csv in line 1: it has text that isn't UTF-8. encoding = 'latin-1' or 'utf-16' may fit"
+  },
+  {
+   "key": "parquet_missing",
+   "group": "parquet",
+   "question": "skip a missing path, reject corruption",
+   "outcome": "supported",
+   "detail": "default (missing) failed; allow_empty: missing input omitted, both valid rows returned; corrupt input rejected: OperationalError: OperationalError: ScanError.Parquet { url: \u2026/extra.parquet, error: Error.Truncated }"
+  },
+  {
+   "key": "parquet_glob",
+   "group": "parquet",
+   "question": "skip an empty glob, reject corruption",
+   "outcome": "supported",
+   "detail": "default (missing) failed; allow_empty: missing input omitted, both valid rows returned; corrupt input rejected: OperationalError: OperationalError: ScanError.Parquet { url: \u2026/extra.parquet, error: Error.Truncated }"
+  },
+  {
+   "key": "read_xml",
+   "group": "imports",
+   "question": "read repeated XML records",
+   "outcome": "no",
+   "detail": "read_xml: ProgrammingError: ProgrammingError: 1:19: there is no table function read_xml"
+  },
+  {
+   "key": "read_fixed",
+   "group": "imports",
+   "question": "read fixed-width records",
+   "outcome": "supported",
+   "detail": "workaround: slice raw lines: 2 rows, the right ones"
+  },
+  {
+   "key": "read_excel",
+   "group": "imports",
+   "question": "read a workbook with headers on row 8",
+   "outcome": "no",
+   "detail": "Excel extension: read_xlsx: ProgrammingError: ProgrammingError: 1:19: there is no table function read_xlsx"
   }
  ],
- "run": "52781946831",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52781946831",
+ "run": "52801542582",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
  "date": "2026-12-30"
 }

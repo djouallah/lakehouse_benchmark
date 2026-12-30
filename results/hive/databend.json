@@ -113,9 +113,58 @@
    "question": "DROP TABLE leaves the files",
    "outcome": "no",
    "detail": "CREATE TABLE ... WITH (format, location): OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:46\\n |\\n1 | CREATE TABLE folder_21 (id BIGINT, v BIGINT) WITH (format = 'csv', location = '\u2026/folder')\\n | ^^^^ unexpected `WITH`. it's reserved keyword, you may avoid using it, expecting end of input\u2026; CREATE EXTERNAL TABLE, Hive DDL: OperationalError: OperationalError: (1105, \"SyntaxException. Code: 1005, Text = error: \\n --> SQL:1:17\\n |\\n1 | CREATE EXTERNAL TABLE folder_22 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE LOCATION '\u2026/folder'\\n | ------ ^^^^^ unexpected `TABLE`. it's reserv\u2026"
+  },
+  {
+   "key": "calendar_date",
+   "group": "calendar",
+   "question": "date from YYYY/MM/DD directories",
+   "outcome": "supported",
+   "detail": "date from metadata$filename: 6 rows, the right ones"
+  },
+  {
+   "key": "calendar_prune",
+   "group": "calendar",
+   "question": "date filter opens only matching directories",
+   "outcome": "no",
+   "detail": "date from metadata$filename: WHERE dt = '2026-01-02' fails with the other files corrupted, so it opens them: OperationalError: OperationalError: (1105, \"BadBytes. Code: 1046, Text = Invalid value '\ufffd,' for column 0 (_$1 String NULL): Invalid Utf8, cause: invalid utf-8 sequence of 1 bytes from index 0\\nat file '2026/01/03/data.c\u2026"
+  },
+  {
+   "key": "parquet_missing",
+   "group": "parquet",
+   "question": "skip a missing path, reject corruption",
+   "outcome": "no",
+   "detail": "default (missing): OperationalError: OperationalError: (1105, 'StorageNotFound. Code: 3001, Text = NotFound (persistent) at stat, context: { uri: \u2026/extra.parquet, response: Parts { status: 404, version: HTTP/1.1, headers: {\"date\": \"Wed, 30 Dec 2026 17:38:33 GMT\", \"server\": \"Windows-Azure-Blob/1.0\", \"server\": \"Microso\u2026"
+  },
+  {
+   "key": "parquet_glob",
+   "group": "parquet",
+   "question": "skip an empty glob, reject corruption",
+   "outcome": "no",
+   "detail": "default (intact): OperationalError: OperationalError: (1105, 'StorageNotFound. Code: 3001, Text = NotFound (persistent) at stat, context: { uri: \u2026/a*.parquet, response: Parts { status: 404, version: HTTP/1.1, headers: {\"date\": \"Wed, 30 Dec 2026 17:38:36 GMT\", \"server\": \"Windows-Azure-Blob/1.0\", \"server\": \"Microsoft-\u2026"
+  },
+  {
+   "key": "read_xml",
+   "group": "imports",
+   "question": "read repeated XML records",
+   "outcome": "no",
+   "detail": "XML: OperationalError: OperationalError: (1105, 'IllegalFileFormat. Code: 2508, Text = Unsupported file format type: Xml.')"
+  },
+  {
+   "key": "read_fixed",
+   "group": "imports",
+   "question": "read fixed-width records",
+   "outcome": "supported",
+   "detail": "workaround: slice lines: 2 rows, the right ones"
+  },
+  {
+   "key": "read_excel",
+   "group": "imports",
+   "question": "read a workbook with headers on row 8",
+   "outcome": "no",
+   "detail": "XLSX: OperationalError: OperationalError: (1105, \"UnknownFileFormat. Code: 2507, Text = Unknown UserDefinedFileFormat 'XLSX'(seq >= 0): NotFound when get.\")"
   }
  ],
- "run": "52477940638",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477940638",
- "date": "2026-12-29"
+ "run": "52801542582",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+ "date": "2026-12-30"
 }

@@ -113,9 +113,58 @@
    "question": "DROP TABLE leaves the files",
    "outcome": "supported",
    "detail": "CREATE TABLE ... USING csv LOCATION: dropped, the folder's 6 files still there"
+  },
+  {
+   "key": "calendar_date",
+   "group": "calendar",
+   "question": "date from YYYY/MM/DD directories",
+   "outcome": "supported",
+   "detail": "date from input_file_name(): 6 rows, the right ones"
+  },
+  {
+   "key": "calendar_prune",
+   "group": "calendar",
+   "question": "date filter opens only matching directories",
+   "outcome": "no",
+   "detail": "date from input_file_name(): WHERE dt = '2026-01-02' fails with the other files corrupted, so it opens them: Py4JJavaError: Py4JJavaError: An error occurred while calling o110.collectToPython. : org.apache.spark.SparkException: [FAILED_READ_FILE.NO_HINT] Encountered error while reading file \u2026/data.csv. SQLSTATE: KD001 at org.a\u2026"
+  },
+  {
+   "key": "parquet_missing",
+   "group": "parquet",
+   "question": "skip a missing path, reject corruption",
+   "outcome": "no",
+   "detail": "default (intact): AnalysisException: AnalysisException: [UNABLE_TO_INFER_SCHEMA] Unable to infer schema for Parquet. It must be specified manually. SQLSTATE: 42KD9; ignoreMissingFiles (intact): AnalysisException: AnalysisException: [UNABLE_TO_INFER_SCHEMA] Unable to infer schema for Parquet. It must be specified manually. SQLSTATE: 42KD9"
+  },
+  {
+   "key": "parquet_glob",
+   "group": "parquet",
+   "question": "skip an empty glob, reject corruption",
+   "outcome": "no",
+   "detail": "default (intact): AnalysisException: AnalysisException: [UNABLE_TO_INFER_SCHEMA] Unable to infer schema for Parquet. It must be specified manually. SQLSTATE: 42KD9; ignoreMissingFiles (intact): AnalysisException: AnalysisException: [UNABLE_TO_INFER_SCHEMA] Unable to infer schema for Parquet. It must be specified manually. SQLSTATE: 42KD9"
+  },
+  {
+   "key": "read_xml",
+   "group": "imports",
+   "question": "read repeated XML records",
+   "outcome": "supported",
+   "detail": "USING xml: 2 rows, the right ones"
+  },
+  {
+   "key": "read_fixed",
+   "group": "imports",
+   "question": "read fixed-width records",
+   "outcome": "supported",
+   "detail": "workaround: slice text: 2 rows, the right ones"
+  },
+  {
+   "key": "read_excel",
+   "group": "imports",
+   "question": "read a workbook with headers on row 8",
+   "outcome": "no",
+   "detail": "USING excel: Py4JJavaError: Py4JJavaError: An error occurred while calling o79.sql. : org.apache.spark.SparkClassNotFoundException: [DATA_SOURCE_NOT_FOUND] Failed to find the data source: excel. Make sure the provider name is correct and the package is properly registered and compatible with your Spark version.\u2026"
   }
  ],
- "run": "52477940638",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477940638",
- "date": "2026-12-29"
+ "run": "52801542582",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+ "date": "2026-12-30"
 }

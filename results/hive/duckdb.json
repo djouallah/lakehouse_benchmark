@@ -113,9 +113,58 @@
    "question": "DROP TABLE leaves the files",
    "outcome": "no",
    "detail": "CREATE TABLE ... WITH (format, location): RuntimeError: RuntimeError: Catalog Error: WITH clause is not supported for tables in a duckdb catalog; CREATE EXTERNAL TABLE, Hive DDL: RuntimeError: RuntimeError: Parser Error: syntax error at or near \"TABLE\" LINE 1: CREATE EXTERNAL TABLE folder_22 (id BIGINT, v BIGINT) ROW FORMAT DELIMITED... ^^^^^"
+  },
+  {
+   "key": "calendar_date",
+   "group": "calendar",
+   "question": "date from YYYY/MM/DD directories",
+   "outcome": "supported",
+   "detail": "date from filename: 6 rows, the right ones"
+  },
+  {
+   "key": "calendar_prune",
+   "group": "calendar",
+   "question": "date filter opens only matching directories",
+   "outcome": "no",
+   "detail": "date from filename: WHERE dt = '2026-01-02' fails with the other files corrupted, so it opens them: RuntimeError: RuntimeError: Invalid Input Error: CSV Error on Line: 2 Original Line: not,numbers Invalid unicode (byte sequence mismatch) detected. This file is not utf-8 encoded. Possible Solution: Set the correct enco\u2026"
+  },
+  {
+   "key": "parquet_missing",
+   "group": "parquet",
+   "question": "skip a missing path, reject corruption",
+   "outcome": "supported",
+   "detail": "default (missing) failed; allow_empty: missing input omitted, both valid rows returned; corrupt input rejected: RuntimeError: RuntimeError: Invalid Input Error: File '\u2026/extra.parquet' too small to be a Parquet file"
+  },
+  {
+   "key": "parquet_glob",
+   "group": "parquet",
+   "question": "skip an empty glob, reject corruption",
+   "outcome": "supported",
+   "detail": "default (missing) failed; allow_empty: missing input omitted, both valid rows returned; corrupt input rejected: RuntimeError: RuntimeError: Invalid Input Error: File '\u2026/extra.parquet' too small to be a Parquet file"
+  },
+  {
+   "key": "read_xml",
+   "group": "imports",
+   "question": "read repeated XML records",
+   "outcome": "no",
+   "detail": "read_xml: RuntimeError: RuntimeError: Catalog Error: Table Function with name read_xml does not exist! Did you mean \"read_blob\"? LINE 1: SELECT id, v FROM read_xml('\u2026 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+  },
+  {
+   "key": "read_fixed",
+   "group": "imports",
+   "question": "read fixed-width records",
+   "outcome": "supported",
+   "detail": "workaround: slice raw lines: 2 rows, the right ones"
+  },
+  {
+   "key": "read_excel",
+   "group": "imports",
+   "question": "read a workbook with headers on row 8",
+   "outcome": "no-op",
+   "detail": "Excel extension: read_xlsx: unexpected values [('1.0', '12.0'), ('2.0', '-5.0')]: invalid literal for int() with base 10: '1.0'"
   }
  ],
- "run": "52477940638",
- "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52477940638",
- "date": "2026-12-29"
+ "run": "52801542582",
+ "url": "https://github.com/djouallah/lakehouse_benchmark/actions/runs/52801542582",
+ "date": "2026-12-30"
 }
