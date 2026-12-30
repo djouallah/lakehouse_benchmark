@@ -93,18 +93,24 @@ def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
             started: '2026-12-29', where: 'azure eastus'});
         data.tpch = {100: [entry('a', 9, 'm'), entry('b', 5, 'm'), entry('c', null, 'm')]};
         data.tpcds = {100: [entry('c', 7, 'm'), entry('d', 3, 'n'), entry('a', 8, 'm')]};
+        data.sqlbi = {versions: {}, summary: {
+            spark: {count: 50, total: 12300}, polars: {count: 49, total: 5000}}};
         renderRead();
         return document.getElementById('caption').textContent;
     }""")
     names = page.locator("#chart .sf .nm").all_text_contents()
-    assert names == ["b", "a", "d", "c"]
+    assert names == ["b", "a", "d", "c", "Spark-OSS", "Polars"]
     assert page.locator("#chart .sf th").all_text_contents() == [
         "Engine",
         "TPC-H-like SF100, 22 queries",
         "TPC-DS-like SF100, 99 queries",
+        "OSSIE 10M, 50 queries",
     ]
     last = page.locator("#chart .sf tbody tr").nth(3).locator("td").all_text_contents()
-    assert last == ["c", "failed", "7.0s"]
+    assert last == ["c", "failed", "7.0s", "–"]
+    ossie = page.locator("#chart .sf tbody td:last-child")
+    assert ossie.all_text_contents()[-2:] == ["12.3s", "49/50"]
+    assert ossie.locator(".track").count() == 1
     # Only a column whose engines share one machine says so.
     assert "TPC-H-like: all on one runner (azure eastus)" in caption
     assert "TPC-DS-like: run on 2026-12-29, on different runners" in caption

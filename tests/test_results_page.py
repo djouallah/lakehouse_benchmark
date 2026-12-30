@@ -140,7 +140,7 @@ def test_file_pruning_and_query_plans_are_under_lakehouse():
 def test_complex_read_write_then_in_production_are_the_last_top_tabs():
     """Complex reads and writes lead to In production: the dbt project, then the engines."""
     bar = [line.strip() for line in rows("GROUPS").split("\n") if "bar: false" not in line]
-    assert bar[-3].startswith('{ id: "read", title: "Complex read", subs: [READ] },')
+    assert bar[-3].startswith('{ id: "read", title: "Complex read", subs: [READ, SQLBI] },')
     assert bar[-2].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
     assert bar[-1].startswith(
         '{ id: "summary", title: "In production", subs: [PROJECT, REAL_WORKLOAD] },'
