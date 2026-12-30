@@ -174,16 +174,19 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .cap .none .m::before, .cap .none .m::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 2px; background: var(--no); border-radius: 1px; }
 .cap .none .m::before { transform: translate(-50%, -50%) rotate(45deg); }
 .cap .none .m::after { transform: translate(-50%, -50%) rotate(-45deg); }
-/* Engines and dbt: plain tables, one row per engine (dbt: per adapter). */
+/* Engines: a plain table, one row per engine. */
 .rows table { min-width: 0; }
 #engines table { min-width: 900px; }
 #engines { margin-top: 12px; }
 #engines td { padding-top: 5px; padding-bottom: 5px; font-size: 13px; line-height: 1.35; }
-#dbt .intro { color: var(--ink-2); margin: 12px 0; max-width: 72ch; }
-#dbt .intro b { color: var(--ink); }
-#dbt .d { color: var(--ink-3); font-size: 13px; margin: 10px 0 0; }
-#dbt tbody.ref th { text-align: left; padding: 22px 0 8px; font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
-#dbt tbody.ref th a { color: var(--accent); text-transform: none; letter-spacing: 0; }
+/* Engines and adapters (In production): one row per leg, its dbt adapter and its run. */
+#workload .intro { max-width: 100ch; }
+#workload .intro b { color: var(--ink); }
+#workload .wrap { overflow-x: auto; }
+#workload .stack td.w { white-space: normal; min-width: 170px; }
+#workload .d { color: var(--ink-3); font-size: 12px; margin: 10px 0 0; }
+#workload tbody.ref th { text-align: left; padding: 16px 0 4px; font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+#workload tbody.ref th a { text-transform: none; letter-spacing: 0; }
 .rows thead th { text-align: left; padding: 0 12px 8px 0; font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
 .rows td { padding: 9px 12px 9px 0; vertical-align: top; font-size: 14px; border-top: 1px solid var(--track); }
 .rows td.e { font-weight: 700; white-space: nowrap; }
@@ -567,7 +570,6 @@ main .tiles > a { color: inherit; }
   </section>
   <section class="cap rows" id="engines" hidden></section>
   <section class="rw" id="project" hidden></section>
-  <section class="cap rows" id="dbt" hidden></section>
 
 </main>
 <div class="tip" id="tip"></div>
@@ -689,13 +691,12 @@ const ARCH = { id: "concurrency", title: "Concurrency" };
 const ANATOMY = { id: "anatomy", title: "Anatomy" };
 const TIMELINE = { id: "timeline", title: "Timeline" };
 const OVERVIEW = { id: "overview", title: "Overview" };
-const REAL_WORKLOAD = { id: "workload", title: "Workload", json: "data/workload.json" };
+const REAL_WORKLOAD = { id: "workload", title: "Engines and adapters", json: "data/workload.json" };
 const MAINTENANCE = { json: "data/maintenance.json" };  // table_maintenance.yml: the daily dbt test count on the In production tab
 const PRUNING = { id: "pruning", title: "File pruning" };
-const DBT = { id: "dbt", title: "dbt adapters" };  // the adapters the In production legs run, from workload.json
 const PROJECT = { id: "project", title: "dbt project" };  // the project's DAG, from workload.json
 const REPORTS = { id: "reports", title: "Bug reports", json: "data/reports.json" };
-const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, DBT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, INTEROP, DELTA, HIVE, SQL, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
+const PAGES = [TIMELINE, OVERVIEW, REAL_WORKLOAD, PROJECT, ARCH, ANATOMY, PRUNING, PLANS, CAPABILITY, INTEROP, DELTA, HIVE, SQL, REPORTS, ABOUT, ENGINES];  // sections of their own, no bar chart
 // The top tabs and their pill sub-tabs, in the order of the story: the premise (any engine, one catalog) and how
 // a lake table works and how an engine does less work, what it supports; then the complex reads, the writes (CSVs
 // into one table, then dbt, the way it is done in practice) and the real write (the dbt workload). Bug reports and
@@ -707,7 +708,7 @@ const GROUPS = [
   { id: "language", title: "SQL", subs: [SQL] },  // what the SQL itself can express
   { id: "read", title: "Complex read", subs: [READ] },  // TPC-H-like and TPC-DS-like at SF100
   { id: "write", title: "Write", subs: [SUITES[0]] },  // CSVs into one Iceberg table
-  { id: "summary", title: "In production", subs: [REAL_WORKLOAD, PROJECT, DBT] },  // the workload, its dbt project and adapters
+  { id: "summary", title: "In production", subs: [PROJECT, REAL_WORKLOAD] },  // the dbt project, then each engine's adapter and run
   { id: "about", title: "About", subs: [ABOUT], bar: false },  // a header link, not a tab
   { id: "bugs", title: "Bug reports", subs: [REPORTS], bar: false },  // a header link, next to About
 ];
@@ -757,7 +758,6 @@ function render() {
   if (page === OVERVIEW) { renderOverview(); return; }
   if (page === REAL_WORKLOAD) { renderRealWorkload(); return; }
   if (page === PROJECT) { renderProject(); return; }
-  if (page === DBT) { renderDbt(); return; }
   if (page === ARCH) { renderArch(); return; }
   if (page === ANATOMY) { renderAnatomy(); return; }
   if (page === PRUNING) { renderPruning(); return; }
@@ -1054,10 +1054,9 @@ function renderEngines() {
   for (const th of $("engines").querySelectorAll("th[data-note]")) noteTip(th, th.dataset.note, ENGINE_NOTES[th.dataset.note]);
 }
 
-// THE WRITE TAB'S dbt PAGE: the dbt adapter each In production leg runs, one row per adapter, from each leg's
-// `adapter` and `versions` in workload.json (workload_publish.py adapter(), workload_run_engine.py PACKAGES), so a
-// version moves with the next run. The packages under an adapter (dbt-polars' catalogs) are
-// not adapters and get no row. An adapter with no link here still shows, unlinked.
+// The dbt adapter each In production leg runs, from each leg's `adapter` and `versions` in workload.json
+// (workload_publish.py adapter(), workload_run_engine.py PACKAGES), so a version moves with the next run. The
+// packages under an adapter (dbt-polars' catalogs) are not adapters. An adapter with no link here shows unlinked.
 const DBT_ADAPTER_URL = {
   "dbt-duckdb": "https://github.com/duckdb/dbt-duckdb",
   "dbt-iceblood": "https://github.com/nicosuave/iceblood/tree/main/dbt",
@@ -1087,7 +1086,7 @@ const DBT_FABRIC = [
 ];
 const DBT_MEDALLION = "https://github.com/djouallah/fabric-medallion-dbt";
 // PyPI downloads of each adapter over the last month (pypistats.org), written to data/downloads.json by pages.yml at
-// each deploy (not committed), so the dbt and In production tables show how widely each adapter is used, not just
+// each deploy (not committed), so the In production table shows how widely each adapter is used, not just
 // that it exists. Every adapter is a pip package, so the numbers compare like with like.
 const DOWNLOADS = { json: "data/downloads.json" };
 const downloads = pkg => { const n = data.downloads?.[pkg]; return n == null ? "" : n.toLocaleString("en-US"); };
@@ -1111,52 +1110,6 @@ function dbtFeature(engines, col) {
   const word = works.length === asked.length ? "yes" : works.length ? `${works.map(name).join(", ")} only` : "no";
   const why = asked.filter(a => a.n).map(a => `${name(a) || a.name}: ${a.n}`).join("\n");
   return `<a href="${asked[0].url}"${why ? ` title="${esc(why)}"` : ""}>${esc(word)}</a>`;
-}
-function renderDbt() {
-  const legs = data.workload?.legs;
-  if (!legs) { $("dbt").innerHTML = `<p class="d">${loaded ? "No workload results." : "Loading…"}</p>`; return; }
-  const byAdapter = new Map();
-  for (const engine of WORKLOAD_ORDER.filter(e => legs[e]).concat(Object.keys(legs).filter(e => !WORKLOAD_ORDER.includes(e)))) {
-    const leg = legs[engine], [pkg] = (leg.adapter ?? "").split(" ");
-    if (!pkg) continue;
-    const r = byAdapter.get(pkg) ?? { pkg, versions: new Set(), engines: [], formats: new Set(), core: new Set(), used: new Set() };
-    if (leg.versions?.[pkg]) r.versions.add(leg.versions[pkg]);
-    if (leg.versions?.["dbt-core"]) r.core.add(leg.versions["dbt-core"]);
-    r.engines.push(engine);
-    r.formats.add("Iceberg");
-    for (const m of Object.values(leg.model_config ?? {})) if (m.strategy) r.used.add(m.strategy);
-    byAdapter.set(pkg, r);
-  }
-  const list = set => esc([...set].join(", "));
-  const strategies = r => (DBT_STRATEGIES[r.pkg] ?? [...r.used]).map(s => r.used.has(s) ? `<b>${esc(s)}</b>` : esc(s)).join(", ");
-  $("dbt").innerHTML = `
-    <p class="intro">In practice, writes run as a dbt project. dbt does not write: it turns each model into the engine's
-      SQL, here a <b>merge</b> on a unique key, and the engine writes. dbt-polars is the exception: a Python
-      adapter that writes the table itself, through Polars or pyiceberg.</p>
-    <div class="wrap"><table><thead><tr><th>Adapter</th><th>Monthly downloads</th><th>Version</th><th>Engine</th><th>Table format</th><th>Incremental strategies</th>${DBT_FEATURE_COLS.map(c => `<th>${c.title}</th>`).join("")}<th>dbt-core</th></tr></thead><tbody>${[...byAdapter.values()].map(r => `
-      <tr style="--c: var(--${r.engines[0]}, var(--ink-3))">
-        <td class="e"><i class="sw"></i>${DBT_ADAPTER_URL[r.pkg] ? `<a href="${DBT_ADAPTER_URL[r.pkg]}">${esc(r.pkg)}</a>` : esc(r.pkg)}</td>
-        <td class="n">${downloads(r.pkg)}</td>
-        <td class="n">${list(r.versions)}</td>
-        <td class="n">${[...new Set(r.engines.map(e => LABEL[e] ?? e))].map(esc).join(", ")}</td>
-        <td class="n">${list(r.formats)}</td>
-        <td class="n">${strategies(r)}</td>
-        ${DBT_FEATURE_COLS.map(c => `<td class="n">${dbtFeature(r.engines, c)}</td>`).join("")}
-        <td class="n">${list(r.core)}</td>
-      </tr>`).join("")}</tbody>
-      <tbody class="ref"><tr><th colspan="${7 + DBT_FEATURE_COLS.length}">Not in the bench: Microsoft's Fabric adapters, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
-      <tr style="--c: var(--ink-3)">
-        <td class="e"><i class="sw"></i><a href="${r.url}">${esc(r.pkg)}</a></td>
-        <td class="n">${downloads(r.pkg)}</td>
-        <td class="n">${esc(r.version)}</td>
-        <td class="n">${esc(r.engine)}</td>
-        <td class="n">Delta</td>
-        <td class="n">${r.strategies.map(esc).join(", ")}</td>
-        <td class="n" colspan="${DBT_FEATURE_COLS.length + 1}"></td>
-      </tr>`).join("")}</tbody></table></div>
-    <p class="d">In bold, the strategy the bench's project uses. Snapshots, microbatch and schema change (<code>on_schema_change</code>) are run
-      on Iceberg in two passes and the table is checked; hover a no for the reason. The packages an adapter brings with it, such as
-      dbt-polars' storage catalogs, are not listed. Downloads: PyPI, the last month, from pypistats.org at the page's last deploy.</p>`;
 }
 
 // THE LAKEHOUSE TAB'S TIMELINE: how we got here, as in the talk. Three lines that run side by side to today, not
@@ -1451,18 +1404,39 @@ function renderRealWorkload() {
   const NEEDS = { pyspark_gluten_iceberg: "JVM + native jar" };
   const agent = e => NEEDS[e] ? `no <span class="sub">${esc(NEEDS[e])}</span>` : "yes";
   const batch = l => l.process_limit ? `${l.process_limit} files` : "–";
-  const table = `<table class="stack"><thead><tr><th>Engine</th><th>Engine version</th><th>dbt adapter</th><th>dbt adapter downloads/month</th><th>Format</th>
+  const adapter = l => {
+    const [pkg] = (l.adapter ?? "").split(" "), v = l.versions?.[pkg], core = l.versions?.["dbt-core"];
+    const name = DBT_ADAPTER_URL[pkg] ? `<a href="${DBT_ADAPTER_URL[pkg]}">${esc(pkg)}</a>` : esc(pkg);
+    return `${name}${v ? ` ${esc(v)}` : ""}${core ? ` <span class="sub">core ${esc(core)}</span>` : ""}`;
+  };
+  const strategies = l => {
+    const [pkg] = (l.adapter ?? "").split(" ");
+    const used = new Set(Object.values(l.model_config ?? {}).map(m => m.strategy).filter(Boolean));
+    return (DBT_STRATEGIES[pkg] ?? [...used]).map(s => used.has(s) ? `<b>${esc(s)}</b>` : esc(s)).join(", ");
+  };
+  const cols = 9 + DBT_FEATURE_COLS.length;
+  const table = `<div class="wrap"><table class="stack"><thead><tr><th>Engine</th><th>Engine version</th><th>dbt adapter</th><th>Downloads/month</th>
+    <th>Incremental strategies</th>${DBT_FEATURE_COLS.map(c => `<th>${c.title}</th>`).join("")}
     <th>Files a run</th><th>Peak memory</th><th>Files processed</th><th>Agent friendly</th></tr></thead><tbody>${engines.map(e => {
     const l = w.legs[e];
     const mem = l.peak_rss_mb ? `<span class="track"><i style="width: ${Math.min(100, 100 * l.peak_rss_mb / 1024 / RUNNER_GB).toFixed(1)}%"></i></span>${gb(l.peak_rss_mb)} / ${RUNNER_GB} GB${l.peak_spill_mb >= 100 ? ` <span class="sub">spill ${gb(l.peak_spill_mb)} GB</span>` : ""}` : "–";
     const files = l.model_files?.fct_scada != null ? `${l.model_files.fct_scada.toLocaleString()}${l.files_behind != null ? ` <span class="sub">· ${l.files_behind.toLocaleString()} behind</span>` : ""}` : "–";
     return `<tr style="--c: var(--${e}, var(--ink-3))"><td class="nm"><i class="sw"></i>${esc(wlName(e))}</td>
-      <td>${esc(engineVersion(e, l.versions))}</td><td>${esc(l.adapter ?? "")}</td><td>${downloads((l.adapter ?? "").split(" ")[0])}</td>
-      <td>Iceberg</td><td>${batch(l)}</td>
-      <td>${mem}</td><td>${files}</td><td>${agent(e)}</td></tr>`;
-  }).join("")}</tbody></table>`;
+      <td class="w">${esc(engineVersion(e, l.versions))}</td><td>${adapter(l)}</td><td>${downloads((l.adapter ?? "").split(" ")[0])}</td>
+      <td class="w">${strategies(l)}</td>${DBT_FEATURE_COLS.map(c => `<td>${dbtFeature([e], c)}</td>`).join("")}
+      <td>${batch(l)}</td><td>${mem}</td><td>${files}</td><td>${agent(e)}</td></tr>`;
+  }).join("")}</tbody>
+    <tbody class="ref"><tr><th colspan="${cols}">Not in the bench: Microsoft's Fabric adapters, on Delta, for reference (<a href="${DBT_MEDALLION}">a project on both</a>)</th></tr>${DBT_FABRIC.map(r => `
+    <tr style="--c: var(--ink-3)"><td class="nm"><i class="sw"></i>${esc(r.engine)}</td><td></td>
+      <td><a href="${r.url}">${esc(r.pkg)}</a> ${esc(r.version)}</td><td>${downloads(r.pkg)}</td>
+      <td class="w">${r.strategies.map(esc).join(", ")}</td><td colspan="${cols - 5}"></td></tr>`).join("")}</tbody></table></div>`;
 
-  sec.innerHTML = table;
+  sec.innerHTML = `
+    <p class="intro">The same dbt project runs on every engine, and every leg writes <b>Iceberg</b>. dbt does not write: it turns each model
+      into the engine's SQL, here a <b>merge</b> on a unique key, and the engine writes. dbt-polars is the exception: a Python adapter that
+      writes the table itself, through Polars or pyiceberg.</p>${table}
+    <p class="d">In bold, the strategy the project uses. Snapshots, microbatch and schema change (<code>on_schema_change</code>) are run in two
+      passes and the table is checked; hover a no for the reason. Downloads: PyPI, the last month, from pypistats.org at the page's last deploy.</p>`;
 }
 
 // THE dbt PROJECT TAB: one line on the project, then its DAG as big as the screen allows.
@@ -2517,6 +2491,7 @@ function fromHash() {
   if (h === "delta-overview" || h === "delta-features") h = DELTA.id;  // the Delta support tab's old pages
   if (h === "scorecard") h = REAL_WORKLOAD.id;  // the Scorecard became the In production tab
   if (h === "orchestration") h = PROJECT.id;  // the old tab opened the dbt project
+  if (h === "dbt") h = REAL_WORKLOAD.id;  // the dbt adapters page was merged into it
   if (h === "catalogs") h = OVERVIEW.id;  // the Lakehouse tab's old name
   if (h === "work") h = PRUNING.id;  // the Less work tab, now under Lakehouse
   if (h === "tpcds" || h === "tpch") h = READ.id;  // the two Complex read tabs, now one

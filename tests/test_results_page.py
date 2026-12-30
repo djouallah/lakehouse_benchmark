@@ -50,7 +50,7 @@ def test_the_lakehouse_is_the_first_tab_and_the_landing_page():
 def test_the_real_workload_tab_reads_the_measured_workload():
     """The In production tab draws the latest run: a card per leg and dbt's own DAG."""
     assert (
-        'const REAL_WORKLOAD = { id: "workload", title: "Workload", '
+        'const REAL_WORKLOAD = { id: "workload", title: "Engines and adapters", '
         'json: "data/workload.json" };' in PAGE
     )
     assert "const { W, H, NW, NH, pos } = dagLayout(w.dag);" in PAGE
@@ -139,14 +139,15 @@ def test_file_pruning_and_query_plans_are_under_lakehouse():
 
 
 def test_complex_read_write_then_in_production_are_the_last_top_tabs():
-    """Complex reads and writes lead to In production, with the workload and dbt pages together."""
+    """Complex reads and writes lead to In production: the dbt project, then the engines."""
     bar = [line.strip() for line in rows("GROUPS").split("\n") if "bar: false" not in line]
     assert bar[-3].startswith('{ id: "read", title: "Complex read", subs: [READ] },')
     assert bar[-2].startswith('{ id: "write", title: "Write", subs: [SUITES[0]] },')
     assert bar[-1].startswith(
-        '{ id: "summary", title: "In production", subs: [REAL_WORKLOAD, PROJECT, DBT] },'
+        '{ id: "summary", title: "In production", subs: [PROJECT, REAL_WORKLOAD] },'
     )
     assert 'if (h === "orchestration") h = PROJECT.id;' in PAGE
+    assert 'if (h === "dbt") h = REAL_WORKLOAD.id;' in PAGE
 
 
 def test_every_dbt_adapter_a_workload_leg_runs_has_a_link_and_its_strategies():
@@ -160,7 +161,6 @@ def test_every_dbt_adapter_a_workload_leg_runs_has_a_link_and_its_strategies():
         block = PAGE[PAGE.index(f"const {name} = {{") :]
         listed = set(re.findall(r'"(dbt-[\w-]*)":', block[: block.index("};")]))
         assert used and used <= listed, (name, used - listed)
-    assert '<section class="cap rows" id="dbt" hidden></section>' in PAGE
 
 
 def test_bug_reports_is_a_header_link_next_to_about():
