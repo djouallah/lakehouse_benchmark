@@ -110,10 +110,6 @@ CHDB = {
     "output_format_parquet_row_group_size_bytes": 2 * GIB,
     "output_format_parquet_max_dictionary_size": 32 * MIB,
 }
-# Databend writes one file per block, in row groups of at most 1,048,576 rows, and on OneLake a file
-# with a second row group fails: "OneShotWriter doesn't support multiple write" (run 52843310073).
-# A sorted block is up to 1.5 times max_block_size, so this is the largest that fits in one.
-DATABEND = {"max_block_size": 690_000, "max_block_bytes": GIB}
 
 
 def polars_tuned(probe, table: str) -> None:
@@ -213,12 +209,10 @@ RECIPES: dict[str, dict[str, Recipe]] = {
     "databend": {
         DEFAULT: Recipe(("CREATE TABLE {t} ENGINE = ICEBERG AS SELECT * FROM {src}",)),
         TUNED: Recipe(
-            (
-                *(f"SET {k} = {v}" for k, v in DATABEND.items()),
-                f"CREATE TABLE {{t}} ENGINE = ICEBERG AS {ORDERED}",
-            ),
-            f"{said(DATABEND)} (no Parquet setting for Iceberg writes)",
-            {"groups": "max_block_size"},
+            # One file per block of 65,536 rows. max_block_size = 690000, the largest that OneLake
+            # takes, still misses 1M rows and costs 9 columns their dictionary (run 52845630926).
+            (f"CREATE TABLE {{t}} ENGINE = ICEBERG AS {ORDERED}",),
+            "ORDER BY only: no Parquet setting for Iceberg writes",
         ),
     },
     "polars": {
