@@ -88,3 +88,8 @@ def test_grade_is_the_best_passing_try():
     assert probes.grade([failed]) == "no"
     assert probes.grade([failed, other]) == "workaround"
     assert probes.grade([other, native]) == "native"
+
+
+def test_workaround_only_does_not_quote_a_success_as_a_refusal():
+    trial = {"grade": "workaround", "passed": True, "how": "generate and join", "said": "6 rows"}
+    assert probes.note({"grade": "workaround", "tries": [trial]}) == "generate and join"

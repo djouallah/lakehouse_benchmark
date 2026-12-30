@@ -418,7 +418,7 @@ def note(probe: dict) -> str:
     """The cell's hover: how it is done, or what was tried and what the engine said."""
     best = next((t for t in probe["tries"] if t["grade"] == probe["grade"] and t["passed"]), None)
     first = probe["tries"][0]
-    if best and probe["grade"] == "native":
+    if best and (probe["grade"] == "native" or first is best):
         return best["how"]
     said = f"{first['how']}: {one_line(first['said'], 200)}"
     return f"{best['how']}. Not directly: {said}" if best else said

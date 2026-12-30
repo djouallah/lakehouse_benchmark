@@ -92,15 +92,17 @@ class SparkHive(HiveProbe):
         ]
 
     def parquet_plans(self, fx, leaves):
-        import json
-
-        paths = json.dumps([f"{fx.uri}/{leaf}" for leaf in leaves])
-        plans = []
-        for how, extra in (("default", ""), ("ignoreMissingFiles", ", ignoreMissingFiles 'true'")):
-            view = self.unique("optional")
-            ddl = f"CREATE TEMP VIEW {view} USING parquet OPTIONS (paths '{paths}'{extra})"
-            plans.append(source(how, view, [ddl]))
-        return plans
+        # SQL's path option takes one Hadoop glob, not the DataFrame reader's list of paths.
+        path = f"{fx.uri}/{{{','.join(leaves)}}}"
+        view = self.unique("optional")
+        ddl = (
+            f"CREATE TEMP VIEW {view} USING parquet "
+            f"OPTIONS (path '{path}', ignoreMissingFiles 'true')"
+        )
+        return [
+            source("default with brace glob", f"parquet.`{path}`"),
+            source("brace glob with ignoreMissingFiles", view, [ddl]),
+        ]
 
     def import_plans(self, fx, name):
         path = f"{fx.uri}/{name}"
