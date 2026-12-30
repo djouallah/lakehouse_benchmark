@@ -115,6 +115,11 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .cap .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--ink-2); margin: 0 0 12px; }
 .cap .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .cap .wrap { overflow-x: auto; }
+main:has(#sqlbi:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; }
+#sqlbi { display: flex; flex-direction: column; flex: 1; }
+#sqlbi h2, #sqlbi h3, #sqlbi p { margin: 0 0 10px; }
+#sqlbi .wrap:last-child { flex: 1 0 180px; height: 0; overflow: auto; }
+#sqlbi .wrap:last-child thead { position: sticky; top: 0; background: var(--surface); }
 #sqlbi td, #sqlbi th { padding: 7px 10px; text-align: right; white-space: nowrap; }
 #sqlbi tr > :first-child { text-align: left; padding-left: 0; }
 #sqlbi tbody tr:nth-child(odd) { background: color-mix(in srgb, var(--ink-3) 6%, transparent); }
