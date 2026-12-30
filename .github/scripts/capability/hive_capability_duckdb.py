@@ -54,6 +54,22 @@ class DuckdbHive(HiveProbe):
 
     def import_plans(self, fx, name):
         path = f"'{fx.uri}/{name}'"
+        if name == "items.xml" and self.CLIENT == "duckdb":
+            return [
+                source(
+                    "webbed community extension: read_xml",
+                    f"read_xml({path}, record_element := 'item')",
+                    ["INSTALL webbed FROM community", "LOAD webbed"],
+                ),
+                source(
+                    "webbed community extension: read_text then parse_xml",
+                    "parse_xml(getvariable('items_xml'), record_element := 'item')",
+                    [
+                        "LOAD webbed",
+                        f"SET VARIABLE items_xml = (SELECT content FROM read_text({path}))",
+                    ],
+                ),
+            ]
         if name == "statement.xlsx":
             return [
                 source(

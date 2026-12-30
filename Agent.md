@@ -48,6 +48,8 @@ each engine against it from GitHub-hosted runners, with no secret that can leak.
      GEOGRAPHY and preserve both longitude/latitude points and the null. WKB is used to
      compare values only after checking the type; a binary column does not pass.
    - `Files/_bench_hive` for the Hive and raw file probes, purged after each run
+     (DuckDB's XML probe loads the [webbed community extension](https://duckdb.org/community_extensions/extensions/webbed);
+     the workbook probe loads the Excel extension)
    - `candidate` for the candidate engine
 6. **Lakehouse with schemas.** Create it with *Lakehouse schemas* enabled. The option cannot be
    turned on later. The CH and T names match the Fabric notebooks this was ported from, so a
