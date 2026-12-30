@@ -118,13 +118,14 @@ and pytest) runs on every push; the smoke test's `sql` phase runs on a push that
 
 ## What to run after a version bump
 
-Complex read (TPC-H, TPC-DS and OSSIE) and the dbt workload use the latest compatible stable Iceblood
-release via [`requirements/iceblood.txt`](requirements/iceblood.txt). Keep the dbt adapter version separate.
-Iceblood ETL and the Iceberg, Hive, Delta and SQL grids run the main wheel pinned in
-[`requirements/iceblood_main.txt`](requirements/iceblood_main.txt). Use the Linux x86_64 wheel from
+Every Iceblood leg (Complex read, the dbt workload, ETL and the Iceberg, Hive, Delta and SQL grids) runs
+the latest stable release via [`requirements/iceblood.txt`](requirements/iceblood.txt). Keep the dbt
+adapter version separate.
+Go back to a main wheel only when a grid needs a fix no release has. Use the Linux x86_64 wheel from
 Iceblood's CI if it built the exact commit. If Linux was skipped, dispatch
 [`iceblood_main_wheel.yml`](.github/workflows/iceblood_main_wheel.yml) with the full upstream SHA.
-Copy the verified wheel to an `iceblood-main-<shortsha>` prerelease here and pin that URL.
+Copy the verified wheel to an `iceblood-main-<shortsha>` prerelease here and pin that URL in the
+requirements files of the legs that need it; results are then labelled `main <shortsha>`.
 
 By default, run only what can move the needle: a new Iceberg or Delta feature, or a scale the engine
 could not finish. Do not rerun a benchmark for speed unless performance is explicitly asked for.

@@ -868,17 +868,18 @@ Hive's answer is the symlink manifest (`SymlinkTextInputFormat`): each partition
 file naming the partition's files. The other answer is a table of paths, such as the workload's
 `csv_raw_archive_log.parquet`. `hive_capability.yml` asks both of seven engines, on OneLake.
 
-- **Only Spark reads a symlink manifest, and its default is a trap.** A partitioned symlink table
+- **Only Spark and Iceblood read a symlink manifest, and Spark's default is a trap.** A partitioned symlink table
   returns no rows and no error (Spark 4.2.1, run 52284260174). Hive's format reports splits of length
   0 and Spark drops empty splits. SPARK-40815 fixed that for the table's own format, but
   `HadoopTableReader` reads a partition with the format the partition recorded.
   `spark.hadoopRDD.ignoreEmptySplits=false` brings the rows back (run 52286557780).
 - **DuckDB's `hive_scan` (glue extension) has no manifest option.** Asked for in
   [duckdb-aws-glue#37](https://github.com/duckdb/duckdb-aws-glue/issues/37).
-  Iceblood's `CREATE TABLE` has none either, [iceblood#1809](https://github.com/nicosuave/iceblood/issues/1809); it reads the
-  same files with the manifests in a `read_csv` subquery, without `dt` as a column.
+- **Iceblood reads the manifests since 0.4.2**, with `CREATE TABLE ... WITH (input_format = 'symlink')`
+  ([iceblood#1809](https://github.com/nicosuave/iceblood/issues/1809)). A filter on `dt` leaves the other
+  days' files closed (run 52730075071, on main 814433c0cd, which 0.4.2 contains).
 - **chDB takes the file list from a subquery in the same statement**, inside `url()`, and so does
-  Iceblood main 7902e12e9f in `read_csv` (run 52472482671). DuckDB and Iceblood 0.3.0 need a
+  Iceblood 0.4.2 in `read_csv` (run 52472482671, on main 7902e12e9f). DuckDB and Iceblood 0.3.0 need a
   `SET VARIABLE` first; Spark and Databend build the statement and `EXECUTE
   IMMEDIATE` it. Polars and LakeSail have neither, so Python or Jinja has to supply the list; Polars
   takes it as a bound parameter, `read_csv($files)`. Filed: [polars#31869](https://github.com/pola-rs/polars/issues/31869)
@@ -898,7 +899,7 @@ file naming the partition's files. The other answer is a table of paths, such as
   extension has for Glue catalogs only. Iceblood 0.3.0 accepts it, ignores both options and returns
   an empty table (run 52299407660). A view over `read_csv` cannot be queried there either,
   [iceblood#1702](https://github.com/nicosuave/iceblood/issues/1702).
-  Iceblood main reads it, on OneLake since f667643a6c (run 52607357136): before, a bare folder was
+  Iceblood reads it on OneLake since main f667643a6c (run 52607357136), in 0.4.2: before, a bare folder was
   read as one empty file ([iceblood#1742](https://github.com/nicosuave/iceblood/issues/1742)). A filter
   on `dt` still fails when a CSV of another day is corrupt, so it opens files of other days.
 - **Iceblood main 7902e12e9f takes OneLake's folders for orphan files**, the same confusion.

@@ -10,7 +10,7 @@ from importlib import metadata
 from bench import auth
 from bench.config import ICEBERG_ENDPOINT, ONELAKE_BLOB, TOKEN_MIN_LIFETIME_SECONDS, Config
 
-# The prerelease tag in the wheel URL that requirements/iceblood_main.txt pins.
+# The prerelease tag in a main wheel's URL, for when requirements/ pins one (Agent.md).
 _MAIN_WHEEL = re.compile(r"/iceblood-main-([0-9a-f]+)/")
 
 
