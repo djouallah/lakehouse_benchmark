@@ -20,7 +20,7 @@ on:
       engines:
         description: Comma-separated engines to run.
         type: string
-        default: duckdb_iceberg,chdb_iceberg,polars_iceberg,lakesail_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,databend_iceberg,iceblood_iceberg,daft_iceberg
+        default: duckdb_iceberg,chdb_iceberg,polars_iceberg,lakesail_iceberg,pyspark_gluten_iceberg,databend_iceberg,iceblood_iceberg,daft_iceberg
       publish:
         description: Commit results and the CSV. Off leaves the artifacts and touches nothing.
         type: boolean
@@ -70,7 +70,7 @@ jobs:
         # The matrix needs a JSON array; the input is a human-friendly CSV. `started` is stamped
         # once here so every artifact in the run shares one timestamp.
         run: |
-          ENGINES=$(printf '%s' "${{ inputs.engines || 'duckdb_iceberg,chdb_iceberg,polars_iceberg,lakesail_iceberg,pyspark_iceberg,pyspark_gluten_iceberg,databend_iceberg,iceblood_iceberg,daft_iceberg' }}" \
+          ENGINES=$(printf '%s' "${{ inputs.engines || 'duckdb_iceberg,chdb_iceberg,polars_iceberg,lakesail_iceberg,pyspark_gluten_iceberg,databend_iceberg,iceblood_iceberg,daft_iceberg' }}" \
             | jq -Rc 'split(",") | map(sub("^\\s+";"") | sub("\\s+$";"")) | map(select(length > 0))')
           echo "engines=$ENGINES" >> "$GITHUB_OUTPUT"
           echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
@@ -176,11 +176,6 @@ jobs:
         uses: ./.github/actions/bench-engine
         with:
           engine: pyspark_gluten_iceberg
-      - name: Spark-OSS
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'pyspark_iceberg') }}
-        uses: ./.github/actions/bench-engine
-        with:
-          engine: pyspark_iceberg
       - name: LakeSail
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && contains(fromJSON(needs.prepare.outputs.engines), 'lakesail_iceberg') }}
         uses: ./.github/actions/bench-engine

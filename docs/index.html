@@ -589,9 +589,9 @@ const SUITES = [
     scale: n => `${n.toLocaleString()} files`,
     caption: n => `Read ${n.toLocaleString()} CSVs and write one Iceberg table.` },
   { id: "tpcds", title: "TPC-DS-like", csv: "data/tpcds_results.csv", queries: 99, sfs: [100],
-    drop: new Set(["trino_iceberg", "starrocks_iceberg"]) },
+    drop: new Set(["trino_iceberg", "starrocks_iceberg", "pyspark_iceberg"]) },
   { id: "tpch", title: "TPC-H-like", csv: "data/tpch_results.csv", queries: 22, sfs: [100],
-    drop: new Set(["trino_iceberg", "starrocks_iceberg"]) },
+    drop: new Set(["trino_iceberg", "starrocks_iceberg", "pyspark_iceberg"]) },
 ];
 // The Complex read tab: both query suites at SF100, one table, a column each.
 const READ = { id: "read", title: "Complex read", sf: 100, columns: [SUITES[2], SUITES[1]] };

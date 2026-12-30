@@ -24,8 +24,8 @@ ENGINES = (
     "chdb_iceberg",
     "polars_iceberg",
     "lakesail_iceberg",
-    "pyspark_iceberg",
-    # Spark with Gluten/Velox underneath.
+    # Spark, with Gluten/Velox underneath. Plain Spark (pyspark_iceberg) left the query suites on
+    # 2026-12-30: it took longer than most of the others together. Everything else still uses it.
     "pyspark_gluten_iceberg",
     # Rust end to end: currently the all-in-one nightly image over MySQL (bench/databend.py).
     "databend_iceberg",

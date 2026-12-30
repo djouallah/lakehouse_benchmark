@@ -182,7 +182,7 @@ def test_every_api_column_has_its_colours_and_label():
 def test_dashboard_shows_the_query_suites_at_sf100_only_and_drops_delta_writes():
     assert PAGE.count("sfs: [100],") == 2 and PAGE.count("sfs: [") == 2
     assert "columns: [SUITES[2], SUITES[1]]" in PAGE
-    assert 'drop: new Set(["trino_iceberg", "starrocks_iceberg"])' in PAGE
+    assert 'drop: new Set(["trino_iceberg", "starrocks_iceberg", "pyspark_iceberg"])' in PAGE
     assert "if (suite.drop?.has(r.engine)) continue;" in PAGE
     assert "const DELTA_READ_ONLY = r =>" in PAGE
     assert '.filter(([k]) => k !== "pyiceberg")' in PAGE

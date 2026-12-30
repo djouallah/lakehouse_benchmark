@@ -27,11 +27,11 @@ from bench.tpch.config import MAX_PARTS, TARGET_PART_MB
 #                     chdb-core 26.11.1 no longer crashes and passed 99/99 at SF=10 and SF=30 on
 #                     2026-12-07 (run 47732045016; LEARNING.md#chdb), failing Q67 at SF=100.
 #
-# Spark-OSS is slow -- bench/tpch/engines/pyspark_iceberg.py's `refresh` exists because of it --
-# but it answers all 99, so it stays.
+#   pyspark_iceberg   answers all 99, in 3.8 hours at SF=100, more than a third of the whole run.
+#                     Out since 2026-12-30: Gluten is Spark, and without this one every engine fits
+#                     on one runner.
 ENGINES = (
     "duckdb_iceberg",
-    "pyspark_iceberg",
     # Spark with Gluten/Velox underneath. Velox reads OneLake with a one-hour SAS (the engine
     # module says why), so a TPC-DS run has to finish inside that hour -- which is why
     # TpcdsConfig runs one pass.

@@ -91,7 +91,7 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 | Workflow | Inputs (default) |
 |---|---|
 | `tpcds.yml` | `sf` 1/10/30/60/100 (60), `engines` (6, no chdb), `regenerate` (false), `publish` |
-| `tpch.yml` | `sf` 100 (100), `engines` (all 9), `publish` |
+| `tpch.yml` | `sf` 100 (100), `engines` (all 8), `publish` |
 | `etl.yml` | `files` 10/100/1000 (100), `engines` (9, includes daft and pandas, both ETL only), `publish` |
 | `smoke.yml` | `engines`, `catalog` (true), `queries` (e.g. `3,72`); TPC-DS only |
 | `candidate_engine.yml` | `candidate`, `image`, `sf` (10) |
@@ -105,8 +105,8 @@ gh workflow run workload.yml -f engines=iceblood -f process_limit=360 -f publish
 
 `tpch.yml` and `tpcds.yml` run every engine on ONE runner, one after another
 ([`bench-engine`](.github/actions/bench-engine/action.yml)), because hosted runners differ in region and CPU.
-The exception is Spark in TPC-DS: at SF=100 it takes 3.8 hours, and with the others' 5 that is past the 6 hours
-a job may last. A comparison holds only between engines of the same run: `machine` in the CSV is the same for
+Plain Spark is in neither: at SF=100 it alone took 3.8 hours of TPC-DS, and Gluten is Spark.
+A comparison holds only between engines of the same run: `machine` in the CSV is the same for
 two engines that shared one. A run of one engine lands on another machine.
 
 `prepare` generates a namespace once and later runs reuse it. `ci.yml` (ruff check, ruff format
@@ -235,7 +235,7 @@ before `tpcds.yml`.
 | Daft | Runs 16/22 TPC-H queries. It stops at decimal precision 38, and `l_extendedprice * (1 - l_discount)` needs more. It runs in the ETL only, like pandas. | [Eventual-Inc/Daft#7532](https://github.com/Eventual-Inc/Daft/issues/7532), split into [#7601](https://github.com/Eventual-Inc/Daft/issues/7601) (decimals) and [#7602](https://github.com/Eventual-Inc/Daft/issues/7602) (`CASE`) |
 | DataFusion Comet | Its native Iceberg scan declines `abfss://` (`builtin_storage_schemes` in `native/core/src/execution/operators/iceberg_common.rs`, which `CometScanRule.scala` loads since PR #6065), so OneLake scans run on the JVM anyway. It would also bypass `WorkloadIdentityTokenProvider`. | `abfss` appears in the native read list ([#6058](https://github.com/apache/datafusion-comet/issues/6058)) |
 
-TPC-DS runs eight engines, all but chDB. Why it is out is in the comment above
+TPC-DS runs seven engines, all of TPC-H's but chDB. Why it and plain Spark are out is in the comment above
 `ENGINES` in [`bench/tpcds/config.py`](bench/tpcds/config.py). What broke each engine, at
 what scale, and how it was fixed, is in [LEARNING.md](LEARNING.md), with one section per engine.
 
