@@ -108,12 +108,13 @@ def test_read_landing_and_runner_provenance(page, base):
         "all on one runner, runs from 2026-12-01 to 2026-12-02",
         "runs from 2026-12-01 to 2026-12-02, runner identity unknown",
     ]
-    page.click('header a[href="#timeline"]')
-    page.wait_for_selector("#timeline")
-    assert page.locator("header [aria-current]").inner_text() == "Timeline"
-    assert not page.locator("#subtabs").is_visible()
-    page.go_back()
-    page.wait_for_selector("#read-intro")
+    for name in ("Timeline", "Overview"):
+        page.click(f'header a[href="#{name.lower()}"]')
+        page.wait_for_selector(f"#{name.lower()}")
+        assert page.locator("header [aria-current]").inner_text() == name
+        assert not page.locator("#subtabs").is_visible()
+        page.go_back()
+        page.wait_for_selector("#read-intro")
 
 
 def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):

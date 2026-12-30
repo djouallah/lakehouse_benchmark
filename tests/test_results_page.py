@@ -124,7 +124,7 @@ def test_engines_and_issues_are_not_header_links_and_issues_is_under_bug_reports
 
 
 def test_file_pruning_and_query_plans_are_under_lakehouse():
-    assert "subs: [OVERVIEW, ARCH, ANATOMY, PRUNING, PLANS, ENGINES] }" in PAGE
+    assert "subs: [ARCH, ANATOMY, PRUNING, PLANS, ENGINES] }" in PAGE
     assert 'id: "work"' not in rows("GROUPS")
 
 
@@ -157,6 +157,7 @@ def test_header_links():
     assert re.findall(r'class="top-link" id="[^"]+" href="#([^"]+)"', PAGE) == [
         "reports",
         "timeline",
+        "overview",
         "about",
     ]
 
