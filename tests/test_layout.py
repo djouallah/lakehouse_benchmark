@@ -96,18 +96,16 @@ def test_read_totals_require_one_timing_per_expected_query(page, base):
     assert [r["ok"] for r in totals] == [2, 1, 1, 2, 1]
 
 
-def test_read_landing_and_runner_provenance(page, base):
+def test_read_landing_keeps_the_caption_on_write_only(page, base):
     page.goto(base)
-    page.wait_for_selector("#read-intro")
+    page.wait_for_selector("#chart .sf")
     assert page.evaluate("state.suite") == "read"
-    assert page.evaluate("""() => {
-        const a = {started: '2026-12-01', machine: 'm'};
-        const b = {started: '2026-12-02', machine: 'm'};
-        return [ranOn([b, a]), ranOn([a, {...b, machine: ''}])];
-    }""") == [
-        "all on one runner, runs from 2026-12-01 to 2026-12-02",
-        "runs from 2026-12-01 to 2026-12-02, runner identity unknown",
-    ]
+    assert page.inner_text("#read-intro") == page.inner_text("#read-intro h2")
+    page.goto(f"{base}#etl")
+    page.wait_for_selector("#caption")
+    page.goto(f"{base}#read")
+    page.wait_for_selector("#chart .sf")
+    assert page.locator("#caption").is_hidden()
 
 
 def test_lakehouse_header_keeps_all_subtabs(page, base):
@@ -137,17 +135,16 @@ def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
     page.goto(f"{base}#tpcds")
     page.wait_for_function(LOADED)
     assert page.evaluate("state.suite") == "read"
-    caption = page.evaluate("""() => {
-        const entry = (engine, seconds, machine) => ({
-            engine, seconds, machine, failed: seconds == null,
+    page.evaluate("""() => {
+        const entry = (engine, seconds) => ({
+            engine, seconds, failed: seconds == null,
             started: '2026-12-29', where: 'azure eastus', version: '1.2',
             ok: 11, error: true, failedQuery: 12, url: 'https://example.org/run'});
-        data.tpch = {100: [entry('a', 9, 'm'), entry('b', 5, 'm'), entry('c', null, 'm')]};
-        data.tpcds = {100: [entry('c', 7, 'm'), entry('d', 3, 'n'), entry('a', 8, 'm')]};
+        data.tpch = {100: [entry('a', 9), entry('b', 5), entry('c', null)]};
+        data.tpcds = {100: [entry('c', 7), entry('d', 3), entry('a', 8)]};
         data.sqlbi = {versions: {}, summary: {
             gluten: {count: 50, total: 12300}, polars: {count: 49, total: 5000}}};
         renderRead();
-        return document.getElementById('caption').textContent;
     }""")
     names = page.locator("#chart .sf .nm").all_text_contents()
     assert names == ["b", "a", "d", "c", "Gluten/Velox", "Polars"]
@@ -172,9 +169,6 @@ def test_complex_read_is_one_table_ranked_by_tpch_then_tpcds(page, base):
     ossie = page.locator("#chart .sf tbody td:last-child")
     assert ossie.all_inner_texts()[-2:] == ["12.3s", "49/50"]
     assert ossie.locator(".track").count() == 1
-    # Only a column whose engines share one machine says so.
-    assert "TPC-H-like: all on one runner (azure eastus)" in caption
-    assert "TPC-DS-like: run on 2026-12-29, on different runners" in caption
 
 
 def test_reports_link_every_filed_issue_and_keep_ossie_routes_separate(page, base):
